@@ -175,13 +175,13 @@
   /* ---------- tela de importação (dono) ---------- */
   let PK = null, ANT = [], EST = { fase: '', p: 0, msg: '', erro: '' };
   G.esqImpEscolhe = function () {
-    const i = document.createElement('input'); i.type = 'file'; i.accept = '.zip,application/zip,application/x-zip-compressed'; i.style.display = 'none';
-    i.onchange = () => { const f = i.files && i.files[0]; i.remove(); if (f) esqImpAbre(f) };
+    const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = '.zip,application/zip,application/x-zip-compressed'; i.style.display = 'none';
+    i.onchange = () => { const F = [...(i.files || [])]; i.remove(); if (F.length > 1) esqImpVarios(F); else if (F[0]) esqImpAbre(F[0]) };
     document.body.appendChild(i); i.click();
   };
   G.esqImpAbre = async function (f) {
     if (!online()) return toast('Sem internet: importar precisa de conexão.', 'erro');
-    EST = { fase: 'lendo', p: 0, msg: 'Lendo o pacote…', erro: '' }; PK = null; go('esqadm', null, null, { imp: 1 });
+    EST = { fase: 'lendo', p: 0, msg: 'Lendo o pacote…', erro: '' }; PK = null; FILA = null; go('esqadm', null, null, { imp: 1 });
     try {
       PK = await pacote(f);
       ANT = await res(SB.from('esq_esquemas').select('id,veiculo_id,tags,arquivo_path,miniatura_path,titulo').eq('oficina_id', OF).contains('tags', ['pacote:' + PK.chave]));
@@ -192,7 +192,8 @@
   };
   const revDe = (tags) => ((tags || []).find((t) => /^rev /.test(t)) || '').slice(4);
   ESQ.telaImp = function (topo) {
-    const h = topo('Importar pacote', "go('esqadm')");
+    if (FILA && FILA.sel == null) return telaFila(topo('Importar pacotes', FILA.rodando ? "toast('Espere terminar a importação')" : "esqFilaFim()"));
+    const h = topo('Importar pacote', FILA ? "esqFilaLista()" : "go('esqadm')");
     if (EST.fase == 'lendo' || (!PK && !EST.fase)) return h + `<div class="card esq-load" role="status"><span class="esq-spin"></span>${e(EST.msg || 'Lendo o pacote…')}</div>` + (!PK && !EST.fase ? '<div class="bar"><button type="button" class="pr esq-bt" onclick="esqImpEscolhe()">Escolher o .zip</button></div>' : '');
     if (EST.fase == 'erro' && !PK) return h + `<div class="esq-msg erro" role="alert">${e(EST.erro)}<div class="bar"><button type="button" class="pr esq-bt" onclick="esqImpEscolhe()">Escolher outro .zip</button></div></div>`;
     const P = PK, c = P.carro, ant = ANT.find((x) => (x.tags || []).includes('item:completo')) || ANT[0];
@@ -213,7 +214,7 @@
       <div class="esq-row"><span class="tx"><b>Fusíveis e relés</b><small>${plural(P.fus.filter((x) => !/rel/i.test(x.tipo || '')).length, 'fusível', 'fusíveis')} e ${plural(P.fus.filter((x) => /rel/i.test(x.tipo || '')).length, 'relé', 'relés')}</small></span></div>
       ${P.conferir ? `<details style="margin-top:8px"><summary style="min-height:44px;display:flex;align-items:center">Pontos a conferir no carro (do pacote)</summary><p style="white-space:pre-wrap;font-size:15px">${e(P.conferir)}</p></details>` : ''}
       ${rodando || ok || EST.erro ? `<div class="esq-msg${EST.erro ? ' erro' : ''}" role="status" aria-live="polite" style="margin-top:12px">${EST.erro ? e(EST.erro) : e(EST.msg)}<div class="esq-prog"${rodando ? '' : ' hidden'}><i style="width:${Math.round(EST.p * 100)}%"></i></div></div>` : ''}
-      <div class="bar" style="margin-top:14px">${ok ? `<button type="button" class="pr esq-bt" onclick="go('esq',null,null,{vv:'${EST.vv}'})">Ver os esquemas do carro</button>` : `<button type="button" class="esq-bt" onclick="esqImpEscolhe()" ${rodando ? 'disabled' : ''}>Outro .zip</button><span class="sp"></span><button class="pr esq-bt" ${rodando ? 'disabled' : ''}>${rodando ? 'Importando…' : EST.erro ? 'Tentar de novo' : ant ? 'Atualizar' : 'Importar'}</button>`}</div>
+      <div class="bar" style="margin-top:14px">${FILA && !rodando ? `<button type="button" class="esq-bt" onclick="esqFilaLista()">← Lista de pacotes</button>` : ''}${ok ? `<button type="button" class="pr esq-bt" onclick="go('esq',null,null,{vv:'${EST.vv}'})">Ver os esquemas do carro</button>` : FILA ? `<span class="sp"></span><button class="pr esq-bt" ${rodando ? 'disabled' : ''}>${rodando ? 'Importando…' : EST.erro ? 'Tentar de novo' : ant ? 'Atualizar' : 'Importar'}</button>` : `<button type="button" class="esq-bt" onclick="esqImpEscolhe()" ${rodando ? 'disabled' : ''}>Outro .zip</button><span class="sp"></span><button class="pr esq-bt" ${rodando ? 'disabled' : ''}>${rodando ? 'Importando…' : EST.erro ? 'Tentar de novo' : ant ? 'Atualizar' : 'Importar'}</button>`}</div>
     </form></div>`;
   };
   const passo = (p, msg) => { EST.p = p; EST.msg = msg; const b = $q('#esq-imp .esq-prog i'); if (b) b.style.width = Math.round(p * 100) + '%'; const m = $q('#esq-imp .esq-msg[role=status]'); if (m && m.firstChild) m.firstChild.textContent = msg };
@@ -230,10 +231,27 @@
     if (!carro.marca || !carro.modelo) return toast('Informe a marca e o modelo');
     const ano = (a) => a == null || (Number.isInteger(a) && a >= 1950 && a <= 2100); if (!ano(carro.ano_inicio) || !ano(carro.ano_fim) || (carro.ano_inicio && carro.ano_fim && carro.ano_fim < carro.ano_inicio)) return toast('Confira os anos');
     P.folhas.forEach((x, i) => { x.usar = !!f['u' + i].checked; x.sistema = f['s' + i].value }); if (f.sc) P.completo.sistema = f.sc.value;
-    const sisId = (n) => (cat().sistemas.find((s) => s.nome == n && !s.oficina_id) || cat().sistemas.find((s) => s.nome == n) || {}).id;
     EST = { fase: 'indo', p: 0.02, msg: 'Preparando…', erro: '' }; render();
-    const st = SB.storage.from('esquemas'), velhos = [], marcaT = Date.now().toString(36);
     try {
+      const r = await grava(P, ANT, carro, passo);
+      EST = { fase: 'pronto', p: 1, msg: resumo(r, P, carro), erro: '', vv: r.vid };
+      ANT = await antDe(P.chave).catch(() => ANT);
+      if (FILA) { const it = FILA.L[FILA.sel]; if (it) { it.st = 'feito'; it.vid = r.vid; it.msg = EST.msg; it.ANT = ANT } }
+      toast('Pacote importado');
+    } catch (z) {
+      EST.fase = 'ver'; EST.erro = 'Parou no meio: ' + erroImp(z) + ' Tocar em "Tentar de novo" continua de onde parou, sem duplicar.';
+      ANT = await antDe(P.chave).catch(() => ANT);
+    }
+    if (S.v == 'esqadm') render();
+  };
+  const antDe = (k) => res(SB.from('esq_esquemas').select('id,veiculo_id,tags,arquivo_path,miniatura_path,titulo').eq('oficina_id', OF).contains('tags', ['pacote:' + k]));
+  const erroImp = (z) => { const m = String((z && z.message) || z || ''); return /row-level|42501/.test(m) ? 'só o dono pode importar.' : /exceeded|size/i.test(m) ? 'arquivo maior que 25 MB.' : m && !/fetch/i.test(m) ? m : msgErro(z) };
+  const resumo = (r, P, carro) => `Pronto: ${plural(r.n, 'esquema', 'esquemas')}, ${plural(P.con.length, 'pino', 'pinos')}${P.comp.length && !r.compOk ? ', ' + plural(P.fus.length, 'fusível/relé', 'fusíveis/relés') + ' e ' + plural(P.comp.length, 'componente', 'componentes') : ' e ' + plural(P.fus.length, 'fusível/relé', 'fusíveis/relés')} do ${carro.marca} ${carro.modelo} (Rev. ${P.rev}).${r.compOk}`;
+  /* grava um pacote: carro, esquemas, conectores e pinos, fusíveis e componentes. Pode repetir sem duplicar. */
+  async function grava(P, ANT, carro, passo) {
+    const sisId = (n) => (cat().sistemas.find((s) => s.nome == n && !s.oficina_id) || cat().sistemas.find((s) => s.nome == n) || {}).id;
+    const st = SB.storage.from('esquemas'), velhos = [], marcaT = Date.now().toString(36);
+    {
       /* 1) carro: o do pacote já importado, ou um igual no catálogo, ou novo */
       passo(0.04, 'Cadastrando o carro…');
       const M = await ESQ.adm.achaMarca(carro.marca), MO = await ESQ.adm.achaModelo(M, carro.modelo);
@@ -307,13 +325,64 @@
       /* 5) arquivos da revisão anterior saem do servidor */
       const fora = velhos.filter(Boolean); if (fora.length) st.remove(fora).catch(() => {});
       IDB.set('esq:cat:' + OF, { ...cat(), em: Date.now() });
-      EST = { fase: 'pronto', p: 1, msg: `Pronto: ${plural(itens.length, 'esquema', 'esquemas')}, ${plural(P.con.length, 'pino', 'pinos')} ${P.comp.length && !compOk ? ', ' + plural(P.fus.length, 'fusível/relé', 'fusíveis/relés') + ' e ' + plural(P.comp.length, 'componente', 'componentes') : ' e ' + plural(P.fus.length, 'fusível/relé', 'fusíveis/relés')} do ${carro.marca} ${carro.modelo} (Rev. ${P.rev}).${compOk}`, erro: '', vv: vid };
-      ANT = await res(SB.from('esq_esquemas').select('id,veiculo_id,tags,arquivo_path,miniatura_path,titulo').eq('oficina_id', OF).contains('tags', ['pacote:' + P.chave])).catch(() => ANT);
-      toast('Pacote importado');
-    } catch (z) {
-      const m = String((z && z.message) || z || ''); EST.fase = 'ver'; EST.erro = 'Parou no meio: ' + (/row-level|42501/.test(m) ? 'só o dono pode importar.' : /exceeded|size/i.test(m) ? 'arquivo maior que 25 MB.' : m && !/fetch/i.test(m) ? m : msgErro(z)) + ' Tocar em "Tentar de novo" continua de onde parou, sem duplicar.';
-      ANT = await res(SB.from('esq_esquemas').select('id,veiculo_id,tags,arquivo_path,miniatura_path,titulo').eq('oficina_id', OF).contains('tags', ['pacote:' + P.chave])).catch(() => ANT);
+      return { n: itens.length, vid, compOk };
     }
+  }
+
+  /* =====================================================================
+     2.60: VÁRIOS PACOTES DE UMA VEZ
+     Lê todos, mostra a lista (novo ou atualização) e importa um depois do outro.
+     "Revisar" abre o pacote na tela de sempre, para mudar o carro ou as folhas.
+     ===================================================================== */
+  let FILA = null; /* { L:[{f, nome, P, ANT, st:'lendo'|'ok'|'erro'|'indo'|'feito', msg, vid}], sel, rodando } */
+  G.esqImpVarios = async function (files) {
+    if (!online()) return toast('Sem internet: importar precisa de conexão.', 'erro');
+    FILA = { L: [...files].map((f) => ({ f, nome: f.name, st: 'lendo', msg: 'Lendo…' })), sel: null, rodando: false };
+    PK = null; EST = { fase: 'fila', p: 0, msg: '', erro: '' }; go('esqadm', null, null, { imp: 1 });
+    for (const it of FILA.L) {
+      try {
+        it.P = await pacote(it.f); it.ANT = await antDe(it.P.chave);
+        if (it.ANT.length) { const v = veic(it.ANT[0].veiculo_id); if (v) { const m = modelo(v.modelo_id); Object.assign(it.P.carro, { marca: marca(m.marca_id).nome || it.P.carro.marca, modelo: m.nome || it.P.carro.modelo }) } }
+        it.st = 'ok'; it.msg = '';
+      } catch (z) { it.st = 'erro'; it.msg = z.message && !/fetch/i.test(z.message) ? z.message : msgErro(z) }
+      if (S.v == 'esqadm' && FILA && FILA.sel == null) render();
+    }
+    /* o mesmo pacote escolhido duas vezes: fica o último */
+    const vistos = {}; FILA.L.forEach((it, i) => { if (it.P) { if (vistos[it.P.chave] != null) { const a = FILA.L[vistos[it.P.chave]]; a.st = 'rep'; a.msg = 'Escolhido 2 vezes: entra só o último.'; a.P = null } vistos[it.P.chave] = i } });
+    if (S.v == 'esqadm' && FILA.sel == null) render();
+  };
+  const filaPronta = () => FILA && FILA.L.every((x) => x.st != 'lendo');
+  function telaFila(h) {
+    const L = FILA.L, lendo = !filaPronta(), vai = L.filter((x) => x.st == 'ok').length, feitos = L.filter((x) => x.st == 'feito').length;
+    const lin = (it, i) => { const P = it.P, c = P && P.carro, novo = P && !(it.ANT || []).length;
+      const tag = it.st == 'lendo' ? '<span class="esq-spin" style="width:18px;height:18px"></span>' : it.st == 'rep' ? '<span class="esq-fst">Repetido</span>' : it.st == 'erro' ? '<span class="esq-fst er">Erro</span>' : it.st == 'feito' ? '<span class="esq-fst ok">✓ Importado</span>' : it.st == 'indo' ? '<span class="esq-fst">Importando…</span>' : `<span class="esq-fst${novo ? ' nv' : ''}">${novo ? 'Novo' : 'Atualiza'}</span>`;
+      return `<div class="esq-row esq-fila"><span class="tx"><b>${P ? e([c.marca, c.modelo, c.motor].filter(Boolean).join(' ')) : e(it.nome)}</b><small>${P ? e(['Rev. ' + P.rev, plural((P.pdf ? 1 : 0) + P.folhas.filter((x) => x.usar).length, 'esquema', 'esquemas'), P.comp.length ? plural(P.comp.length, 'componente', 'componentes') : ''].filter(Boolean).join(' · ')) : ''}</small>${it.msg ? `<small class="${it.st == 'erro' ? 'er' : ''}">${e(it.msg)}</small>` : ''}</span>${tag}${P && (it.st == 'ok' || it.st == 'erro') && !FILA.rodando ? `<button type="button" class="esq-bt" onclick="esqFilaVer(${i})">Revisar</button>` : ''}${it.st == 'feito' && it.vid ? `<button type="button" class="esq-bt" onclick="go('esq',null,null,{vv:'${it.vid}'})">Ver</button>` : ''}</div>` };
+    return h + `<div class="esq-box"><div class="esq-h" style="margin-top:0"><h2>${plural(L.length, 'pacote', 'pacotes')}</h2><small>${lendo ? 'lendo…' : feitos ? feitos + ' importados' : ''}</small></div>
+      ${L.map(lin).join('')}
+      ${FILA.rodando ? `<div class="esq-msg" role="status" aria-live="polite" style="margin-top:12px">${e(EST.msg || 'Importando…')}<div class="esq-prog"><i style="width:${Math.round(EST.p * 100)}%"></i></div></div>` : ''}
+      <p class="muted" style="font-size:14px;margin:12px 0 0">Cada pacote entra com o carro e as folhas que o app achou. Para mudar alguma coisa antes, toque em <b>Revisar</b>.</p>
+      <div class="bar" style="margin-top:14px"><button type="button" class="esq-bt" onclick="esqImpEscolhe()" ${FILA.rodando ? 'disabled' : ''}>Outros .zip</button><span class="sp"></span>${vai ? `<button type="button" class="pr esq-bt" id="esq-filavai" onclick="esqFilaVai()" ${lendo || FILA.rodando ? 'disabled' : ''}>${FILA.rodando ? 'Importando…' : 'Importar ' + (vai == 1 ? 'o pacote' : 'os ' + vai)}</button>` : feitos ? `<button type="button" class="pr esq-bt" onclick="esqFilaFim()">Pronto</button>` : ''}</div></div>`;
+  }
+  G.esqFilaFim = () => { FILA = null; PK = null; EST = { fase: '', p: 0, msg: '', erro: '' }; go('esqadm', null, null, { aba: 'car' }) };
+  G.esqFilaVer = function (i) { const it = FILA && FILA.L[i]; if (!it || !it.P) return; FILA.sel = i; PK = it.P; ANT = it.ANT || []; EST = { fase: 'ver', p: 0, msg: '', erro: it.st == 'erro' ? it.msg : '' }; render() };
+  G.esqFilaLista = function () { if (!FILA) return; FILA.sel = null; PK = null; EST = { fase: 'fila', p: 0, msg: '', erro: '' }; render() };
+  G.esqFilaVai = async function () {
+    if (!FILA || FILA.rodando || !filaPronta()) return; if (!online()) return toast('Sem internet: importar precisa de conexão.', 'erro');
+    const L = FILA.L.filter((x) => x.st == 'ok'); if (!L.length) return;
+    FILA.rodando = true; let ok = 0, k = 0;
+    for (const it of L) {
+      k++; it.st = 'indo'; const P = it.P, c = P.carro, ini = (k - 1) / L.length;
+      const ps = (p, msg) => { EST.p = ini + p / L.length; EST.msg = `Pacote ${k} de ${L.length} · ${c.marca} ${c.modelo}: ${msg}`; if (S.v == 'esqadm' && FILA.sel == null) render() };
+      ps(0.01, 'começando…');
+      try {
+        const carro = { marca: c.marca, modelo: c.modelo, ano_inicio: c.ano_inicio || null, ano_fim: c.ano_fim || null, motor: c.motor || null, combustivel: c.combustivel || null };
+        if (!carro.marca || !carro.modelo) throw new Error('o pacote não diz a marca e o modelo. Toque em Revisar.');
+        const r = await grava(P, it.ANT || [], carro, ps);
+        it.st = 'feito'; it.vid = r.vid; it.msg = resumo(r, P, carro); ok++;
+        it.ANT = await antDe(P.chave).catch(() => it.ANT);
+      } catch (z) { it.st = 'erro'; it.msg = 'Parou no meio: ' + erroImp(z) + ' Toque em Revisar e depois em "Tentar de novo" (continua sem duplicar).' }
+    }
+    FILA.rodando = false; EST.msg = ''; toast(ok == L.length ? plural(ok, 'pacote importado', 'pacotes importados') : ok + ' de ' + L.length + ' pacotes importados', ok == L.length ? '' : 'erro');
     if (S.v == 'esqadm') render();
   };
 })(window);

@@ -1164,7 +1164,7 @@ function resumoHTML(){const C=casos();if(!C.length)return'';const mes=today().sl
  </details></div>`}
 
 function Vtrab(o){const v=vh(o.veh),c=cl(o.cli),[s,col]=dgInfo(o);
- return`<div class="dg-top"><button type="button" class="sm" onclick="go('diag')">← Diagnósticos</button><span class="sp"></span><button type="button" class="sm" onclick="go('order','${o.id}','diag')">Abrir O.S. ${esc(o.num)}</button></div>
+ return`<div class="dg-top"><button type="button" class="sm" onclick="go('diag')">← Diagnósticos</button><span class="sp"></span>${o.veh&&typeof esqOS=='function'?`<button type="button" class="sm dg-esq" onclick="esqOS('${o.id}')" aria-label="Ver os esquemas elétricos deste carro"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;fill:none;stroke:#E67E22;stroke-width:2;vertical-align:-3px">${ICO.esq||''}</svg> Esquemas</button>`:''}<button type="button" class="sm" onclick="go('order','${o.id}','diag')">Abrir O.S. ${esc(o.num)}</button></div>
  <div class="card dg-car"><div><b style="font-size:18px">${esc(vlabel(v))}</b><small class="muted" style="display:block">${esc(c.nome||'Sem cliente')} · O.S. ${esc(o.num)}${v.km?' · '+esc(v.km)+' km':''}</small></div><div class="dg-cars">${mb(s,col)}${o.dg&&o.dg.tm?`<span class="dg-tmr"><span aria-label="Tempo de diagnóstico">⏱ <b id="dgtm" onclick="DG.tmEdit()">${tmTxt(tmMs(o.dg))}</b></span>${o.dg.fim?'':`<button type="button" class="sm" onclick="DG.tmTog()">${o.dg.tm.on?'Pausar':'Continuar'}</button>`}</span>`:''}</div></div>
  ${retornoHTML(o)}${modeloHTML(o)}${popHTML(o)}${histHTML(o)}`+DGtab(o)}
 
@@ -1362,7 +1362,7 @@ const css=`
 .dg-ocrp span{display:block;margin-bottom:8px}.dg-ocrp div{height:8px;border-radius:4px;background:var(--ln);overflow:hidden}.dg-ocrp i{display:block;height:100%;width:3%;background:${KB};transition:width .3s}
 .dg-ocrm .bar{position:sticky;bottom:-16px;background:inherit;padding:10px 0 4px;margin-bottom:-4px!important;border-top:1px solid var(--ln)}
 .dg-ocrt{white-space:pre-wrap;font-size:12px;max-height:180px;overflow:auto;background:var(--bg);padding:8px;border-radius:6px}
-.dg-top{display:flex;gap:8px;align-items:center;margin:0 0 10px}.dg-car{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.dg-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.dg-top .sm{min-height:44px}.dg-car{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .dg-rec small.muted{display:block;margin:8px 0 4px}.dg-recl{list-style:none;padding:0;margin:0}.dg-recl li{padding:4px 0}.dg-recf{border-top:1px solid var(--ln);margin-top:8px;padding-top:4px}.dg-recf b{display:block;font-size:17px}
 
 .dg-tbr{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}.dg-tbi{display:block;text-align:left;width:100%;padding:9px 10px}.dg-tbi b{margin-right:6px}.dg-tbi small{display:block;color:var(--mut);font-weight:400;margin-top:2px}

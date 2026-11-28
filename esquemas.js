@@ -280,6 +280,31 @@ body.esq-foco #main.vt{animation:none}
 .esq-vw .esq-tbc td:not(:first-child){color:#F0A35C}
 .esq-cpn{margin:10px 0 0;font-size:15px;color:var(--mut);font-style:italic;line-height:1.35}
 .esq-cpf{margin-top:12px;min-height:44px}
+.esq-cpa{display:flex;flex-wrap:wrap;gap:8px}.esq-cpa .esq-cpf{min-height:48px}
+.esq-cpdica{font-size:14px;margin:10px 0 0}.esq-cpdica .esq-mi{color:#E67E22;opacity:1}
+.esq-mi{display:inline-block;width:18px;height:18px;margin-left:6px;vertical-align:-3px;flex:none;background:currentColor;opacity:.75;-webkit-mask:var(--esq-mi) center/contain no-repeat;mask:var(--esq-mi) center/contain no-repeat}
+:root{--esq-mi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Crect x='5' y='2' width='14' height='20' rx='2'/%3E%3Crect x='8' y='5' width='8' height='5' rx='1'/%3E%3Ccircle cx='12' cy='16' r='2.5'/%3E%3C/svg%3E")}
+[data-med]{cursor:pointer}
+[data-med]:focus-visible{outline:2px solid #E67E22;outline-offset:-2px}
+.esq-med{font-size:16px}
+.esq-med .it{margin:0 0 10px;font-weight:700;overflow-wrap:anywhere}
+.esq-med .ref{display:grid;gap:2px;padding:12px 14px;border:1px solid var(--ln);border-radius:12px;margin:0 0 12px}
+.esq-med .ref small{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.esq-med .ref b{font-size:20px;color:#E67E22;overflow-wrap:anywhere}
+.esq-med .ref span{font-size:15px;color:var(--mut)}
+.esq-med .in{display:grid;gap:6px;font-weight:600;margin:0 0 12px}
+.esq-med .cx{display:flex;align-items:center;gap:10px}
+.esq-med .cx input{flex:1;min-width:0;min-height:56px;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.esq-med .cx span{font-size:20px;font-weight:800;min-width:40px}
+.esq-med .res{min-height:56px;border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px;font-size:18px;border:1px dashed var(--ln)}
+.esq-med .res:empty{border-color:transparent}
+.esq-med .res small{font-size:15px;font-weight:600}
+.esq-med .res.ok{background:rgba(46,139,87,.16);border:1px solid #2E8B57;color:#1f7a4a}
+.esq-med .res.lim{background:rgba(201,130,0,.16);border:1px solid #C98200;color:#9a6400}
+.esq-med .res.baixo,.esq-med .res.alto{background:rgba(194,65,42,.15);border:1px solid #C2412A;color:#B4472E}
+.esq-med .res.un{border:1px solid var(--ln)}
+[data-theme=dark] .esq-med .res.ok{color:#6fd39b}[data-theme=dark] .esq-med .res.lim{color:#f2c04f}[data-theme=dark] .esq-med .res.baixo,[data-theme=dark] .esq-med .res.alto{color:#ff8d73}
+.esq-med .dica{font-size:14px;margin:12px 0 0}
 .esq-sgt{font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:700;font-size:19px;color:#fff;background:#E67E22!important}
 .esq-casc select{min-height:50px}
 `;
@@ -597,7 +622,8 @@ body.esq-foco #main.vt{animation:none}
     const fav = E0.filter((x) => C.fav.has(x.id) && !ja.has(x.id)); fav.forEach((x) => ja.add(x.id));
     const off = E0.filter((x) => C.off[x.id] && !ja.has(x.id));
     const sec = (t, L) => L.length ? `<div class="esq-h"><h2>${t}</h2><small>${L.length}</small></div><div class="esq-lista">${L.map((x) => itEsq(x)).join('')}</div>` : '';
-    return navega(f) + sec('Recentes', rec) + sec('Favoritos', fav) + sec('Baixados no aparelho', off);
+    const dup = DONO() && ESQ.avisoDup ? ESQ.avisoDup() : '';
+    return dup + navega(f) + sec('Recentes', rec) + sec('Favoritos', fav) + sec('Baixados no aparelho', off);
   }
 
   function telaCarro(v, f) {
@@ -653,20 +679,24 @@ body.esq-foco #main.vt{animation:none}
   const chaveC = (c) => nrm([c.nome, c.sigla, ...(c.notas || []), ...(c.tabelas || []).flatMap((t) => [t.titulo, ...(t.colunas || []), ...(t.linhas || []).flat()])].join(' '));
   /* palavras da busca que marcam linhas da tabela (sem as do carro) */
   function marcaLin(q, vid) { const v = veic(vid), car = new Set(nrm(v ? vNome(v) + ' ' + vSub(v) : '').split(/[^a-z0-9]+/)); return nrm(q || '').split(/[\s,;/]+/).filter((w) => w.length >= 3 && !car.has(w)) }
+  const MEDI = '<i class="esq-mi" aria-hidden="true"></i>';
   function tabelaC(t, W) {
     const dois = (t.colunas || []).length == 2;
     const hl = (r) => W && W.length && W.some((w) => nrm(r.join(' ')).includes(w)) ? ' hl' : '';
-    if (dois) return `${t.titulo ? `<h4>${e(t.titulo)}</h4>` : ''}<div class="esq-kv" role="table">${t.linhas.map((r) => `<div class="esq-kvl${hl(r)}" role="row"><span role="cell">${e(r[0])}</span><b role="cell">${e(r[1] || '—')}</b></div>`).join('')}</div>`;
-    return `${t.titulo ? `<h4>${e(t.titulo)}</h4>` : ''}<div class="esq-tbw"><table class="esq-tbc"><thead><tr>${(t.colunas || []).map((c) => `<th scope="col">${e(c)}</th>`).join('')}</tr></thead><tbody>${t.linhas.map((r) => `<tr class="${hl(r).trim()}">${(t.colunas || r).map((_, i) => `<td>${e(r[i] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const mr = (r) => dataRef(refsLinha(t.colunas, r), [t.titulo, r[0]].filter(Boolean).join(' · '));
+    const ic = (r) => refsLinha(t.colunas, r).length ? MEDI : '';
+    if (dois) return `${t.titulo ? `<h4>${e(t.titulo)}</h4>` : ''}<div class="esq-kv" role="table">${t.linhas.map((r) => `<div class="esq-kvl${hl(r)}${ic(r) ? ' med' : ''}" role="row"${mr(r)}><span role="cell">${e(r[0])}</span><b role="cell">${e(r[1] || '—')}${ic(r)}</b></div>`).join('')}</div>`;
+    return `${t.titulo ? `<h4>${e(t.titulo)}</h4>` : ''}<div class="esq-tbw"><table class="esq-tbc"><thead><tr>${(t.colunas || []).map((c) => `<th scope="col">${e(c)}</th>`).join('')}</tr></thead><tbody>${t.linhas.map((r) => `<tr class="${hl(r).trim()}${ic(r) ? ' med' : ''}"${mr(r)}>${(t.colunas || r).map((_, i) => `<td>${e(r[i] || '')}${i && faixaV(r[i]) ? MEDI : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
   function cardComp(c, aberto, W) {
     const nv = (c.tabelas || []).reduce((a, t) => a + (t.linhas || []).length, 0);
     const sx = c.sigla && c.nome.includes(c.sigla) ? c.nome : c.nome;
     const fo = c.folha && cat().esquemas.find((x) => x.veiculo_id == c.veiculo_id && (x.tags || []).includes('item:f' + String(c.folha).padStart(2, '0')));
     return `<details class="esq-cp" id="cp-${c.id}" data-k="${e(chaveC(c))}" ${aberto ? 'open' : ''}><summary>${c.sigla ? `<span class="sg">${e(c.sigla)}</span>` : `<span class="sg vz">${ICON('esqfio')}</span>`}<span class="nm">${e(sx)}</span><small>${plural(nv, 'valor', 'valores')}</small></summary>
-      <div class="esq-cpb">${(c.tabelas || []).map((t) => tabelaC(t, W)).join('')}${(c.notas || []).map((n) => `<p class="esq-cpn">${e(n)}</p>`).join('')}${fo && S.v != 'esqv' ? `<button type="button" class="sm esq-cpf" onclick="go('esqv','${fo.id}')">Ver na folha ${c.folha}</button>` : ''}</div></details>`;
+      <div class="esq-cpb">${(c.tabelas || []).map((t) => tabelaC(t, W)).join('')}${(c.notas || []).map((n) => `<p class="esq-cpn">${e(n)}</p>`).join('')}${(fo && S.v != 'esqv') || (DONO() && S.v != 'esqv') ? `<div class="esq-cpa">${fo && S.v != 'esqv' ? `<button type="button" class="sm esq-cpf" onclick="go('esqv','${fo.id}')">Ver na folha ${c.folha}</button>` : ''}${DONO() && S.v != 'esqv' ? `<button type="button" class="sm esq-cpf" onclick="esqCompEd('${c.veiculo_id}','${c.id}')">Editar</button>` : ''}</div>` : ''}</div></details>`;
   }
   ESQ.cardComp = cardComp;
+  G.esqCompEd = (vid, id) => esqCarrega('esqadm').then(() => esqComp(vid, id)).catch(() => toast('Não deu para abrir o cadastro. Confira a internet.', 'erro'));
   function filtroC(n) { return n > 3 ? `<div class="esq-pfil">${ICON('search')}<input id="esq-cf" type="search" autocomplete="off" enterkeyhint="search" placeholder="Filtrar: MAP, sonda, 90 °C…" aria-label="Filtrar componentes" oninput="esqCF(this.value)"></div>` : '' }
   G.esqCF = function (q) {
     const W = nrm(q || '').split(/[\s,;/]+/).filter(Boolean); let n = 0;
@@ -676,9 +706,10 @@ body.esq-foco #main.vt{animation:none}
   /* aba "Componentes" do carro */
   function telaComp(v, f) {
     const L = compsDe(v.id), W = f.cq ? marcaLin(f.cq, v.id) : null;
-    if (!L.length) return '<div class="esq-msg">Este carro ainda não tem dados de componentes. Eles entram pelo pacote (.zip) com as folhas "Dados técnicos".</div>';
+    const novo = DONO() ? `<div class="bar" style="margin:12px 0 0"><button type="button" class="${L.length ? '' : 'pr '}esq-bt" onclick="esqCompEd('${v.id}')">+ Componente</button></div>` : '';
+    if (!L.length) return '<div class="esq-msg">Este carro ainda não tem dados de componentes. Eles entram pelo pacote (.zip) com as folhas "Dados técnicos"' + (DONO() ? ' ou pelo botão abaixo.' : '.') + novo + '</div>';
     if (f.cp) setTimeout(() => { const d = $q('#cp-' + f.cp); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }) } }, 60);
-    return filtroC(L.length) + `<div class="esq-cps">${L.map((c) => cardComp(c, c.id == f.cp || L.length <= 2, c.id == f.cp ? W : null)).join('')}</div><div class="esq-msg" id="esq-cfn" hidden></div>`;
+    return filtroC(L.length) + `<div class="esq-cps">${L.map((c) => cardComp(c, c.id == f.cp || L.length <= 2, c.id == f.cp ? W : null)).join('')}</div><div class="esq-msg" id="esq-cfn" hidden></div>${novo}${L.length ? `<p class="muted esq-cpdica">Toque numa linha com ${MEDI} para comparar com a medida do multímetro.</p>` : ''}`;
   }
   /* aba "Componentes" do visualizador: os desta folha primeiro (abertos), depois os outros do carro */
   function painelComp(x) {
@@ -701,6 +732,111 @@ body.esq-foco #main.vt{animation:none}
     return out.sort((a, b) => b.score - a.score || natural(a.titulo, b.titulo)).slice(0, 8);
   }
   ESQ.buscaComp = buscaComp;
+
+  /* ---------- 2.60: comparar a medida do multímetro com o valor da tabela ---------- */
+  /* lê "4,5 a 5,5 V", "0,5–4,5 V", "< 1 Ω", "acima de 10 MΩ", "≈ 5 V", "2,5 kΩ ± 10%", "12 V"… */
+  const UN = { mv: ['V', 1e-3], v: ['V', 1], vcc: ['V', 1], vdc: ['V', 1], 'mω': ['Ω', 1e-3], 'ω': ['Ω', 1], 'kω': ['Ω', 1e3], 'mω2': ['Ω', 1e6], ohm: ['Ω', 1], ohms: ['Ω', 1], kohm: ['Ω', 1e3], kohms: ['Ω', 1e3], mohm: ['Ω', 1e6], ma: ['A', 1e-3], a: ['A', 1], hz: ['Hz', 1], khz: ['Hz', 1e3], '%': ['%', 1], ms: ['ms', 1] };
+  /* sem a flag "i": "A" (ampère) não pode casar com a preposição "a" */
+  const RUN = '(mV|[Vv]\\s?(?:[Cc][Cc]|[Dd][Cc])|[Vv]|k\\s?[Ω\\u2126]|M\\s?[Ω\\u2126]|m\\s?[Ω\\u2126]|[Ω\\u2126]|[kK]\\s?[Oo]hms?|M\\s?[Oo]hms?|[Oo]hms?|mA|A|kHz|[Hh]z|%|ms)(?![a-zà-úA-Z])';
+  const ci = (w) => w.replace(/[a-zà-ú]/g, (c) => '[' + c + c.toUpperCase() + ']');
+  /* "1.200" é mil e duzentos; "1,5" e "1.5" são um e meio */
+  const RNUM = '(\\d{1,3}(?:\\.\\d{3})+(?![.,]?\\d)|\\d+(?:[.,]\\d+)?)';
+  const numBR = (t) => { t = String(t); return /^\d{1,3}(\.\d{3})+$/.test(t) ? +t.replace(/\./g, '') : +t.replace(',', '.') };
+  function unid(u) {
+    const k = String(u || '').replace(/\s/g, '').toLowerCase(); if (!k) return null;
+    if (/^m(ω|ohms?)$/.test(k)) return u.replace(/\s/g, '')[0] == 'M' ? ['Ω', 1e6, 'MΩ'] : ['Ω', 1e-3, 'mΩ'];
+    const x = UN[k]; if (!x) return null;
+    const lab = { mv: 'mV', v: 'V', vcc: 'V', vdc: 'V', 'ω': 'Ω', 'kω': 'kΩ', ohm: 'Ω', ohms: 'Ω', kohm: 'kΩ', kohms: 'kΩ', ma: 'mA', a: 'A', hz: 'Hz', khz: 'kHz', '%': '%', ms: 'ms' }[k] || u;
+    return [x[0], x[1], lab];
+  }
+  function faixaV(txt) {
+    let t = String(txt || '').replace(/−/g, '-').replace(/\s+/g, ' ').trim(); if (!t || t.length > 120) return null;
+    /* tira as condições: "a 20 °C", "(80 °C)", "@ 3000 rpm" */
+    t = t.replace(/\(?\s*(?:a|em|@|com)?\s*-?\d+(?:[.,]\d+)?\s*°\s*C\s*\)?/gi, ' ').replace(/\(?\s*(?:a|em|@)?\s*\d+(?:[.,]\d+)?\s*rpm\s*\)?/gi, ' ').replace(/\s+/g, ' ').trim();
+    const R = (re) => t.match(new RegExp(re));
+    let m;
+    /* faixa: 4,5 a 5,5 V · 0,5–4,5 V · 2 kΩ - 3 kΩ · entre 1 e 2 V */
+    if ((m = R('(?:' + ci('entre') + '\\s+)?' + RNUM + '\\s*(?:' + RUN + ')?\\s*(?:a|at[eé]|-|–|—|~|e)\\s*' + RNUM + '\\s*' + RUN))) {
+      const u2 = unid(m[4]), u1 = unid(m[2]) || u2; if (!u2 || u1[0] != u2[0]) return null;
+      let a = numBR(m[1]) * u1[1], b = numBR(m[3]) * u2[1]; if (a > b) [a, b] = [b, a];
+      return { tipo: 'faixa', min: a, max: b, u: u2[0], lab: u2[2], mult: u2[1] };
+    }
+    /* com tolerância: 5 V ± 0,5 V · 2,5 kΩ ± 10% */
+    if ((m = R(RNUM + '\\s*' + RUN + '\\s*(?:±|\\+/-|\\+-)\\s*' + RNUM + '\\s*(?:' + RUN + ')?'))) {
+      const u = unid(m[2]); if (!u) return null; const c = numBR(m[1]) * u[1];
+      const tl = /%/.test(m[4] || '') ? Math.abs(c) * numBR(m[3]) / 100 : numBR(m[3]) * ((unid(m[4]) || u)[1]);
+      return { tipo: 'tol', min: c - tl, max: c + tl, alvo: c, u: u[0], lab: u[2], mult: u[1] };
+    }
+    /* limite: < 1 Ω · abaixo de 0,2 V · máx. 1 Ω · até 1 Ω */
+    if ((m = R('(?:<|≤|' + ci('menor') + ' (?:que|de)|' + ci('abaixo') + ' de|' + ci('menos') + ' de|' + '(?:' + ci('max') + '|' + ci('máx') + ')' + '(?:imo|\\.)?|' + '(?:' + ci('ate') + '|' + ci('até') + ')' + ')\\s*:?\\s*' + RNUM + '\\s*' + RUN))) { const u = unid(m[2]); if (!u) return null; return { tipo: 'max', min: -Infinity, max: numBR(m[1]) * u[1], u: u[0], lab: u[2], mult: u[1] } }
+    if ((m = R('(?:>|≥|' + ci('maior') + ' (?:que|de)|' + ci('acima') + ' de|' + ci('mais') + ' de|' + '(?:' + ci('min') + '|' + ci('mín') + ')' + '(?:imo|\\.)?)\\s*:?\\s*' + RNUM + '\\s*' + RUN))) { const u = unid(m[2]); if (!u) return null; return { tipo: 'min', min: numBR(m[1]) * u[1], max: Infinity, u: u[0], lab: u[2], mult: u[1] } }
+    /* valor só: 5 V · ≈ 12 V · cerca de 2,5 kΩ (aceita 10% para mais ou para menos) */
+    if ((m = R('(?:^|[\\s≈~(:]|' + ci('aprox') + '\\.?|' + ci('cerca') + ' de)\\s*' + RNUM + '\\s*' + RUN))) {
+      const u = unid(m[2]); if (!u) return null; const c = numBR(m[1]) * u[1], tl = c ? Math.abs(c) * 0.1 : 0.5 * u[1];
+      return { tipo: 'alvo', min: c - tl, max: c + tl, alvo: c, u: u[0], lab: u[2], mult: u[1] };
+    }
+    return null;
+  }
+  ESQ.faixa = faixaV;
+  const fmtN = (x, f) => { const v = x / f.mult, a = Math.abs(v); return (a >= 100 ? Math.round(v * 10) / 10 : a >= 10 ? Math.round(v * 100) / 100 : Math.round(v * 1000) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 3 }) };
+  const fxTxt = (f) => f.tipo == 'max' ? 'até ' + fmtN(f.max, f) + ' ' + f.lab : f.tipo == 'min' ? 'acima de ' + fmtN(f.min, f) + ' ' + f.lab
+    : f.tipo == 'faixa' ? fmtN(f.min, f) + ' a ' + fmtN(f.max, f) + ' ' + f.lab : fmtN(f.alvo, f) + ' ' + f.lab + ' (' + fmtN(f.min, f) + ' a ' + fmtN(f.max, f) + (f.tipo == 'alvo' ? ', 10% para mais ou menos' : '') + ')';
+  /* o que foi digitado: "4,8", "2400 Ω", "2,4k", "480 mV" (sem unidade = a unidade da tabela) */
+  function medido(txt, f) {
+    const t = String(txt || '').replace(/−/g, '-').trim(); const m = t.match(new RegExp('^(-?\\d+(?:[.,]\\d+)?|-?[.,]\\d+)\\s*' + '(?:' + RUN.replace('(?![a-zà-úA-Z])', '') + ')?\\s*$'))
+      || t.match(/^(-?\d+(?:[.,]\d+)?|-?[.,]\d+)\s*([kKM])\s*$/);
+    if (!m) return null; const n = numBR(m[1].replace(/^(-?)[.,]/, '$10.')); if (!isFinite(n)) return null;
+    if (m[2] && /^[kKM]$/.test(m[2])) return n * (m[2] == 'M' ? 1e6 : 1e3);
+    if (m[2]) { const u = unid(m[2]); if (!u || u[0] != f.u) return NaN; return n * u[1] }
+    return n * f.mult;
+  }
+  ESQ.medido = medido;
+  function compara(f, x) {
+    if (x == null) return null; if (isNaN(x)) return { r: 'un', t: 'Unidade diferente da tabela (' + f.lab + ').' };
+    const larg = isFinite(f.max) && isFinite(f.min) ? f.max - f.min : Math.abs(isFinite(f.max) ? f.max : f.min) || 1;
+    if (x < f.min) { const d = f.min - x; return { r: 'baixo', t: 'Abaixo do esperado', d: fmtN(d, f) + ' ' + f.lab + ' a menos que o mínimo' + (f.min && d / Math.abs(f.min) < 10 ? ' (' + Math.round((d / Math.abs(f.min)) * 100) + '%)' : '') } }
+    if (x > f.max) { const d = x - f.max; return { r: 'alto', t: 'Acima do esperado', d: fmtN(d, f) + ' ' + f.lab + ' a mais que o máximo' + (f.max && d / Math.abs(f.max) < 10 ? ' (' + Math.round((d / Math.abs(f.max)) * 100) + '%)' : '') } }
+    const perto = isFinite(f.max) && isFinite(f.min) && (x - f.min < larg * 0.05 || f.max - x < larg * 0.05);
+    return { r: perto ? 'lim' : 'ok', t: perto ? 'Dentro, mas no limite' : 'Dentro do esperado', d: '' };
+  }
+  ESQ.compara = compara;
+  const ESCALA = { V: 'Multímetro em tensão (V CC). Ponta preta no negativo da bateria ou no terra do módulo.', 'Ω': 'Multímetro em resistência (Ω): chave desligada e conector solto do módulo.', A: 'Multímetro em corrente (A), ligado em série com o circuito.', Hz: 'Multímetro em frequência (Hz), com o motor funcionando.', '%': 'Multímetro em ciclo de trabalho (%), com o componente sendo acionado.', ms: 'Tempo em milissegundos (osciloscópio ou multímetro com essa função).' };
+  /* referências de uma linha da tabela: as células com unidade elétrica */
+  const refsLinha = (cols, r) => r.map((v, i) => ({ lab: (cols && cols[i]) || '', txt: v, f: i ? faixaV(v) : null })).filter((x) => x.f);
+  const dataRef = (refs, item) => refs.length ? ` data-med="${e(JSON.stringify({ i: item, r: refs.map((x) => [x.lab, x.txt]) }))}" tabindex="0"` : '';
+  ESQ.dataRef = dataRef;
+  const MED = { v: '' };
+  G.esqMede = function (el) {
+    let d; try { d = JSON.parse(el.dataset.med) } catch (z) { return }
+    const R = d.r.map(([lab, txt]) => ({ lab, txt, f: faixaV(txt) })).filter((x) => x.f); if (!R.length) return;
+    MED.R = R; MED.k = 0; MED.item = d.i;
+    sheet('Comparar medida', `<div class="esq-med"><p class="it">${e(d.i || '')}</p>
+      ${R.length > 1 ? `<div class="esq-chips" role="group" aria-label="Valor de referência">${R.map((x, k) => `<button type="button" class="${k ? '' : 'on'}" aria-pressed="${!k}" onclick="esqMedeK(${k})">${e(x.lab || 'Valor ' + (k + 1))}</button>`).join('')}</div>` : ''}
+      <div class="ref"><small>Valor da tabela</small><b id="esq-mref"></b><span id="esq-mfx"></span></div>
+      <label class="in"><span>Medi no multímetro</span><span class="cx"><input id="esq-mval" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="Ex.: 4,8" oninput="esqMedeV(this.value)" onkeydown="if(event.key=='Enter'){event.preventDefault();this.blur()}"><span id="esq-mun"></span></span></label>
+      <div id="esq-mres" class="res" role="status" aria-live="polite"></div>
+      <p class="muted dica" id="esq-mdica"></p></div>`);
+    esqMedeK(0); setTimeout(() => { const i = $q('#esq-mval'); if (i) i.focus() }, 80);
+  };
+  G.esqMedeK = function (k) {
+    MED.k = k; const x = MED.R[k]; if (!x) return;
+    document.querySelectorAll('.esq-med .esq-chips button').forEach((b, i) => { b.classList.toggle('on', i == k); b.setAttribute('aria-pressed', i == k) });
+    $q('#esq-mref').textContent = x.txt; const fx = fxTxt(x.f); $q('#esq-mfx').textContent = nrm(fx).replace(/\s/g, '') == nrm(x.txt).replace(/\s/g, '') ? '' : 'Aceito: ' + fx; $q('#esq-mun').textContent = x.f.lab; $q('#esq-mdica').textContent = ESCALA[x.f.u] || '';
+    esqMedeV(($q('#esq-mval') || {}).value || '');
+  };
+  G.esqMedeV = function (v) {
+    const x = MED.R[MED.k], box = $q('#esq-mres'); if (!x || !box) return; MED.v = v;
+    if (!String(v).trim()) { box.className = 'res'; box.innerHTML = ''; return }
+    const c = compara(x.f, medido(v, x.f));
+    if (!c) { box.className = 'res un'; box.textContent = 'Digite só o número (ex.: 4,8 ou 2,4k).'; return }
+    /* digitou em Ω com a tabela em kΩ (ou em mV com a tabela em V)? avisa */
+    let alt = '';
+    if ((c.r == 'baixo' || c.r == 'alto') && /^\s*[\d.,]+\s*$/.test(v) && x.f.mult != 1) { const b = numBR(v); const ok2 = compara(x.f, b); if (ok2 && (ok2.r == 'ok' || ok2.r == 'lim')) alt = 'Se a leitura foi em ' + x.f.u + ' (' + fmtN(b, { mult: 1 }) + ' ' + x.f.u + ' = ' + fmtN(b, x.f) + ' ' + x.f.lab + '), está dentro.' }
+    box.className = 'res ' + c.r; box.innerHTML = `<b>${c.r == 'ok' ? '✓' : c.r == 'lim' ? '!' : c.r == 'un' ? '?' : '✗'} ${e(c.t)}</b>${c.d ? `<small>${e(c.d)}</small>` : ''}${alt ? `<small class="alt">${e(alt)}</small>` : ''}`;
+  };
+  /* tocar na linha (ou Enter nela) abre a comparação */
+  document.addEventListener('click', (ev) => { const el = ev.target.closest && ev.target.closest('[data-med]'); if (!el || ev.target.closest('a,button,input,summary')) return; esqMede(el) });
+  document.addEventListener('keydown', (ev) => { if (ev.key != 'Enter' && ev.key != ' ') return; const el = ev.target.closest && ev.target.closest('[data-med]'); if (!el || el != ev.target) return; ev.preventDefault(); esqMede(el) });
   function telaFus(v, f) {
     const L = C.fus[v.id];
     if (!L) { if (C.fus['!' + v.id]) return `<div class="esq-msg erro" role="alert">Não deu para carregar os fusíveis. ${e(C.fus['!' + v.id])}<div class="bar"><button type="button" class="pr esq-bt" onclick="delete ESQ.C.fus['!${v.id}'];ESQ.carregaFus('${v.id}')">Tentar de novo</button></div></div>`; carregaFus(v.id); return '<div class="card esq-load" role="status"><span class="esq-spin"></span>Carregando os fusíveis…</div>' }
@@ -1140,7 +1276,7 @@ body.esq-foco #main.vt{animation:none}
     if (!d) { if (C.det['!' + x.id]) return `<div class="esq-msg erro" role="alert">Não deu para carregar os conectores. ${e(C.det['!' + x.id])}<div class="bar"><button type="button" class="pr esq-bt" onclick="delete ESQ.C.det['!${x.id}'];ESQ.carregaDet('${x.id}')">Tentar de novo</button></div></div>`; return '<div class="card esq-load" role="status"><span class="esq-spin"></span>Carregando os conectores…</div>' }
     if (!d.con.length) return `<div class="esq-msg">Nenhum conector cadastrado neste esquema.${DONO() ? `<div class="bar"><button type="button" class="pr esq-bt" onclick="go('esqadm',null,null,{ed:'${x.id}',aba:'con'})">Cadastrar conectores e pinos</button></div>` : ''}</div>`;
     const W = palavras((S.f || {}).q), tot = nPinos(x.id), fq = VW.pf || '';
-    const lin = (c, p) => `<div class="esq-pr${combinaHl(c, p, W) ? ' hl' : ''}" role="row" data-k="${e(chaveP(c, p))}" data-n="${e(nrm(String(p.numero || '')))}"><span class="n" role="cell" aria-label="Pino ${e(p.numero)}">${e(p.numero)}</span><span class="c" role="cell">${corFio(p.cor_fio)}</span><span class="f" role="cell">${e(p.funcao || 'Função não informada')}${p.valor_esperado ? `<small>${e(p.valor_esperado)}</small>` : ''}</span><span class="v" role="cell">${e(p.valor_esperado || '—')}</span></div>`;
+    const lin = (c, p) => `<div class="esq-pr${combinaHl(c, p, W) ? ' hl' : ''}${p.valor_esperado && faixaV(p.valor_esperado) ? ' med' : ''}" role="row" data-k="${e(chaveP(c, p))}" data-n="${e(nrm(String(p.numero || '')))}"${p.valor_esperado && faixaV(p.valor_esperado) ? dataRef([{ lab: 'Valor esperado', txt: p.valor_esperado, f: 1 }], c.codigo + ' · pino ' + p.numero + (p.funcao ? ' · ' + p.funcao : '')) : ''}><span class="n" role="cell" aria-label="Pino ${e(p.numero)}">${e(p.numero)}</span><span class="c" role="cell">${corFio(p.cor_fio)}</span><span class="f" role="cell">${e(p.funcao || 'Função não informada')}${p.valor_esperado ? `<small>${e(p.valor_esperado)}${faixaV(p.valor_esperado) ? '<i class="esq-mi" aria-hidden="true"></i>' : ''}</small>` : ''}</span><span class="v" role="cell">${e(p.valor_esperado || '—')}</span></div>`;
     const h = (tot > 5 ? `<div class="esq-pfil">${ICON('search')}<input id="esq-pf" type="search" autocomplete="off" enterkeyhint="search" placeholder="Filtrar: pino 12, VD, sonda…" aria-label="Filtrar pinos por número, cor ou função" value="${e(fq)}" oninput="esqPF(this.value)"></div>` : '') +
       d.con.map((c) => { const P = d.pin[c.id] || [];
         return `<section class="esq-cn" data-c="${e(c.id)}"><h3><span class="c">${e(c.codigo)}</span><span class="nm">${e(c.nome || '')}</span><small>${plural(P.length, 'pino', 'pinos')}</small></h3>${c.localizacao ? `<div class="loc">${e(c.localizacao)}</div>` : ''}

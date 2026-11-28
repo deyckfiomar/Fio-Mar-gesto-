@@ -87,6 +87,27 @@ Só criações; nenhuma tabela existente foi alterada. O SQL fica no kit de test
   - a busca acha os componentes (ex.: "MAP marcha lenta") e abre o carro com o componente aberto e a linha destacada;
   - ficam no catálogo, então funcionam sem internet.
 
+## Novidades da 2.60
+- **Multímetro:** a linha de componente ou de pino com valor elétrico (V, mV, Ω, kΩ, MΩ, A, mA, Hz, %, ms) tem o ícone do multímetro. Tocar na linha abre **Comparar medida**: digita o que mediu e o app diz se está dentro, no limite ou fora, e quanto passou.
+  - lê "4,5 a 5,5 V", "0,5–4,5 V", "< 1 Ω", "menos de 0,2 Ω", "acima de 10 MΩ", "2,5 kΩ ± 10%", "600 a 1.200 Ω";
+  - valor sozinho ("12 V", "2,5 kΩ a 20 °C") aceita 10% para mais ou para menos;
+  - "2,4k" e "480 mV" são convertidos. Se a pessoa digitar 2400 numa tabela em kΩ, o app avisa que em Ω estaria dentro.
+- **Componentes no Cadastro:** "+ Componente" e "Editar" na aba Componentes do carro e na página do carro no Cadastro. Os valores são texto, um por linha:
+  - `item | valor`;
+  - `## Título` começa outra tabela;
+  - `Colunas: A | B | C` para tabela com mais colunas.
+  - Apagar sai na hora, com Desfazer. Componente que veio de pacote é trocado quando o pacote ganha revisão nova.
+- **Juntar duplicados** (Cadastro → Carros):
+  - marcas: a que sai passa os modelos para a que fica, e modelos com o mesmo nome viram um só;
+  - carros: esquemas, fusíveis e componentes passam para o que fica, e os carros dos clientes ligados ao que saiu também;
+  - o app avisa sozinho "GM e Chevrolet parecem a mesma marca" e "… está cadastrado 2 vezes";
+  - tudo com Desfazer.
+- **Esquemas no Diagnóstico:** botão "Esquemas" no topo do diagnóstico do carro, que abre o módulo já com o carro e a O.S.
+- **Vários pacotes de uma vez:** em "Importar pacote" dá para escolher vários .zip.
+  - O app lê todos e mostra a lista, com "Novo" ou "Atualiza".
+  - O mesmo pacote escolhido 2 vezes entra só uma, o último.
+  - "Revisar" abre um pacote na tela de sempre. "Importar os N" grava um depois do outro, e o que der erro pode ser revisado e tentado de novo sem duplicar.
+
 ## Permissões (conferidas no banco e na tela)
 | Ação | Dono | Mecânico | Outra oficina |
 |---|---|---|---|
@@ -95,8 +116,9 @@ Só criações; nenhuma tabela existente foi alterada. O SQL fica no kit de test
 | Cadastrar, mudar ou apagar catálogo e arquivos | ✔ | ✘ | ✘ |
 
 ## Testes
+- `e2e-esq260.js` (kit): multímetro, componentes no Cadastro, juntar, Diagnóstico e vários pacotes (2.60).
 - `e2e-nav259.js` (kit): navegar por fabricante, modelo e ano (2.59).
 - `e2e-comp258.js` (kit): dados dos componentes, com pacotes fictícios (2.58).
 - `e2e-esq257.js` (kit): modo foco, pinos em tabela, tela inicial e velocidade (2.57).
 - `e2e-esq254.js` (kit): o módulo inteiro, com dados **fictícios** (`esq-seed.js` e `esq-teste/`, gerados por `gera_esq_teste.py`). Esses dados vão só para o Supabase falso dos testes, nunca para o banco real.
-- `sql/teste_esquemas_rls.sql`: regras do banco com usuários de teste. Roda e desfaz tudo no fim.
+- `sql/teste_esquemas_rls.sql` e `sql/teste_componentes_rls.sql`: regras do banco com usuários de teste. Rodam e desfazem tudo no fim (o dos componentes passou 7 de 7 em 28/11).

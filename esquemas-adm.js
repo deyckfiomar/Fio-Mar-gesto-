@@ -43,6 +43,10 @@
 .esq-row{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 0;border-top:1px solid var(--ln);font-size:16px}
 .esq-row .tx{flex:1;min-width:0;overflow-wrap:anywhere}.esq-row small{display:block;opacity:.8;font-size:14px}
 .esq-row .esq-bt{min-width:48px}
+.esq-fila{flex-wrap:wrap}.esq-fila small.er{color:#C2412A;opacity:1}
+.esq-fst{flex:none;font-size:13px;font-weight:800;padding:4px 10px;border-radius:12px;background:rgba(127,127,127,.15)}
+.esq-fst.nv{background:rgba(230,126,34,.18);color:#E67E22}.esq-fst.ok{background:rgba(46,139,87,.18);color:#2E8B57}.esq-fst.er{background:rgba(194,65,42,.16);color:#C2412A}
+.esq-dup{margin:0 0 10px}.esq-dup span{flex:1;min-width:0}.esq-dup .sm{min-height:44px}
 .esq-prog{height:8px;border-radius:4px;background:var(--ln);overflow:hidden;margin:8px 0}.esq-prog i{display:block;height:100%;width:0;background:#E67E22;transition:width .3s}
 @media (max-width:360px){.esq-af .dois{grid-template-columns:1fr}}`;
     document.head.appendChild(st);
@@ -79,7 +83,7 @@
   function abaCarros() {
     const cont = {}; cat().esquemas.forEach((x) => { cont[x.veiculo_id] = (cont[x.veiculo_id] || 0) + 1 });
     const VS = cat().veiculos.slice().sort((a, b) => natural(vNome(a), vNome(b)));
-    return `<div class="bar" style="margin:0 0 12px"><button type="button" class="pr esq-bt" onclick="esqCarro()">+ Carro</button></div>` +
+    return `<div class="bar" style="margin:0 0 12px"><button type="button" class="pr esq-bt" onclick="esqCarro()">+ Carro</button>${VS.length > 1 || cat().marcas.length > 1 ? `<button type="button" class="esq-bt" onclick="esqJunta('${cat().marcas.length > 1 && !duplicados().V.length ? 'ma' : 'car'}')">Juntar duplicados</button>` : ''}</div>` + avisoDup() +
       (VS.length ? `<div class="esq-lista">${VS.map((v) => `<button type="button" class="esq-it" style="min-height:60px" onclick="go('esqadm',null,null,{car:'${v.id}'})"><span class="esq-th">${svgi('vehicles')}</span><span class="esq-tx"><b>${e(vNome(v))}</b><small>${e([vSub(v), plural(cont[v.id] || 0, 'esquema', 'esquemas')].filter(Boolean).join(' · '))}</small></span></button>`).join('')}</div>`
         : '<div class="esq-msg">Nenhum carro cadastrado.</div>');
   }
@@ -195,6 +199,189 @@
     } catch (z) { falhou(z, 'Não apagou') }
   };
 
+
+  /* =====================================================================
+     2.60: COMPONENTES NO CADASTRO (criar, editar, apagar com Desfazer)
+     Valores em texto, uma linha por valor: "Pino 1 | 5 V".
+     "## Título" começa outra tabela; "Colunas: A | B | C" dá os nomes das colunas.
+     ===================================================================== */
+  const PADC = ['Item', 'Valor'];
+  function tabTxt(T) {
+    return (T || []).map((t, i) => {
+      const L = [];
+      if (t.titulo || i) L.push('## ' + (t.titulo || ''));
+      const cs = t.colunas || PADC;
+      if (cs.length != 2 || cs[0] != PADC[0] || cs[1] != PADC[1]) L.push('Colunas: ' + cs.join(' | '));
+      (t.linhas || []).forEach((r) => L.push(r.map((x) => String(x == null ? '' : x).replace(/\|/g, '/')).join(' | ')));
+      return L.join('\n');
+    }).join('\n\n');
+  }
+  function txtTab(txt) {
+    const T = []; let t = null;
+    const novo = (tit) => { t = { titulo: tit || '', colunas: PADC.slice(), linhas: [] }; T.push(t) };
+    String(txt || '').replace(/\r/g, '').split('\n').forEach((l0) => {
+      const l = l0.trim(); if (!l) return;
+      if (/^##/.test(l)) return novo(l.replace(/^#+\s*/, ''));
+      if (!t) novo('');
+      const m = l.match(/^colunas?\s*:\s*(.+)$/i); if (m && !t.linhas.length) { t.colunas = m[1].split('|').map((x) => x.trim()).filter(Boolean); return }
+      let r = l.includes('|') ? l.split('|').map((x) => x.trim()) : (l.match(/^(.+?)\s*[:=]\s+(.+)$/) || l.match(/^(.+?)\s+[—–-]\s+(.+)$/) || [0, l, '']).slice(1, 3).map((x) => x.trim());
+      const n = Math.max(t.colunas.length, 2); while (r.length < n) r.push(''); if (r.length > n && t.colunas.length == 2) r = [r[0], r.slice(1).join(' / ')];
+      t.linhas.push(r.slice(0, Math.max(n, r.length)));
+    });
+    return T.filter((x) => x.linhas.length || x.titulo);
+  }
+  ESQ.tabTxt = tabTxt; ESQ.txtTab = txtTab;
+  const compsCarro = (vid) => (cat().componentes || []).filter((c) => c.veiculo_id == vid);
+  G.esqComp = function (vid, id) {
+    const c = id ? compsCarro(vid).find((x) => x.id == id) : null, v = veic(vid); if (!v) return toast('Carro não encontrado');
+    fsheet(c ? 'Editar componente' : 'Novo componente',
+      `<p class="muted" style="margin:-4px 0 10px;font-size:15px">${e(vNome(v))}</p>
+      ${c && c.pacote ? `<div class="esq-msg" style="margin:0 0 12px;border-style:solid;font-size:15px">Veio do pacote. Se você importar uma revisão nova desse pacote, os componentes dele são trocados pelos do pacote.</div>` : ''}
+      <div class="dois">${campo('sg', 'Sigla', c && c.sigla, { ph: 'Ex.: MAP', max: 20 })}${campo('fo', 'Folha', c && c.folha, { im: 'numeric', ph: 'Opcional', max: 3 })}</div>
+      ${campo('nm', 'Nome', c && c.nome, { req: 1, ph: 'Ex.: Sensor de pressão do coletor — MAP' })}
+      <label>Valores<textarea name="tb" rows="8" maxlength="20000" spellcheck="false" placeholder="Pino 1 | Alimentação 5 V&#10;Pino 2 | Sinal 0,5 a 4,5 V&#10;Resistência | 2,5 kΩ a 20 °C" style="min-height:190px;font-family:ui-monospace,Menlo,monospace;font-size:15px">${e(c ? tabTxt(c.tabelas) : '')}</textarea></label>
+      <p class="muted" style="margin:-4px 0 12px;font-size:14px">Uma linha por valor: <b>item | valor</b>. <b>## Título</b> começa outra tabela. <b>Colunas: A | B | C</b> para tabela com mais colunas.</p>
+      ${campo('nt', 'Observações', c ? (c.notas || []).join('\n') : '', { area: 1, max: 4000, ph: 'Uma por linha (opcional)' })}
+      <input type="hidden" name="vid" value="${e(vid)}"><input type="hidden" name="id" value="${e(id || '')}">`,
+      'esqCompSalva', c ? `<button type="button" class="esq-bt" style="color:#B4472E" onclick="esqCompDel('${vid}','${c.id}')">Apagar</button>` : '');
+  };
+  G.esqCompSalva = async function (form) {
+    const vid = txt(form, 'vid'), id = txt(form, 'id'), nm = txt(form, 'nm'), fo = num(form, 'fo');
+    if (!nm) { form.nm.focus(); return toast('Informe o nome do componente') }
+    if (fo != null && !(Number.isInteger(fo) && fo >= 0 && fo < 1000)) { form.fo.focus(); return toast('Folha: só o número, ex.: 13') }
+    const tabelas = txtTab(form.tb.value);
+    if (precisaNet()) return; const volta = ocupa(form);
+    const CL = cat().componentes || (C.cat.componentes = []);
+    const row = { oficina_id: OF, veiculo_id: vid, nome: nm.slice(0, 200), sigla: txt(form, 'sg').slice(0, 20) || null, folha: fo, tabelas, notas: String(form.nt.value || '').split('\n').map((x) => x.trim()).filter(Boolean) };
+    if (!id) row.ordem = compsCarro(vid).reduce((a, x) => Math.max(a, (x.ordem || 0) + 1), 0);
+    try {
+      const r = id ? await res(SB.from('esq_componentes').update(row).eq('id', id).select().single()) : await res(SB.from('esq_componentes').insert(row).select().single());
+      if (!r) throw new Error('row-level security');
+      troca(CL, r); salvaCat(); closeM(1); toast(id ? 'Componente salvo' : 'Componente cadastrado: ' + r.nome);
+      if (S.v == 'esq') S.f = { ...S.f, tab: 'comp', cp: r.id }; render();
+    } catch (z) { volta(); falhou(z) }
+  };
+  G.esqCompDel = async function (vid, id) {
+    const CL = cat().componentes || [], x = CL.find((c) => c.id == id); if (!x || precisaNet()) return;
+    try {
+      await res(SB.from('esq_componentes').delete().eq('id', id)); const i = tira(CL, id); salvaCat(); closeM(1); render();
+      desfazCom('Componente apagado: ' + x.nome, async () => { try { await res(SB.from('esq_componentes').insert(x)); CL.splice(Math.min(i, CL.length), 0, x); salvaCat(); render() } catch (z) { falhou(z, 'Não deu para desfazer') } });
+    } catch (z) { falhou(z, 'Não apagou') }
+  };
+
+  /* =====================================================================
+     2.60: JUNTAR MARCAS E CARROS DUPLICADOS (com Desfazer)
+     ===================================================================== */
+  /* sugestões: marcas com o mesmo nome por apelido (GM = Chevrolet) e carros iguais (mesmo modelo, motor e ano inicial) */
+  function duplicados() {
+    const M = [], vistos = {};
+    cat().marcas.forEach((m) => { const k = canon(m.nome); (vistos[k] = vistos[k] || []).push(m) });
+    Object.values(vistos).forEach((L) => { if (L.length > 1) M.push(L) });
+    const V = [], vv = {};
+    cat().veiculos.forEach((v) => { const mo = modelo(v.modelo_id), k = [canon(marca(mo.marca_id).nome || ''), nrm(mo.nome || ''), nrm(v.motor || '').replace(/\s+/g, ''), v.ano_inicio || ''].join('|'); (vv[k] = vv[k] || []).push(v) });
+    Object.values(vv).forEach((L) => { if (L.length > 1) V.push(L) });
+    return { M, V };
+  }
+  ESQ.duplicados = duplicados;
+  const nEsq = (vid) => cat().esquemas.filter((x) => x.veiculo_id == vid).length;
+  const nCarrosM = (mid) => cat().veiculos.filter((v) => modelo(v.modelo_id).marca_id == mid).length;
+  /* a que fica: a com mais carros (ou esquemas) */
+  /* fica o nome inteiro (Chevrolet, não GM); depois a com mais carros */
+  const ficaM = (L) => L.slice().sort((a, b) => (nrm(b.nome).trim() == canon(b.nome)) - (nrm(a.nome).trim() == canon(a.nome)) || nCarrosM(b.id) - nCarrosM(a.id) || b.nome.length - a.nome.length)[0];
+  const ficaV = (L) => L.slice().sort((a, b) => nEsq(b.id) - nEsq(a.id) || String(a.created_at || '').localeCompare(String(b.created_at || '')))[0];
+  function avisoDup() {
+    const { M, V } = duplicados(); const L = [];
+    M.forEach((g) => { const f = ficaM(g); g.filter((x) => x != f).forEach((x) => L.push(`<div class="fbar esq-dup"><span><b>${e(x.nome)}</b> e <b>${e(f.nome)}</b> parecem a mesma marca.</span><button type="button" class="sm" onclick="esqJunta('ma','${x.id}','${f.id}')">Juntar</button></div>`)) });
+    V.forEach((g) => { const f = ficaV(g); g.filter((x) => x != f).forEach((x) => L.push(`<div class="fbar esq-dup"><span><b>${e(vNome(x))}</b> está cadastrado ${g.length} vezes.</span><button type="button" class="sm" onclick="esqJunta('car','${x.id}','${f.id}')">Juntar</button></div>`)) });
+    return L.slice(0, 4).join('');
+  }
+  ESQ.avisoDup = avisoDup;
+  /* janela: escolher o que sai e onde entra */
+  G.esqJunta = function (tipo, sai, fica) {
+    tipo = tipo || 'ma';
+    const ehM = tipo == 'ma', L = ehM ? cat().marcas.slice().sort((a, b) => natural(a.nome, b.nome)) : cat().veiculos.slice().sort((a, b) => natural(vNome(a), vNome(b)));
+    const nm = (x) => ehM ? x.nome + ' (' + plural(nCarrosM(x.id), 'carro', 'carros') + ')' : vNome(x) + (vSub(x) ? ' · ' + vSub(x) : '') + ' (' + plural(nEsq(x.id), 'esquema', 'esquemas') + ')';
+    if (L.length < 2) return toast(ehM ? 'Só há uma marca cadastrada.' : 'Só há um carro cadastrado.');
+    const a = sai || L[0].id, b = fica || (L.find((x) => x.id != a) || {}).id;
+    const op = (sel) => L.map((x) => `<option value="${x.id}" ${x.id == sel ? 'selected' : ''}>${e(nm(x))}</option>`).join('');
+    fsheet(ehM ? 'Juntar marcas' : 'Juntar carros',
+      `<div class="esq-seg2" role="group" aria-label="O que juntar"><button type="button" class="${ehM ? 'on' : ''}" aria-pressed="${ehM}" onclick="closeM(1);esqJunta('ma')">Marcas</button><button type="button" class="${ehM ? '' : 'on'}" aria-pressed="${!ehM}" onclick="closeM(1);esqJunta('car')">Carros</button></div>
+      <label>${ehM ? 'Esta marca sai' : 'Este carro sai'}<select name="a" onchange="esqJuntaVe(this.form)">${op(a)}</select></label>
+      <label>${ehM ? 'e tudo entra em' : 'e tudo entra em'}<select name="b" onchange="esqJuntaVe(this.form)">${op(b)}</select></label>
+      <div class="esq-msg" id="esq-jres" style="border-style:solid;font-size:15px"></div>
+      <input type="hidden" name="t" value="${tipo}">`, 'esqJuntaVai');
+    const f = $q('#modal form'); if (f) { const bt = f.querySelector('button.pr'); if (bt) bt.textContent = 'Juntar'; esqJuntaVe(f) }
+  };
+  G.esqJuntaVe = function (f) {
+    const ehM = f.t.value == 'ma', a = f.a.value, b = f.b.value, box = $q('#esq-jres'), bt = f.querySelector('button.pr'); if (!box) return;
+    if (a == b) { box.textContent = 'Escolha dois diferentes.'; if (bt) bt.disabled = true; return } if (bt) bt.disabled = false;
+    if (ehM) { const mos = cat().modelos.filter((m) => m.marca_id == a), nv = nCarrosM(a);
+      box.innerHTML = `${plural(mos.length, 'modelo', 'modelos')} e ${plural(nv, 'carro', 'carros')} de <b>${e(marca(a).nome)}</b> passam para <b>${e(marca(b).nome)}</b>. Modelos com o mesmo nome viram um só. A marca <b>${e(marca(a).nome)}</b> sai da lista.` }
+    else { const ne = nEsq(a), nc = compsCarro(a).length;
+      box.innerHTML = `${plural(ne, 'esquema', 'esquemas')}${nc ? ', ' + plural(nc, 'componente', 'componentes') : ''} e os fusíveis de <b>${e(vNome(veic(a)))}</b> passam para <b>${e(vNome(veic(b)))}</b> (${e(vSub(veic(b)) || 'sem ano')}). Favoritos e anotações continuam. O carro repetido sai da lista.` }
+  };
+  G.esqJuntaVai = async function (form) {
+    const t = form.t.value, a = form.a.value, b = form.b.value; if (!a || !b || a == b) return toast('Escolha dois diferentes');
+    if (precisaNet()) return; const volta = ocupa(form, 'Juntando…');
+    try { if (t == 'ma') await juntaMarca(a, b); else await juntaCarro(a, b) } catch (z) { volta(); falhou(z, 'Não juntou') }
+  };
+  async function juntaMarca(aid, bid) {
+    const A = { ...marca(aid) }, B = marca(bid); if (!A.id || !B.id) throw new Error('Marca não encontrada');
+    const movM = [], movV = [], tirM = [];
+    for (const mo of cat().modelos.filter((m) => m.marca_id == aid)) {
+      const igual = cat().modelos.find((m) => m.marca_id == bid && nrm(m.nome) == nrm(mo.nome));
+      if (igual) {
+        const vs = cat().veiculos.filter((v) => v.modelo_id == mo.id);
+        if (vs.length) { await res(SB.from('esq_veiculos').update({ modelo_id: igual.id }).in('id', vs.map((v) => v.id))); vs.forEach((v) => { movV.push([v.id, mo.id]); v.modelo_id = igual.id }) }
+        await res(SB.from('esq_modelos').delete().eq('id', mo.id)); tirM.push({ ...mo }); tira(cat().modelos, mo.id);
+      } else { await res(SB.from('esq_modelos').update({ marca_id: bid }).eq('id', mo.id)); movM.push(mo.id); mo.marca_id = bid }
+    }
+    await res(SB.from('esq_marcas').delete().eq('id', aid)); tira(cat().marcas, aid); salvaCat(); closeM(1);
+    if (S.v == 'esq' && S.f && S.f.ma == aid) S.f = { ...S.f, ma: bid };
+    render();
+    desfazCom(A.nome + ' juntou com ' + B.nome, async () => {
+      try {
+        await res(SB.from('esq_marcas').insert(A)); cat().marcas.push(A);
+        if (tirM.length) { await res(SB.from('esq_modelos').insert(tirM)); cat().modelos.push(...tirM) }
+        if (movM.length) { await res(SB.from('esq_modelos').update({ marca_id: aid }).in('id', movM)); movM.forEach((id) => { modelo(id).marca_id = aid }) }
+        for (const [vid, mid] of movV) { await res(SB.from('esq_veiculos').update({ modelo_id: mid }).eq('id', vid)); const v = veic(vid); if (v) v.modelo_id = mid }
+        salvaCat(); render();
+      } catch (z) { falhou(z, 'Não deu para desfazer') }
+    });
+  }
+  async function juntaCarro(aid, bid) {
+    const A = { ...veic(aid) }, B = veic(bid); if (!A.id || !B) throw new Error('Carro não encontrado');
+    const E = cat().esquemas.filter((x) => x.veiculo_id == aid).map((x) => x.id), K = compsCarro(aid).map((x) => x.id);
+    const F = (await res(SB.from('esq_fusiveis').select('id').eq('veiculo_id', aid))).map((x) => x.id);
+    if (E.length) await res(SB.from('esq_esquemas').update({ veiculo_id: bid }).in('id', E));
+    if (F.length) await res(SB.from('esq_fusiveis').update({ veiculo_id: bid }).in('id', F));
+    if (K.length) await res(SB.from('esq_componentes').update({ veiculo_id: bid }).in('id', K));
+    await res(SB.from('esq_veiculos').delete().eq('id', aid));
+    E.forEach((id) => { const x = esqm(id); if (x) x.veiculo_id = bid }); (cat().componentes || []).forEach((c) => { if (K.includes(c.id)) c.veiculo_id = bid });
+    tira(cat().veiculos, aid); delete C.fus[aid]; delete C.fus[bid]; IDB.del('esq:fus:' + aid); IDB.del('esq:fus:' + bid);
+    /* carros dos clientes ligados ao que saiu passam para o que ficou */
+    const cli = (db.vehicles || []).filter((v) => v.esqv == aid); cli.forEach((v) => { v.esqv = bid }); if (cli.length) save();
+    const mo = { ...modelo(A.modelo_id) }, mk0 = { ...marca(mo.marca_id) };
+    await limpaVazios(A.modelo_id); salvaCat(); closeM(1);
+    if (S.v == 'esqadm' && S.f && S.f.car == aid) S.f = { ...S.f, car: bid };
+    if (S.v == 'esq' && S.f && S.f.vv == aid) S.f = { ...S.f, vv: bid };
+    render();
+    desfazCom(vNome(A) + ' juntou com o outro igual', async () => {
+      try {
+        const MO = cat().modelos.find((m) => m.id == A.modelo_id);
+        if (!MO) { if (mk0.id && !cat().marcas.some((m) => m.id == mk0.id)) { await res(SB.from('esq_marcas').insert(mk0)); cat().marcas.push(mk0) } await res(SB.from('esq_modelos').insert(mo)); cat().modelos.push(mo) }
+        await res(SB.from('esq_veiculos').insert(A)); cat().veiculos.push(A);
+        if (E.length) await res(SB.from('esq_esquemas').update({ veiculo_id: aid }).in('id', E));
+        if (F.length) await res(SB.from('esq_fusiveis').update({ veiculo_id: aid }).in('id', F));
+        if (K.length) await res(SB.from('esq_componentes').update({ veiculo_id: aid }).in('id', K));
+        E.forEach((id) => { const x = esqm(id); if (x) x.veiculo_id = aid }); (cat().componentes || []).forEach((c) => { if (K.includes(c.id)) c.veiculo_id = aid });
+        delete C.fus[aid]; delete C.fus[bid]; IDB.del('esq:fus:' + aid); IDB.del('esq:fus:' + bid);
+        cli.forEach((v) => { v.esqv = aid }); if (cli.length) save();
+        salvaCat(); render();
+      } catch (z) { falhou(z, 'Não deu para desfazer') }
+    });
+  }
+
   /* ---------- página do carro: dados e fusíveis/relés ---------- */
   function telaCarro(f) {
     const v = veic(f.car); if (!v) return topo('Carro', "go('esqadm',null,null,{aba:'car'})") + '<div class="esq-msg">Carro não encontrado.</div>';
@@ -206,6 +393,9 @@
       <div class="esq-vcard">${svgi('vehicles')}<span style="flex:1"><b>${e(vNome(v))}</b><small>${e(vSub(v))}</small></span><button type="button" class="esq-bt" onclick="esqCarro('${v.id}')">Editar</button></div>
       <div class="bar" style="margin:0 0 6px"><button type="button" class="esq-bt" onclick="go('esqadm',null,null,{novo:1,vv:'${v.id}'})">+ Esquema deste carro</button><button type="button" class="esq-bt" onclick="go('esq',null,null,{vv:'${v.id}'})">Ver ${plural(ne, 'esquema', 'esquemas')}</button></div>
       <div class="bar" style="margin:0 0 6px"><button type="button" class="esq-bt" style="color:#B4472E" onclick="esqCarroDel('${v.id}')">Apagar este carro${ne ? ' com ' + plural(ne, 'esquema', 'esquemas') : ''}</button></div>
+      <div class="esq-h"><h2>Componentes</h2><small>${compsCarro(v.id).length}</small></div>
+      <div class="bar" style="margin:0 0 10px"><button type="button" class="pr esq-bt" onclick="esqComp('${v.id}')">+ Componente</button></div>
+      ${compsCarro(v.id).length ? compsCarro(v.id).sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || natural(a.nome, b.nome)).map((c) => `<div class="esq-row"><span class="tx"><b>${c.sigla ? e(c.sigla) + ' · ' : ''}${e(c.nome)}</b><small>${plural((c.tabelas || []).reduce((n, t) => n + (t.linhas || []).length, 0), 'valor', 'valores')}${c.pacote ? ' · do pacote' : ''}</small></span><button type="button" class="esq-bt" onclick="esqComp('${v.id}','${c.id}')">Editar</button></div>`).join('') : '<div class="esq-msg">Nenhum componente. Eles entram pelo pacote (.zip) ou pelo botão acima.</div>'}
       <div class="esq-h"><h2>Fusíveis e relés</h2><small>${L ? L.length : ''}</small></div>
       <div class="bar" style="margin:0 0 10px"><button type="button" class="pr esq-bt" onclick="esqFus('${v.id}')">+ Fusível ou relé</button></div>
       ${!L ? '<div class="card esq-load"><span class="esq-spin"></span>Carregando…</div>' : !L.length ? '<div class="esq-msg">Nenhum fusível ou relé cadastrado.</div>' :
