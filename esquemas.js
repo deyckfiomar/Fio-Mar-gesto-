@@ -234,6 +234,19 @@ body.esq-foco #main.vt{animation:none}
 .esq-vcard .esq-troca{min-height:44px;flex:none;width:auto;margin:0;padding:0 14px;font-size:15px}
 .esq-vcard .esq-ib.ok{color:#2E8B57}
 .esq-seg button small{margin-left:6px;font-weight:800;font-size:14px;opacity:.85}
+.esq-mig{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:0 0 10px;font-size:16px}
+.esq-mig button{min-height:48px;width:auto;margin:0;padding:0 8px;background:none;border:0;color:#E67E22;font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:3px}
+.esq-mig span{color:var(--mut);font-weight:700}
+.esq-mig b{padding:0 8px;font-size:16px}
+.esq-fabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 16px}
+.esq-fab{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:132px;padding:14px;margin:0;width:100%;text-align:left;border-radius:16px;border:1px solid var(--ln);background:var(--sf);color:var(--ink)}
+.esq-fab .esq-th{width:56px;height:56px;border-radius:12px;font-size:20px}
+.esq-fab b{font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+.esq-fab small{font-size:14px;color:var(--mut);line-height:1.3}
+.esq-fab.vazio{opacity:.62}
+.esq-chev{flex:none;width:10px;height:10px;border-right:2px solid var(--mut);border-top:2px solid var(--mut);transform:rotate(45deg);margin:0 6px 0 auto}
+.esq-anos{margin:0 0 6px}
+.esq-anos button{min-height:48px}
 .esq-seg.rola{display:flex;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .esq-seg.rola::-webkit-scrollbar{display:none}
 .esq-seg.rola button{flex:1 0 auto;padding-left:14px;padding-right:14px;white-space:nowrap}
@@ -372,14 +385,14 @@ body.esq-foco #main.vt{animation:none}
       ${f.ma ? `<button type="button" class="sm esq-limpa" onclick="esqF('ma','')">Limpar a escolha</button>` : ''}
     </div>`;
   }
-  G.esqF = function (k, v) {
+  G.esqF = function (k, v, semAuto) {
     const f = S.f = { ...S.f };
     const dep = { ma: ['mo', 'ano', 'vv', 'sis', 'tab', 'casc', 'hl'], mo: ['ano', 'vv', 'sis', 'tab'], ano: ['vv', 'sis'], vv: ['sis'] };
     f[k] = v; (dep[k] || []).forEach((d) => delete f[d]);
     if (k == 'vv' && v) { const x = veic(v); if (x) { f.mo = x.modelo_id; f.ma = modelo(x.modelo_id).marca_id } }
     /* um só carro possível: escolhe sozinho */
-    if ((k == 'mo' || k == 'ano') && f.mo && !f.vv) { const vs = cat().veiculos.filter((x) => x.modelo_id == f.mo && (!f.ano || !x.ano_inicio || vAnos(x).includes(+f.ano))); if (vs.length == 1) f.vv = vs[0].id }
-    if (k == 'ma' && v) { const ms = cat().modelos.filter((m) => m.marca_id == v); if (ms.length == 1) { f.mo = ms[0].id; const vs = cat().veiculos.filter((x) => x.modelo_id == f.mo); if (vs.length == 1) f.vv = vs[0].id } }
+    if (!semAuto && (k == 'mo' || k == 'ano') && f.mo && !f.vv) { const vs = cat().veiculos.filter((x) => x.modelo_id == f.mo && (!f.ano || !x.ano_inicio || vAnos(x).includes(+f.ano))); if (vs.length == 1) f.vv = vs[0].id }
+    if (!semAuto && k == 'ma' && v) { const ms = cat().modelos.filter((m) => m.marca_id == v); if (ms.length == 1) { f.mo = ms[0].id; const vs = cat().veiculos.filter((x) => x.modelo_id == f.mo); if (vs.length == 1) f.vv = vs[0].id } }
     S.f = f; render(); };
 
   /* ---------- carro do cliente → carro do catálogo ---------- */
@@ -533,7 +546,7 @@ body.esq-foco #main.vt{animation:none}
     if (DONO()) esqCarrega('esqadm').catch(() => {});
     setTimeout(() => { miniaturas(); const i = $q('#esq-q'); if (i && B.q && i.value != B.q) i.value = B.q; pintaBusca(); cedoPdf() }, 0);
     /* com o carro escolhido, a cascata some (fica o cartão do carro com "Trocar") */
-    const casc = temCat && (!vv || f.casc) ? cascata() : '';
+    const casc = '';
     return topo() + `<div class="esq-box">${aviso()}
       <div class="esq-brow"><div class="esq-busca">${ICON('search')}<input id="esq-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Carro, sistema, pino…" aria-label="Buscar esquemas: carro, sistema, pino ou relé" value="${e(B.q)}" oninput="esqBusca(this.value)"></div>${DONO() ? `<button type="button" class="esq-ger" id="esq-ger" aria-label="Gerenciar esquemas" onclick="esqGer()">${ICON('esqger')}<span>Gerenciar</span></button>` : ''}</div>
       <div id="esq-res" aria-live="polite"></div>
@@ -548,18 +561,43 @@ body.esq-foco #main.vt{animation:none}
   const recentes = () => { try { return JSON.parse(localStorage.getItem(KRE()) || '[]') } catch (x) { return [] } };
   const lembraRec = (id) => { try { localStorage.setItem(KRE(), JSON.stringify([id, ...recentes().filter((i) => i != id)].slice(0, 8))) } catch (x) {} };
   ESQ.recentes = recentes;
+  /* 2.59: navegar por fabricante → modelo → ano (no lugar das caixas de seleção e da lista solta de carros) */
+  const seloN = (n) => `<span class="esq-th esq-mca" style="--mc:${corM(n)}" aria-hidden="true">${e(siglaM(n))}</span>`;
+  const faixa = (vs) => { const A = vs.flatMap((v) => [v.ano_inicio, v.ano_fim || v.ano_inicio]).filter(Boolean); return A.length ? (Math.min(...A) == Math.max(...A) ? String(Math.min(...A)) : Math.min(...A) + '–' + Math.max(...A)) : '' };
+  function migalha(P) {
+    return `<div class="esq-mig" role="navigation" aria-label="Caminho">${P.map(([t, js], i) => i < P.length - 1 ? `<button type="button" onclick="${js}">${e(t)}</button><span aria-hidden="true">›</span>` : `<b aria-current="page">${e(t)}</b>`).join('')}</div>`;
+  }
+  ESQ.migalha = migalha;
+  function navega(f) {
+    const C0 = cat(), cont = {}; C0.esquemas.forEach((x) => { cont[x.veiculo_id] = (cont[x.veiculo_id] || 0) + 1 });
+    const nE = (vs) => vs.reduce((a, v) => a + (cont[v.id] || 0), 0);
+    const vsMo = (mo) => C0.veiculos.filter((v) => v.modelo_id == mo);
+    const chev = '<span class="esq-chev" aria-hidden="true"></span>';
+    if (!f.ma || !marca(f.ma).id) {
+      const M = C0.marcas.map((m) => { const mos = C0.modelos.filter((o) => o.marca_id == m.id), vs = mos.flatMap((o) => vsMo(o.id)); return { m, mos, vs, n: nE(vs) } }).filter((x) => x.vs.length)
+        .sort((a, b) => (!a.n) - (!b.n) || natural(a.m.nome, b.m.nome));
+      return `<div class="esq-h"><h2>Fabricantes</h2><small>${M.length}</small></div><div class="esq-fabs">${M.map(({ m, mos, n }) => `<button type="button" class="esq-fab${n ? '' : ' vazio'}" onclick="esqF('ma','${m.id}')">${seloN(m.nome)}<b>${e(m.nome)}</b><small>${plural(mos.length, 'modelo', 'modelos')} · ${plural(n, 'esquema', 'esquemas')}</small></button>`).join('') || '<div class="esq-msg">Nenhum carro cadastrado.</div>'}</div>`;
+    }
+    const mk = marca(f.ma), raiz = ['Fabricantes', "esqF('ma','')"];
+    if (!f.mo || !modelo(f.mo).id) {
+      const L = C0.modelos.filter((o) => o.marca_id == f.ma).map((o) => ({ o, vs: vsMo(o.id) })).filter((x) => x.vs.length).sort((a, b) => natural(a.o.nome, b.o.nome));
+      return migalha([raiz, [mk.nome]]) + `<div class="esq-h"><h2>Modelos</h2><small>${L.length}</small></div><div class="esq-lista">${L.map(({ o, vs }) => { const n = nE(vs); return `<button type="button" class="esq-it${n ? '' : ' vazio'}" onclick="esqF('mo','${o.id}')">${seloN(mk.nome)}<span class="esq-tx"><b>${e(o.nome)}</b><small>${e([faixa(vs), vs.length > 1 ? vs.length + ' versões' : '', plural(n, 'esquema', 'esquemas')].filter(Boolean).join(' · '))}</small></span>${chev}</button>` }).join('')}</div>`;
+    }
+    const mo = modelo(f.mo); let vs = vsMo(f.mo);
+    const anosL = [...new Set(vs.flatMap(vAnos))].sort((a, b) => b - a);
+    if (f.ano) vs = vs.filter((v) => !v.ano_inicio || vAnos(v).includes(+f.ano));
+    vs.sort((a, b) => (b.ano_inicio || 0) - (a.ano_inicio || 0) || natural([a.motor, a.versao].join(' '), [b.motor, b.versao].join(' ')));
+    const chips = anosL.length > 1 ? `<div class="esq-chips esq-anos" role="group" aria-label="Ano"><button type="button" class="${f.ano ? '' : 'on'}" aria-pressed="${!f.ano}" onclick="esqF('ano','')">Todos os anos</button>${anosL.map((y) => `<button type="button" class="${+f.ano == y ? 'on' : ''}" aria-pressed="${+f.ano == y}" onclick="esqF('ano','${y}')">${y}</button>`).join('')}</div>` : '';
+    return migalha([raiz, [mk.nome, "esqF('mo','')"], [mo.nome]]) + chips + `<div class="esq-h"><h2>Ano e versão</h2><small>${vs.length}</small></div><div class="esq-lista">${vs.map((v) => `<button type="button" class="esq-it${cont[v.id] ? '' : ' vazio'}" onclick="esqF('vv','${v.id}')">${seloN(mk.nome)}<span class="esq-tx"><b>${e(v.ano_inicio ? anos(v) : 'Ano não informado')}</b><small>${e([[v.motor, v.versao].filter(Boolean).join(' '), v.combustivel, plural(cont[v.id] || 0, 'esquema', 'esquemas')].filter(Boolean).join(' · '))}</small></span>${chev}</button>`).join('') || '<div class="esq-msg">Nenhuma versão neste ano.</div>'}</div>`;
+  }
   function inicio() {
-    const E0 = cat().esquemas, ja = new Set();
+    const f = S.f || {}, E0 = cat().esquemas, ja = new Set();
+    if (f.ma) return navega(f);
     const rec = recentes().map(esqm).filter(Boolean).slice(0, 3); rec.forEach((x) => ja.add(x.id));
     const fav = E0.filter((x) => C.fav.has(x.id) && !ja.has(x.id)); fav.forEach((x) => ja.add(x.id));
     const off = E0.filter((x) => C.off[x.id] && !ja.has(x.id));
-    const cont = {}; E0.forEach((x) => { cont[x.veiculo_id] = (cont[x.veiculo_id] || 0) + 1 });
-    /* carros com esquema primeiro; sem esquema no fim, mais apagados */
-    const VS = cat().veiculos.slice().sort((a, b) => (!cont[a.id]) - (!cont[b.id]) || natural(vNome(a), vNome(b)));
     const sec = (t, L) => L.length ? `<div class="esq-h"><h2>${t}</h2><small>${L.length}</small></div><div class="esq-lista">${L.map((x) => itEsq(x)).join('')}</div>` : '';
-    return sec('Recentes', rec) + sec('Favoritos', fav) + sec('Baixados no aparelho', off) +
-      `<div class="esq-h"><h2>Carros cadastrados</h2><small>${VS.length}</small></div><div class="esq-lista">` +
-      (VS.map((v) => `<button type="button" class="esq-it${cont[v.id] ? '' : ' vazio'}" style="min-height:64px" onclick="esqF('vv','${v.id}')">${selo(v)}<span class="esq-tx"><b>${e(vNome(v))}</b><small>${e([vSub(v), plural(cont[v.id] || 0, 'esquema', 'esquemas')].filter(Boolean).join(' · '))}</small></span></button>`).join('') || '<div class="esq-msg">Nenhum carro cadastrado.</div>') + '</div>';
+    return navega(f) + sec('Recentes', rec) + sec('Favoritos', fav) + sec('Baixados no aparelho', off);
   }
 
   function telaCarro(v, f) {
@@ -568,7 +606,9 @@ body.esq-foco #main.vt{animation:none}
     const ncp = compsDe(v.id).length, seg = [['esq', 'Esquemas', L.length], ...(ncp ? [['comp', 'Componentes', ncp]] : []), ['fus', 'Fusíveis', C.fus[v.id] ? nf : ''], ['cor', 'Cores', '']];
     const bx = !comArq.length ? '' : BXC == v.id ? `<button type="button" class="esq-ib" id="esq-bcarro" disabled aria-label="Baixando os esquemas deste carro"><span class="esq-spin" style="width:20px;height:20px"></span></button>`
       : `<button type="button" class="esq-ib${falta ? '' : ' ok'}" id="esq-bcarro" aria-label="${falta ? `Baixar ${plural(falta, 'esquema', 'esquemas')} deste carro para usar sem internet` : 'Todos os esquemas deste carro abrem sem internet'}" title="${falta ? 'Baixar o carro inteiro' : 'Tudo no aparelho'}" onclick="esqBaixaCarro('${v.id}')">${ICON(falta ? 'esqoff' : 'esqok')}</button>`;
-    let h = `<div class="esq-vcard">${selo(v)}<span class="sp"><b>${e(vNome(v))}</b><small>${e(vSub(v))}</small></span>${bx}<button type="button" class="esq-troca" onclick="S.f={...S.f,lig:1};esqF('ma','')">Trocar</button></div>
+    const mo = modelo(v.modelo_id), mk = marca(mo.marca_id), soUm = cat().veiculos.filter((x) => x.modelo_id == v.modelo_id).length == 1;
+    let h = migalha([['Fabricantes', "S.f={...S.f,lig:1};esqF('ma','')"], [mk.nome || 'Marca', `S.f={...S.f,lig:1};esqF('ma','${mk.id}',1)`], ...(soUm ? [] : [[mo.nome || 'Modelo', `S.f={...S.f,lig:1};esqF('vv','')`]]), [soUm ? mo.nome : (v.ano_inicio ? anos(v) : [v.motor, v.versao].filter(Boolean).join(' ') || mo.nome)]]) +
+      `<div class="esq-vcard">${selo(v)}<span class="sp"><b>${e(vNome(v))}</b><small>${e(vSub(v))}</small></span>${bx}</div>
       <div class="esq-seg${seg.length > 3 ? ' rola' : ''}" role="tablist">${seg.map(([k, l, n]) => `<button type="button" role="tab" class="${tab == k ? 'on' : ''}" aria-selected="${tab == k}" onclick="S.f={...S.f,tab:'${k}',cp:'',cq:''};render()">${l}${n !== '' ? `<small>${n}</small>` : ''}</button>`).join('')}</div>`;
     if (tab == 'fus') return h + telaFus(v, f);
     if (tab == 'cor') return h + legenda();

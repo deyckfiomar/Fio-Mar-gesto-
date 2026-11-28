@@ -36,10 +36,13 @@ Só criações; nenhuma tabela existente foi alterada. O SQL fica no kit de test
   - Ver = membro (link assinado); enviar, trocar e apagar = dono.
 
 ## Como funciona no app
-- **Tela inicial (2.57):**
+- **Tela inicial (2.57; navegação na 2.59):**
   - busca e, para o dono, um botão só: **Gerenciar** (+ Adicionar esquema, Importar pacote, Cadastro);
-  - cascata marca → modelo → ano → motor/versão. Se só sobra uma opção, ela é escolhida sozinha. Com o carro escolhido, a cascata recolhe e fica o cartão do carro, com "Trocar" e "baixar o carro inteiro";
-  - **Recentes** (neste aparelho), Favoritos, Baixados e Carros. Os carros mostram a sigla da marca (só letras); os sem esquema vão para o fim, mais apagados;
+  - **navegar por Fabricantes → Modelos → Ano e versão**, com o caminho em cima ("Fabricantes › Volkswagen › Gol › 2009–2014") para voltar a qualquer passo;
+  - se só há uma opção (um modelo, uma versão, um carro no ano), ela entra sozinha; voltar pelo caminho não pula de novo;
+  - anos em botões ("Todos os anos", 2020, 2019…) quando o modelo tem mais de um ano;
+  - fabricantes, modelos e versões sem esquema vão para o fim, mais apagados; sigla da marca só em letras;
+  - Recentes (neste aparelho), Favoritos e Baixados ficam logo abaixo dos fabricantes;
   - a busca livre usa o servidor; sem internet, procura na cópia do aparelho.
 - **Visualizador em modo foco (2.57):**
   - ocupa a tela toda: somem o topo e a barra de baixo do app;
@@ -92,6 +95,7 @@ Só criações; nenhuma tabela existente foi alterada. O SQL fica no kit de test
 | Cadastrar, mudar ou apagar catálogo e arquivos | ✔ | ✘ | ✘ |
 
 ## Testes
+- `e2e-nav259.js` (kit): navegar por fabricante, modelo e ano (2.59).
 - `e2e-comp258.js` (kit): dados dos componentes, com pacotes fictícios (2.58).
 - `e2e-esq257.js` (kit): modo foco, pinos em tabela, tela inicial e velocidade (2.57).
 - `e2e-esq254.js` (kit): o módulo inteiro, com dados **fictícios** (`esq-seed.js` e `esq-teste/`, gerados por `gera_esq_teste.py`). Esses dados vão só para o Supabase falso dos testes, nunca para o banco real.
