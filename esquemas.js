@@ -305,6 +305,37 @@ body.esq-foco #main.vt{animation:none}
 .esq-med .res.un{border:1px solid var(--ln)}
 [data-theme=dark] .esq-med .res.ok{color:#6fd39b}[data-theme=dark] .esq-med .res.lim{color:#f2c04f}[data-theme=dark] .esq-med .res.baixo,[data-theme=dark] .esq-med .res.alto{color:#ff8d73}
 .esq-med .dica{font-size:14px;margin:12px 0 0}
+.esq-med .fio{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 6px;font-weight:700}
+.esq-med .fio .esq-seg2{margin:0}.esq-med .fio .esq-seg2 button{min-height:44px;padding:0 14px}
+.esq-med .fiod{font-size:14px;margin:0 0 12px}.esq-med .fiod.aviso{color:#B4472E;font-weight:700}[data-theme=dark] .esq-med .fiod.aviso{color:#ff8d73}
+.esq-med .hist{font-size:15px;margin:10px 0 0}.esq-med .hist .ok{color:#2E8B57}.esq-med .hist .fo{color:#C2412A}
+.esq-dg{margin:8px 0 6px;border:1px solid var(--ln);border-left:4px solid #E67E22;border-radius:12px;background:rgba(230,126,34,.05)}
+.esq-dg>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;cursor:pointer}
+.esq-dg>summary::-webkit-details-marker{display:none}
+.esq-dgi{flex:none;display:inline-flex;color:#E67E22}.esq-dgi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+.esq-dg .tx,.esq-dgt .tx{flex:1;min-width:0;display:grid;line-height:1.25}.esq-dg .tx b,.esq-dgt .tx b{font-size:16px}.esq-dg .tx small,.esq-dgt .tx small{font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.esq-dgm{flex:none;font-size:13px;font-weight:800;padding:3px 9px;border-radius:10px;white-space:nowrap}
+.esq-dgm.ok{background:rgba(46,139,87,.16);color:#2E8B57}.esq-dgm.fo{background:rgba(194,65,42,.15);color:#C2412A}.esq-dgm.inc{background:rgba(201,130,0,.16);color:#9a6400}
+[data-theme=dark] .esq-dgm.ok{color:#6fd39b}[data-theme=dark] .esq-dgm.fo{color:#ff8d73}[data-theme=dark] .esq-dgm.inc{color:#f2c04f}
+.esq-dgb{padding:0 12px 12px}
+.esq-dgr{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 4px;border-top:1px solid var(--ln)}
+.esq-dgr.med{cursor:pointer}.esq-dgr.med:active{background:rgba(230,126,34,.1)}
+.esq-dgr .pn{flex:none;min-width:52px;display:grid;justify-items:center;font-size:12px;font-weight:700;color:var(--mut);line-height:1.1}.esq-dgr .pn b{font-size:20px;color:var(--tx,inherit)}
+.esq-dgr .fn{flex:1;min-width:0;display:grid;font-size:16px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.esq-dgr .fn small{font-size:14px;font-weight:500;color:var(--mut)}
+.esq-dgr .esq-fio{width:22px;height:12px}
+.esq-dgf{display:flex;align-items:flex-start;gap:8px;margin:8px 0 0;font-size:15px;font-weight:600}.esq-dgf svg{width:20px;height:20px;flex:none;fill:none;stroke:#E67E22;stroke-width:2}.esq-dgf span{display:grid}.esq-dgf small{font-weight:500;color:var(--mut);font-size:14px}
+.esq-cpb>.esq-dgf{margin:0 0 10px}
+.esq-dgd{font-size:14px;margin:8px 0 0}
+.esq-dga{margin-top:10px;min-height:44px}
+.esq-dgt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;margin:0 0 10px;border:1px solid var(--ln);border-left:4px solid #E67E22;border-radius:12px}
+.esq-dgt .sm{min-height:44px}.esq-dgt.ok .tx small{color:#2E8B57}.esq-dgt.aviso{border-left-color:#C2412A;background:rgba(194,65,42,.07)}.esq-dgt.aviso .tx small{color:#B4472E;font-weight:700}
+[data-theme=dark] .esq-dgt.ok .tx small{color:#6fd39b}[data-theme=dark] .esq-dgt.aviso .tx small{color:#ff8d73}
+.esq-dgt.liga .sm{flex:1 1 auto}
+.esq-dgc{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:6px 0 0;padding:4px 12px;border-radius:20px;border:1px solid #E67E22;background:rgba(230,126,34,.08);color:inherit;font-size:14px;font-weight:700;max-width:100%}
+.esq-dgc svg{width:18px;height:18px;flex:none;fill:none;stroke:#E67E22;stroke-width:2}.esq-dgc span{overflow-wrap:anywhere;text-align:left;line-height:1.2}
+.esq-vw.banc #esq-painel{font-size:20px}
+.esq-vw.banc .esq-pr:not(.hd){min-height:68px;font-size:19px}.esq-vw.banc .esq-pr .n{font-size:26px}.esq-vw.banc .esq-pr .f small{font-size:18px}.esq-vw.banc .esq-pr .c .esq-fio{width:34px;height:18px}
+.esq-vw.banc .esq-kvl{min-height:60px;font-size:19px}.esq-vw.banc .esq-kvl b{font-size:21px}
 .esq-sgt{font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:700;font-size:19px;color:#fff;background:#E67E22!important}
 .esq-casc select{min-height:50px}
 `;
@@ -567,6 +598,8 @@ body.esq-foco #main.vt{animation:none}
     if (!temCat) corpo = `<div class="esq-msg">${DONO() ? 'Nenhum esquema cadastrado ainda.<br>Toque em <b>Gerenciar</b> para cadastrar o primeiro carro e enviar o arquivo (PDF, foto ou SVG).<div class="bar"><button type="button" class="pr esq-bt" onclick="go(\'esqadm\')">Cadastrar o primeiro</button></div>' : 'Nenhum esquema cadastrado ainda.<br>Peça ao dono da oficina para enviar os esquemas no Cadastro.'}</div>`;
     else if (vv) corpo = telaCarro(vv, f);
     else corpo = inicio();
+    const cfx = f.cv && vv ? confere(vh(f.cv), vv) : null;
+    const conf = cfx && cfx.st != 'sem' ? `<div class="esq-dgt ${cfx.st}" style="margin:0 0 12px"><span class="tx"><small>${cfx.st == 'ok' ? '✓ ' : '⚠ '}${e(cfx.txt)}</small></span></div>` : '';
     const ligar = f.cv && vv && (vh(f.cv) || {}).esqv != vv.id ? `<div class="bar" style="margin:-4px 0 12px"><button type="button" class="pr esq-bt" onclick="esqLiga('${f.cv}','${vv.id}')">Ligar ao carro do cliente (${e(vlabel(vh(f.cv)))})</button></div>` : '';
     if (DONO()) esqCarrega('esqadm').catch(() => {});
     setTimeout(() => { miniaturas(); const i = $q('#esq-q'); if (i && B.q && i.value != B.q) i.value = B.q; pintaBusca(); cedoPdf() }, 0);
@@ -575,7 +608,7 @@ body.esq-foco #main.vt{animation:none}
     return topo() + `<div class="esq-box">${aviso()}
       <div class="esq-brow"><div class="esq-busca">${ICON('search')}<input id="esq-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Carro, sistema, pino…" aria-label="Buscar esquemas: carro, sistema, pino ou relé" value="${e(B.q)}" oninput="esqBusca(this.value)"></div>${DONO() ? `<button type="button" class="esq-ger" id="esq-ger" aria-label="Gerenciar esquemas" onclick="esqGer()">${ICON('esqger')}<span>Gerenciar</span></button>` : ''}</div>
       <div id="esq-res" aria-live="polite"></div>
-      <div id="esq-corpo">${cli}${casc}${ligar}${corpo}</div></div>`;
+      <div id="esq-corpo">${cli}${casc}${conf}${ligar}${corpo}</div></div>`;
   };
   /* PDF aparece na lista: o leitor de PDF já carrega enquanto a pessoa escolhe (abre mais rápido) */
   let CEDO = 0;
@@ -693,9 +726,15 @@ body.esq-foco #main.vt{animation:none}
     const sx = c.sigla && c.nome.includes(c.sigla) ? c.nome : c.nome;
     const fo = c.folha && cat().esquemas.find((x) => x.veiculo_id == c.veiculo_id && (x.tags || []).includes('item:f' + String(c.folha).padStart(2, '0')));
     return `<details class="esq-cp" id="cp-${c.id}" data-k="${e(chaveC(c))}" ${aberto ? 'open' : ''}><summary>${c.sigla ? `<span class="sg">${e(c.sigla)}</span>` : `<span class="sg vz">${ICON('esqfio')}</span>`}<span class="nm">${e(sx)}</span><small>${plural(nv, 'valor', 'valores')}</small></summary>
-      <div class="esq-cpb">${(c.tabelas || []).map((t) => tabelaC(t, W)).join('')}${(c.notas || []).map((n) => `<p class="esq-cpn">${e(n)}</p>`).join('')}${(fo && S.v != 'esqv') || (DONO() && S.v != 'esqv') ? `<div class="esq-cpa">${fo && S.v != 'esqv' ? `<button type="button" class="sm esq-cpf" onclick="go('esqv','${fo.id}')">Ver na folha ${c.folha}</button>` : ''}${DONO() && S.v != 'esqv' ? `<button type="button" class="sm esq-cpf" onclick="esqCompEd('${c.veiculo_id}','${c.id}')">Editar</button>` : ''}</div>` : ''}</div></details>`;
+      <div class="esq-cpb">${fusComp(c)}${(c.tabelas || []).map((t) => tabelaC(t, W)).join('')}${(c.notas || []).map((n) => `<p class="esq-cpn">${e(n)}</p>`).join('')}${(fo && S.v != 'esqv') || (DONO() && S.v != 'esqv') ? `<div class="esq-cpa">${fo && S.v != 'esqv' ? `<button type="button" class="sm esq-cpf" onclick="go('esqv','${fo.id}')">Ver na folha ${c.folha}</button>` : ''}${DONO() && S.v != 'esqv' ? `<button type="button" class="sm esq-cpf" onclick="esqCompEd('${c.veiculo_id}','${c.id}')">Editar</button>` : ''}</div>` : ''}</div></details>`;
   }
   ESQ.cardComp = cardComp;
+  /* 2.61: o fusível que protege o circuito do componente, numa linha */
+  function fusComp(c) {
+    const gs = grDe(c); if (!gs.length) return ''; if (!C.fus[c.veiculo_id]) { if (!C.fus['_' + c.veiculo_id]) carregaFus(c.veiculo_id, true); return '' }
+    const F = C.fus[c.veiculo_id].filter((f) => gs.some((g) => GR[g].r.test(nrm(f.circuito || '')))).slice(0, 2);
+    return F.map((f) => `<p class="esq-dgf">${ICON('esqfus')}<span>Protegido por ${e(fusTxt(f).replace(/^Fusível /, 'fusível ').replace(/^Relé /, 'relé '))}${f.localizacao_caixa ? `<small>${e(f.localizacao_caixa)}</small>` : ''}</span></p>`).join('');
+  }
   G.esqCompEd = (vid, id) => esqCarrega('esqadm').then(() => esqComp(vid, id)).catch(() => toast('Não deu para abrir o cadastro. Confira a internet.', 'erro'));
   function filtroC(n) { return n > 3 ? `<div class="esq-pfil">${ICON('search')}<input id="esq-cf" type="search" autocomplete="off" enterkeyhint="search" placeholder="Filtrar: MAP, sonda, 90 °C…" aria-label="Filtrar componentes" oninput="esqCF(this.value)"></div>` : '' }
   G.esqCF = function (q) {
@@ -809,13 +848,17 @@ body.esq-foco #main.vt{animation:none}
   G.esqMede = function (el) {
     let d; try { d = JSON.parse(el.dataset.med) } catch (z) { return }
     const R = d.r.map(([lab, txt]) => ({ lab, txt, f: faixaV(txt) })).filter((x) => x.f); if (!R.length) return;
-    MED.R = R; MED.k = 0; MED.item = d.i;
+    MED.R = R; MED.k = 0; MED.item = d.i; MED.d = d; MED.fc = null; MED.c = null;
+    const H = d.dg ? histMed(d.dg.o, d.dg.t, d.k) : null;
     sheet('Comparar medida', `<div class="esq-med"><p class="it">${e(d.i || '')}</p>
+      ${d.fio ? `<div class="fio"><span>Fio ${corFio(d.fio)}</span><span class="esq-seg2 sm" role="group" aria-label="A cor do fio confere no carro?"><button type="button" aria-pressed="false" onclick="esqMedeFio(1)">Confere</button><button type="button" aria-pressed="false" onclick="esqMedeFio(0)">Não confere</button></span></div><p class="muted fiod" id="esq-mfio">Antes de medir, confira a cor do fio no conector.</p>` : ''}
       ${R.length > 1 ? `<div class="esq-chips" role="group" aria-label="Valor de referência">${R.map((x, k) => `<button type="button" class="${k ? '' : 'on'}" aria-pressed="${!k}" onclick="esqMedeK(${k})">${e(x.lab || 'Valor ' + (k + 1))}</button>`).join('')}</div>` : ''}
       <div class="ref"><small>Valor da tabela</small><b id="esq-mref"></b><span id="esq-mfx"></span></div>
       <label class="in"><span>Medi no multímetro</span><span class="cx"><input id="esq-mval" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="Ex.: 4,8" oninput="esqMedeV(this.value)" onkeydown="if(event.key=='Enter'){event.preventDefault();this.blur()}"><span id="esq-mun"></span></span></label>
       <div id="esq-mres" class="res" role="status" aria-live="polite"></div>
-      <p class="muted dica" id="esq-mdica"></p></div>`);
+      ${H ? `<p class="hist">Última vez neste carro (${e(H.dia)}): <b class="${H.st == 'ok' || H.st == 'lim' ? 'ok' : 'fo'}">${e(H.v)}</b></p>` : ''}
+      <p class="muted dica" id="esq-mdica"></p>
+      ${d.dg ? `<div class="bar" style="margin-top:14px"><span class="sp"></span><button type="button" class="pr esq-bt" id="esq-msalva" onclick="esqMedeSalva()" disabled>Salvar no teste</button></div>` : ''}</div>`);
     esqMedeK(0); setTimeout(() => { const i = $q('#esq-mval'); if (i) i.focus() }, 80);
   };
   G.esqMedeK = function (k) {
@@ -826,14 +869,189 @@ body.esq-foco #main.vt{animation:none}
   };
   G.esqMedeV = function (v) {
     const x = MED.R[MED.k], box = $q('#esq-mres'); if (!x || !box) return; MED.v = v;
+    const sv = $q('#esq-msalva'); MED.c = null; if (sv) sv.disabled = true;
     if (!String(v).trim()) { box.className = 'res'; box.innerHTML = ''; return }
     const c = compara(x.f, medido(v, x.f));
     if (!c) { box.className = 'res un'; box.textContent = 'Digite só o número (ex.: 4,8 ou 2,4k).'; return }
+    if (c.r != 'un') { MED.c = c; if (sv) sv.disabled = false }
     /* digitou em Ω com a tabela em kΩ (ou em mV com a tabela em V)? avisa */
     let alt = '';
     if ((c.r == 'baixo' || c.r == 'alto') && /^\s*[\d.,]+\s*$/.test(v) && x.f.mult != 1) { const b = numBR(v); const ok2 = compara(x.f, b); if (ok2 && (ok2.r == 'ok' || ok2.r == 'lim')) alt = 'Se a leitura foi em ' + x.f.u + ' (' + fmtN(b, { mult: 1 }) + ' ' + x.f.u + ' = ' + fmtN(b, x.f) + ' ' + x.f.lab + '), está dentro.' }
     box.className = 'res ' + c.r; box.innerHTML = `<b>${c.r == 'ok' ? '✓' : c.r == 'lim' ? '!' : c.r == 'un' ? '?' : '✗'} ${e(c.t)}</b>${c.d ? `<small>${e(c.d)}</small>` : ''}${alt ? `<small class="alt">${e(alt)}</small>` : ''}`;
   };
+  G.esqMedeFio = function (k) {
+    MED.fc = k; document.querySelectorAll('.esq-med .fio button').forEach((b, i) => { const on = (i == 0) == !!k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) });
+    const t = $q('#esq-mfio'); if (t) { t.className = k ? 'muted fiod' : 'fiod aviso'; t.textContent = k ? 'Fio conferido.' : 'Cor diferente: pode ser outra versão ou chicote mexido. Confira se o esquema é deste carro antes de condenar a peça.' }
+  };
+  /* salva a medida no teste do Diagnóstico (fica no laudo) */
+  G.esqMedeSalva = function () {
+    const d = MED.d, x = MED.R[MED.k], c = MED.c; if (!d || !d.dg || !x || !c || !window.DG || !DG.esqMed) return;
+    const v = String(MED.v || '').trim(), un = /[a-zA-ZΩ%]/.test(v) ? '' : ' ' + x.f.lab;
+    DG.esqMed(d.dg.t, { k: d.k || d.i, i: d.i, lab: x.lab, ref: x.txt, v: v + un, st: c.r, fio: d.fio || '', fc: MED.fc, em: Date.now() });
+    closeM(); toast(MED.fc === 0 ? 'Medida salva como inconclusiva: o fio não confere' : 'Medida salva no teste');
+  };
+  /* última medida do mesmo ponto neste carro (outras O.S.) */
+  function histMed(oid, tid, k) {
+    const o = typeof od == 'function' && od(oid); if (!o || !o.veh || !k) return null; let H = null;
+    (db.orders || []).forEach((x) => { if (x.id == oid || x.veh != o.veh || !x.dg || !x.dg.t || !x.dg.t[tid]) return; (x.dg.t[tid].med || []).forEach((m) => { if (m.k == k && (!H || m.em > H.em)) H = m }) });
+    return H ? { v: H.v, st: H.st, em: H.em, dia: new Date(H.em).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' }) } : null;
+  }
+  ESQ.histMed = histMed;
+
+  /* =====================================================================
+     2.61: PONTE COM O DIAGNÓSTICO
+     Cada teste de sensor ou atuador procura, no esquema do carro do cliente,
+     os componentes, os pinos e o fusível do circuito. O chassi confere se o esquema é deste carro.
+     ===================================================================== */
+  const GR = {
+    map: { s: ['MAP'], r: /\bmap\b|pressao (absoluta )?(do |no )?coletor/, n: 'MAP' },
+    maf: { s: ['MAF'], r: /\bmaf\b|massa de ar|fluxo de ar|medidor de ar/, n: 'MAF' },
+    iat: { s: ['IAT', 'ACT'], r: /\biat\b|temperatura do ar/, n: 'Temperatura do ar' },
+    ect: { s: ['ECT', 'CTS', 'WTS'], r: /\bect\b|\bcts\b|temperatura (do motor|da agua|do liquido|de arrefec)/, n: 'Temperatura do motor' },
+    tps: { s: ['TPS', 'APP', 'ETC'], r: /\btps\b|borboleta|pedal do acelerador/, n: 'Borboleta' },
+    o2: { s: ['O2', 'HO2S', 'LAMBDA', 'HEGO', 'UEGO'], r: /sonda|lambda|\bo2\b|ho2s/, n: 'Sonda lambda' },
+    inj: { s: ['INJ'], r: /\bbicos?\b|injetor/, n: 'Bicos' },
+    ign: { s: ['BOB'], r: /bobina/, n: 'Bobina' },
+    ckp: { s: ['CKP'], r: /\bckp\b|sensor de rotacao|sinal de rotacao|roda fonica|virabrequim/, n: 'Rotação (CKP)' },
+    cmp: { s: ['CMP'], r: /\bcmp\b|sensor de fase|sinal de fase|arvore de comando/, n: 'Fase (CMP)' },
+    knock: { s: ['KS'], r: /detonac|\bks\b/, n: 'Detonação' },
+    bomba: { s: [], r: /bomba de combust|bomba eletrica|rele da bomba|\bbomba\b/, n: 'Bomba' },
+    canister: { s: ['EVAP'], r: /canister|purga/, n: 'Canister' },
+    vent: { s: [], r: /ventoinha|eletroventilador|ventilador do radiador/, n: 'Ventoinha' },
+    iac: { s: ['IAC'], r: /marcha lenta|motor de passo|\biac\b/, n: 'Marcha lenta' },
+    ecu: { s: ['ECU', 'ECM', 'PCM'], r: /\becu\b|\becm\b|modulo de (injecao|controle do motor)|central (de injecao|eletronica)/, n: 'Módulo' },
+    carga: { s: [], r: /alternador|bateria|recarga/, n: 'Carga' }
+  };
+  const TG = { map: ['map'], maf: ['maf'], ect: ['ect'], iatect: ['iat', 'ect'], tps: ['tps'], relearn: ['tps'], tbvis: ['tps'], o2: ['o2'], o2post: ['o2'], o2resp: ['o2'], o2heat: ['o2'], wbo2: ['o2'], idle: ['iac', 'tps'], iacpos: ['iac'], fan: ['vent'], pumpact: ['bomba'], pumpcur: ['bomba'], fpress: ['bomba'], fhold: ['bomba'], fflow: ['bomba'], ckpcmp: ['ckp', 'cmp'], rpmcrank: ['ckp'], ign: ['ign'], spark: ['ign'], swapcoil: ['ign'], injwave: ['inj'], injcur: ['inj'], injbal: ['inj'], noid: ['inj'], swapinj: ['inj'], injbench: ['inj'], knock: ['knock'], evap: ['canister'], ecugnd: ['ecu'], refgnd: ['map', 'tps', 'ect', 'iat', 'ckp', 'cmp', 'maf'], bat: ['carga'], ripple: ['carga'], misf: ['ign', 'inj'], res: ['map', 'ect', 'iat', 'tps', 'inj', 'ign', 'ckp', 'cmp', 'knock', 'o2'] };
+  ESQ.TG = TG; ESQ.GR = GR;
+  /* código de falha → grupo */
+  const CODR = [[100, 104, 'maf'], [105, 109, 'map'], [110, 114, 'iat'], [115, 119, 'ect'], [120, 124, 'tps'], [125, 125, 'ect'], [128, 128, 'ect'], [130, 167, 'o2'], [200, 212, 'inj'], [220, 229, 'tps'], [230, 232, 'bomba'], [261, 296, 'inj'], [300, 312, 'ign'], [325, 334, 'knock'], [335, 339, 'ckp'], [340, 349, 'cmp'], [351, 362, 'ign'], [441, 459, 'canister'], [480, 486, 'vent'], [505, 509, 'iac'], [560, 563, 'carga'], [600, 606, 'ecu'], [620, 625, 'carga'], [641, 643, 'ecu'], [2100, 2119, 'tps'], [2135, 2135, 'tps'], [2195, 2198, 'o2'], [2300, 2330, 'ign']];
+  function codGr(c) { c = String(c || '').toUpperCase().trim(); if (c[0] != 'P') return []; const n = parseInt(c.slice(1), 10); if (isNaN(n)) return []; const x = CODR.find(([a, b]) => n >= a && n <= b); return x ? [x[2]] : [] }
+  ESQ.codGr = codGr;
+  const grDe = (c) => Object.keys(GR).filter((g) => (c.sigla && GR[g].s.includes(String(c.sigla).toUpperCase())) || GR[g].r.test(nrm(c.nome || '')));
+  /* pinos de todos os esquemas do carro (para o Diagnóstico) */
+  C.pc = {};
+  async function pinosCarro(vid) {
+    if (C.pc[vid] || C.pc['_' + vid]) return; C.pc['_' + vid] = 1;
+    const E = cat().esquemas.filter((x) => x.veiculo_id == vid).map((x) => x.id), K = 'esq:pc:' + OF + ':' + vid;
+    try {
+      if (!E.length) { C.pc[vid] = []; return }
+      if (!online()) throw new Error('offline');
+      const con = await res(SB.from('esq_conectores').select('*').in('esquema_id', E).eq('oficina_id', OF));
+      const ids = (con || []).map((c) => c.id), pin = ids.length ? await res(SB.from('esq_pinos').select('*').in('conector_id', ids)) : [];
+      const CN = {}; (con || []).forEach((c) => { CN[c.id] = c });
+      C.pc[vid] = (pin || []).filter((p) => CN[p.conector_id]).map((p) => ({ ...p, con: CN[p.conector_id] })).sort((a, b) => natural(a.con.codigo + ' ' + a.numero, b.con.codigo + ' ' + b.numero));
+      IDB.set(K, C.pc[vid]);
+    } catch (x) {
+      const g = await IDB.get(K); if (g) C.pc[vid] = g;
+      else { const L = []; E.forEach((id) => { const d = C.det[id]; if (d) d.con.forEach((c) => (d.pin[c.id] || []).forEach((p) => L.push({ ...p, con: c }))) }); C.pc[vid] = L }
+    } finally { delete C.pc['_' + vid]; if (S.v == 'diag' || S.v == 'order') render() }
+  }
+  ESQ.pinosCarro = pinosCarro;
+  /* fusíveis para o Diagnóstico: carrega uma vez só (se falhar, não tenta de novo a cada tela) */
+  function fusDg(vid) { if (C.fus[vid] || C.fus['_' + vid] || C.fus['?' + vid]) return; C.fus['?' + vid] = 1; carregaFus(vid, true).then(() => { if ((S.v == 'diag' || S.v == 'order') && C.fus[vid]) render() }) }
+  /* o que o esquema do carro tem para estes grupos */
+  function achaGr(vid, G0) {
+    const gs = G0.filter((g) => GR[g]); if (!gs.length) return null;
+    const so = (g) => g == 'ecu' ? /massa|negativ|aliment|positivo|\b15\b|\b30\b|\b31\b/ : null;
+    const comps = compsDe(vid).filter((c) => grDe(c).some((g) => gs.includes(g)));
+    const P = (C.pc[vid] || []).filter((p) => { const f = nrm(p.funcao || ''), cn = nrm((p.con.nome || '') + ' ' + (p.con.codigo || ''));
+      return gs.some((g) => { const lim = so(g); if (GR[g].r.test(f)) return !lim || lim.test(f); return !lim && GR[g].r.test(cn) }) });
+    const ref = G0.length > 3; /* refgnd: só referência e massa */
+    const pins = ref ? P.filter((p) => /refer|\b5 ?v\b|massa|negativ/.test(nrm((p.funcao || '') + ' ' + (p.valor_esperado || '')))) : P;
+    const fus = (C.fus[vid] || []).filter((f) => gs.some((g) => GR[g].r.test(nrm(f.circuito || ''))));
+    return { gs, comps, pins, fus };
+  }
+  ESQ.achaGr = achaGr;
+  const pinoK = (p) => 'p:' + (p.con.codigo || p.con.nome || '') + ':' + p.numero;
+  const fusTxt = (f) => (f.tipo == 'rele' ? 'Relé ' : 'Fusível ') + (f.posicao || '') + (f.amperagem ? ' (' + String(f.amperagem).replace('.', ',') + ' A)' : '') + (f.caixa ? ' · ' + f.caixa : '');
+  ESQ.fusTxt = fusTxt;
+  const carroEsq = (o) => { const v = o && o.veh && vh(o.veh); return v && v.esqv && veic(v.esqv) ? veic(v.esqv) : null };
+  /* bloco do teste no Diagnóstico: fechado mostra um resumo de uma linha */
+  ESQ.dgBloco = function (o, tid) {
+    const G0 = TG[tid], x = G0 && carroEsq(o); if (!x) return '';
+    if (!C.pc[x.id]) pinosCarro(x.id); fusDg(x.id);
+    const A = achaGr(x.id, G0); if (!A || (!A.comps.length && !A.pins.length && !A.fus.length)) return '';
+    const d = o.dg && o.dg.t && o.dg.t[tid] || {}, M = d.med || [];
+    const dg = { o: o.id, t: tid };
+    const linP = A.pins.slice(0, 8).map((p) => { const fx = p.valor_esperado && faixaV(p.valor_esperado), k = pinoK(p), m = M.find((z) => z.k == k);
+      const att = fx ? ` data-med="${e(JSON.stringify({ i: (p.con.codigo || '') + ' · pino ' + p.numero + (p.funcao ? ' · ' + p.funcao : ''), r: [['Valor esperado', p.valor_esperado]], dg, fio: p.cor_fio || '', k }))}" tabindex="0"` : '';
+      return `<div class="esq-dgr${fx ? ' med' : ''}"${att}><span class="pn">${e(p.con.codigo || '')}<b>${e(p.numero)}</b></span><span class="fn">${e(p.funcao || '—')}<small>${corFio(p.cor_fio)}${p.valor_esperado ? ' · ' + e(p.valor_esperado) : ''}${fx ? MEDI : ''}</small></span>${m ? marcaM(m) : ''}</div>` }).join('');
+    const linC = A.comps.slice(0, 3).map((c) => (c.tabelas || []).flatMap((t) => (t.linhas || []).map((r) => {
+      const R = refsLinha(t.colunas, r); if (!R.length) return ''; const k = 'c:' + (c.sigla || c.nome) + ':' + r[0], m = M.find((z) => z.k == k);
+      return `<div class="esq-dgr med" data-med="${e(JSON.stringify({ i: (c.sigla || c.nome) + ' · ' + r[0], r: R.map((y) => [y.lab, y.txt]), dg, k }))}" tabindex="0"><span class="pn">${e(c.sigla || '')}</span><span class="fn">${e(r[0])}<small>${R.map((y) => e(y.txt)).join(' · ')}${MEDI}</small></span>${m ? marcaM(m) : ''}</div>` })).slice(0, 6).join('')).join('');
+    const nP = A.pins.length, res = [A.comps.map((c) => c.sigla || c.nome).slice(0, 2).join(', '), nP ? plural(nP, 'pino', 'pinos') : '', A.fus[0] ? (A.fus[0].posicao || '') + (A.fus[0].amperagem ? ' ' + String(A.fus[0].amperagem).replace('.', ',') + ' A' : '') : ''].filter(Boolean).join(' · ');
+    const nm = M.length, ruim = M.some((m) => m.st == 'baixo' || m.st == 'alto'), inc = M.some((m) => m.fc === 0);
+    const abre = A.comps[0] ? `go('esq',null,null,{vv:'${x.id}',tab:'comp',cp:'${A.comps[0].id}',cv:'${o.veh}',os:'${o.id}'})` : `go('esq',null,null,{vv:'${x.id}',cv:'${o.veh}',os:'${o.id}'})`;
+    return `<details class="esq-dg"${(UI2.ab || {})[tid] ? ' open' : ''} ontoggle="esqDgAb('${tid}',this.open)"><summary><span class="esq-dgi" aria-hidden="true">${ICON('esqfio')}</span><span class="tx"><b>No esquema deste carro</b><small>${e(res)}</small></span>${nm ? `<span class="esq-dgm ${inc ? 'inc' : ruim ? 'fo' : 'ok'}">${inc ? '?' : ruim ? '✗' : '✓'} ${plural(nm, 'medida', 'medidas')}</span>` : ''}</summary>
+      <div class="esq-dgb">${linP}${linC}${nP > 8 ? `<p class="muted" style="font-size:14px;margin:6px 0 0">+${nP - 8} pinos no esquema.</p>` : ''}
+      ${A.fus.slice(0, 2).map((f) => `<p class="esq-dgf">${ICON('esqfus')}<span>${e(fusTxt(f))}${f.circuito ? `<small>${e(f.circuito)}</small>` : ''}</span></p>`).join('')}
+      ${linP || linC ? `<p class="muted esq-dgd">Toque na linha para comparar com o multímetro e salvar no teste.</p>` : ''}
+      <button type="button" class="sm esq-dga" onclick="${abre}">Abrir no esquema</button></div></details>`;
+  };
+  const UI2 = {}; G.esqDgAb = (t, v) => { (UI2.ab = UI2.ab || {})[t] = v };
+  const marcaM = (m) => `<span class="esq-dgm ${m.fc === 0 ? 'inc' : m.st == 'ok' || m.st == 'lim' ? 'ok' : 'fo'}">${m.fc === 0 ? '?' : m.st == 'ok' || m.st == 'lim' ? '✓' : '✗'} ${e(m.v)}</span>`;
+  /* chip no código de falha: P0105 → MAP do esquema, com o fusível */
+  ESQ.dgCod = function (o, cod) {
+    const x = carroEsq(o), gs = codGr(cod); if (!x || !gs.length) return '';
+    if (!C.pc[x.id]) pinosCarro(x.id); fusDg(x.id);
+    const A = achaGr(x.id, gs); if (!A || (!A.comps.length && !A.pins.length && !A.fus.length)) return '';
+    const c = A.comps[0], p = A.pins[0], f = A.fus[0];
+    const alvo = c ? `go('esq',null,null,{vv:'${x.id}',tab:'comp',cp:'${c.id}',cv:'${o.veh}',os:'${o.id}'})` : p ? `go('esqv','${p.con.esquema_id}',null,{q:${e(JSON.stringify(GR[gs[0]].n))},os:'${o.id}',cv:'${o.veh}'})` : `go('esq',null,null,{vv:'${x.id}',tab:'fus',cv:'${o.veh}',os:'${o.id}'})`;
+    return `<button type="button" class="esq-dgc" onclick="event.stopPropagation();${alvo}">${ICON('esqfio')}<span>${e(c ? (c.sigla || c.nome) : GR[gs[0]].n)}${p ? ' · ' + e(p.con.codigo || '') + ' pino ' + e(p.numero) : ''}${f ? ' · ' + e((f.posicao || '') + (f.amperagem ? ' ' + String(f.amperagem).replace('.', ',') + ' A' : '')) : ''}</span></button>`;
+  };
+
+  /* ---------- chassi: montadora (1º–3º) e ano-modelo (10º) ---------- */
+  const WMI = { '9BW': 'volkswagen', '9BG': 'chevrolet', '9BD': 'fiat', '93Y': 'renault', '9BF': 'ford', '93H': 'honda', '9BR': 'toyota', '9BH': 'hyundai', '9BM': 'mercedes-benz', '936': 'peugeot', '935': 'citroen', '94D': 'nissan', '8AP': 'fiat', '8AF': 'ford', '8AG': 'chevrolet', '8AW': 'volkswagen', '8AD': 'peugeot', '8A1': 'renault', 'WVW': 'volkswagen', 'WV2': 'volkswagen', 'WAU': 'audi', 'WBA': 'bmw', 'ZFA': 'fiat', 'VF1': 'renault', 'VF3': 'peugeot', 'VF7': 'citroen', 'KMH': 'hyundai', '3VW': 'volkswagen', 'WDB': 'mercedes-benz', 'WDD': 'mercedes-benz' };
+  const NOMEM = { volkswagen: 'Volkswagen', chevrolet: 'Chevrolet', fiat: 'Fiat', renault: 'Renault', ford: 'Ford', honda: 'Honda', toyota: 'Toyota', hyundai: 'Hyundai', 'mercedes-benz': 'Mercedes-Benz', peugeot: 'Peugeot', citroen: 'Citroën', nissan: 'Nissan', audi: 'Audi', bmw: 'BMW' };
+  /* mesmo grupo: não acusa diferença (Audi feito com chassi VW, Peugeot e Citroën) */
+  const GRUPO = { audi: 'volkswagen', seat: 'volkswagen', skoda: 'volkswagen', citroen: 'peugeot' };
+  const APEL = { vw: 'volkswagen', volks: 'volkswagen', gm: 'chevrolet', chev: 'chevrolet', mb: 'mercedes-benz', mercedes: 'mercedes-benz', 'mercedes benz': 'mercedes-benz', citroen: 'citroen' };
+  const marcaC = (n) => { const k = nrm(n || '').trim(); return APEL[k] || k };
+  const grupoM = (m) => GRUPO[m] || m;
+  const LETRAS = 'ABCDEFGHJKLMNPRSTVWXY';
+  function anoVin(vin, anoCli) {
+    const ch = vin[9]; let C2 = [];
+    if (/[1-9]/.test(ch)) C2 = [2000 + +ch]; else { const i = LETRAS.indexOf(ch); if (i < 0) return null; C2 = [1980 + i, 2010 + i] }
+    const lim = new Date().getFullYear() + 1; C2 = C2.filter((a) => a <= lim); if (!C2.length) return null;
+    const ac = parseInt(anoCli) || 0; return ac ? C2.sort((a, b) => Math.abs(a - ac) - Math.abs(b - ac))[0] : C2[C2.length - 1];
+  }
+  function chassi(txt, anoCli) {
+    const vin = String(txt || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!vin) return null;
+    if (vin.length != 17 || /[IOQ]/.test(vin)) return { vin, ok: false };
+    return { vin, ok: true, marca: WMI[vin.slice(0, 3)] || null, ano: anoVin(vin, anoCli) };
+  }
+  ESQ.chassi = chassi;
+  const cil = (t) => { const m = String(t || '').match(/(\d)[.,](\d)/); return m ? m[1] + ',' + m[2] : '' };
+  /* confere o carro do cliente com o carro do esquema */
+  function confere(v, x) {
+    if (!v || !x) return null; const mo = modelo(x.modelo_id), mk = marca(mo.marca_id), anos = vAnos(x), P = [];
+    const faixa = x.ano_inicio ? x.ano_inicio + (x.ano_fim ? (x.ano_fim != x.ano_inicio ? '–' + x.ano_fim : '') : ' em diante') : '';
+    const cm = cil(v.motor), xm = cil(x.motor); if (cm && xm && cm != xm) P.push('o motor do cadastro é ' + cm + ' e o do esquema é ' + xm);
+    const ch = chassi(v.chassi, v.ano);
+    if (!ch) { const a = parseInt(v.ano) || 0; if (a && x.ano_inicio && !anos.includes(a)) P.push('o ano do cadastro é ' + a + ' e o esquema é de ' + faixa); return P.length ? { st: 'aviso', txt: 'Confira: ' + P.join('; ') + '.' } : { st: 'sem', txt: 'Sem chassi no cadastro do carro para conferir.' } }
+    if (!ch.ok) return { st: 'aviso', txt: 'O chassi do cadastro tem ' + ch.vin.length + ' caracteres' + (/[IOQ]/.test(ch.vin) ? ' e letras I, O ou Q' : '') + ': confira (são 17, sem I, O e Q).' + (P.length ? ' Confira também: ' + P.join('; ') + '.' : '') };
+    const mx = marcaC(mk.nome); if (ch.marca && grupoM(ch.marca) != grupoM(mx)) P.push('o chassi é de ' + (NOMEM[ch.marca] || ch.marca) + ' e o esquema é de ' + (mk.nome || '?'));
+    if (ch.ano && x.ano_inicio && !anos.includes(ch.ano)) P.push('o chassi indica ' + ch.ano + ' e o esquema é de ' + faixa);
+    if (P.length) return { st: 'aviso', txt: 'Confira: ' + P.join('; ') + '.' };
+    return { st: 'ok', txt: 'Conferido pelo chassi' + (ch.ano ? ' (' + (ch.marca ? (NOMEM[ch.marca] || '') + ' ' : '') + ch.ano + ')' : '') };
+  }
+  ESQ.confere = confere;
+  /* linha no topo do Diagnóstico: qual esquema, se confere, ou sugestão para ligar */
+  ESQ.dgTopo = function (o) {
+    if (!o || !o.veh || !cat().veiculos.length) return ''; const D = doCliente(o.veh); if (!D.v) return '';
+    if (D.ok) { const x = veic(D.ok), c = confere(D.v, x) || {};
+      if (!C.pc[x.id]) pinosCarro(x.id);
+      return `<div class="esq-dgt ${c.st || ''}"><span class="esq-dgi" aria-hidden="true">${ICON('esqfio')}</span><span class="tx"><b>${e(vNome(x))}${vSub(x) ? ' · ' + e(vSub(x)) : ''}</b><small>${c.st == 'ok' ? '✓ ' : c.st == 'aviso' ? '⚠ ' : ''}${e(c.txt || '')}</small></span><button type="button" class="sm" onclick="go('esq',null,null,{cv:'${o.veh}',os:'${o.id}'})">${c.st == 'aviso' ? 'Trocar' : 'Ver'}</button></div>` }
+    const L = (D.sug || []).slice(0, 2); if (!L.length) return '';
+    return `<div class="esq-dgt liga"><span class="esq-dgi" aria-hidden="true">${ICON('esqfio')}</span><span class="tx"><b>Ligar ao esquema?</b><small>Os testes passam a mostrar os pinos e os valores deste carro.</small></span>${L.map((x) => { const c = confere(D.v, x) || {}; return `<button type="button" class="sm" onclick="esqDgLiga('${o.veh}','${x.id}')">${e(vNome(x))}${vSub(x) ? ' ' + e(vSub(x)) : ''}${c.st == 'ok' ? ' ✓' : c.st == 'aviso' ? ' ⚠' : ''}</button>` }).join('')}</div>`;
+  };
+  G.esqDgLiga = function (cv, vid) {
+    const v = vh(cv); if (!v || !v.id) return; const antes = v.esqv; v.esqv = vid; save(); render();
+    const c = confere(v, veic(vid)); toast(c && c.st == 'aviso' ? c.txt : 'Ligado ao esquema ' + vNome(veic(vid)), c && c.st == 'aviso' ? 'erro' : '');
+    if (typeof desfazCom == 'function') setTimeout(() => desfazCom('Carro ligado ao esquema', () => { if (antes) v.esqv = antes; else delete v.esqv; save(); render() }), c && c.st == 'aviso' ? 2500 : 0);
+  };
+
   /* tocar na linha (ou Enter nela) abre a comparação */
   document.addEventListener('click', (ev) => { const el = ev.target.closest && ev.target.closest('[data-med]'); if (!el || ev.target.closest('a,button,input,summary')) return; esqMede(el) });
   document.addEventListener('keydown', (ev) => { if (ev.key != 'Enter' && ev.key != ' ') return; const el = ev.target.closest && ev.target.closest('[data-med]'); if (!el || el != ev.target) return; ev.preventDefault(); esqMede(el) });
@@ -1153,7 +1371,7 @@ body.esq-foco #main.vt{animation:none}
     const vt = f.vt || (C.det[x.id] && !nc && ncp ? 'comp' : 'pin');
     setTimeout(monta, 0);
     const tabs = [['pin', 'Conectores', nc || ''], ...(ncp ? [['comp', 'Componentes', cr.todos ? ncp : cr.rel.length || '']] : []), ['not', 'Anotações', nn || ''], ['info', 'Sobre', '']];
-    return `<div class="esq-vw${VW.gav ? ' gav' : ''}${VW.alto ? ' alto' : ''}${VW.limpo ? ' limpo' : ''}" id="esq-vw" data-noptr role="region" aria-label="Visualizador do esquema">
+    return `<div class="esq-vw${VW.gav ? ' gav' : ''}${VW.alto ? ' alto' : ''}${VW.limpo ? ' limpo' : ''}${BANC.on ? ' banc' : ''}" id="esq-vw" data-noptr role="region" aria-label="Visualizador do esquema">
       <div class="esq-area">
         <div class="esq-stage${VW.noite ? ' noite' : ''}" id="esq-stage" aria-label="Esquema: um toque esconde as barras, dois toques aproximam, dois dedos dão zoom e um arrasta">
           <div class="esq-pan" id="esq-pan"><div id="esq-pg"></div><div id="esq-dt"></div><div class="esq-pins" id="esq-pins"></div></div>
@@ -1191,6 +1409,7 @@ body.esq-foco #main.vt{animation:none}
       <div class="esq-br">${ICON('esqsol')}<input type="range" min="50" max="160" step="5" value="${Math.round(VW.br * 100)}" oninput="esqBrilho(this.value)" aria-label="Brilho do esquema"></div>
       <div class="esq-zm"><button type="button" aria-label="Diminuir o zoom" onclick="esqZoom(1/1.6)">${ICON('esqmenos')}Menos zoom</button><button type="button" aria-label="Aumentar o zoom" onclick="esqZoom(1.6)">${ICON('esqmais')}Mais zoom</button></div>
       <button type="button" onclick="closeM();esqCheia()">${ICON('esqfull')}<span>Tela cheia<small>Deita a tela e esconde a barra do celular</small></span></button>
+      <button type="button" id="esq-bbanc" class="${BANC.on ? 'on' : ''}" onclick="closeM();esqBancada()">${ICON('esqpin')}<span>${BANC.on ? 'Sair do modo bancada' : 'Modo bancada'}<small>Pinos e valores em letra grande, para medir com a mão ocupada</small></span></button>
       <button type="button" id="esq-banot" onclick="closeM();esqAnotar(true)">${ICON('esqpin')}<span>Marcar um ponto<small>Toque no esquema para prender uma anotação</small></span></button>
       <button type="button" onclick="closeM();esqNotaNova('${x.id}')">${ICON('esqnota')}<span>Nova anotação<small>Só você vê</small></span></button>
       <button type="button" id="esq-boff" class="${off ? 'on' : ''}" onclick="closeM();${off ? 'esqTira' : 'esqBaixa'}('${x.id}')">${ICON(off ? 'esqok' : 'esqoff')}<span>${off ? 'Já abre sem internet' : 'Baixar para usar sem internet'}<small>${off ? 'Tocar para tirar do aparelho' : 'Guarda o arquivo, os pinos e os fusíveis'}</small></span></button>
@@ -1199,6 +1418,14 @@ body.esq-foco #main.vt{animation:none}
     </div>`);
   };
   G.esqBrilhoMostra = G.esqMais;
+  /* 2.61: modo bancada: gaveta alta com letra grande; fica lembrado no aparelho */
+  const BANC = { on: (() => { try { return localStorage.getItem('esq_banc') == '1' } catch (z) { return false } })() };
+  ESQ.BANC = BANC;
+  G.esqBancada = function (v) {
+    BANC.on = v == null ? !BANC.on : !!v; try { localStorage.setItem('esq_banc', BANC.on ? '1' : '0') } catch (z) {}
+    const w = $q('.esq-vw'); if (w) { w.classList.toggle('banc', BANC.on); if (BANC.on) { const f = S.f || {}; if (!w.classList.contains('gav')) esqVT(f.vt && f.vt != 'not' ? f.vt : 'pin'); if (!w.classList.contains('alto') && typeof esqGavAlto == 'function') esqGavAlto(true) } }
+    toast(BANC.on ? 'Modo bancada: letra grande nos pinos' : 'Modo bancada desligado');
+  };
   G.esqVT = function (k) {
     S.f = { ...S.f, vt: k }; try { history.replaceState({ ...(history.state || {}), s: { ...((history.state || {}).s || {}), f: S.f } }, '') } catch (z) {}
     document.querySelectorAll('#esq-gav .esq-seg button').forEach((b) => { const on = b.getAttribute('onclick').includes(`'${k}'`); b.classList.toggle('on', on); b.setAttribute('aria-selected', on) });

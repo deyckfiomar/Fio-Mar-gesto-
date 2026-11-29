@@ -563,7 +563,7 @@ function stepSin(o){const d=dgOf(o),v=vOf(o),L=lOf(o);
  </div>
  <div class="dg-next"><span class="muted" id="dgab">${abMsg(o)}</span><button type="button" class="pr" onclick="DG.step('diag')">Ver diagnóstico →</button></div>`}
 function codeCard(o,c){const v=vOf(o),r=lookupV(c,v);const tag=r&&r.custom?`<span class="mb" style="--c:${KB}">${r.custom.modelo?'Oficina · '+esc(r.custom.modelo):'Descrição da oficina'}</span>`:r&&r.auto?mb(r.auto=='fab'?'Sugestão automática':'Base ampliada',r.auto=='fab'?KA:KB):'';const en=r&&!r.custom&&r.en?`<small class="muted" style="display:block">SAE: ${esc(r.en)}</small>`:'';
- return`<div class="dg-cc"><span class="dg-ro">${esc(c)}</span><span class="dg-cct"><b>${esc(r&&r.t?r.t:'Sem descrição cadastrada')}</b>${en}${r?mb('Gravidade '+(SEV[r.s]||'Média'),r.s==3?KR:r.s==2?KA:KG):''} ${tag}</span>
+ return`<div class="dg-cc"><span class="dg-ro">${esc(c)}</span><span class="dg-cct"><b>${esc(r&&r.t?r.t:'Sem descrição cadastrada')}</b>${en}${r?mb('Gravidade '+(SEV[r.s]||'Média'),r.s==3?KR:r.s==2?KA:KG):''} ${tag}${esqC(o,c)}</span>
   <span class="dg-cca">${r?`<button type="button" class="sm" onclick="DG.editCode('${c}')">Editar</button>`:`<button type="button" class="sm pr" onclick="DG.editCode('${c}')">+ Descrição</button>`}<button type="button" class="sm" aria-label="Remover ${esc(c)}" onclick="DG.rmCode('${c}')">×</button></span></div>`}
 function abMsg(o){const d=dgOf(o),p=parseCode(UI.code),pc=p.ok&&!d.cod.includes(p.code),ps=UI.sym&&matchSym(UI.sym).some(x=>!d.sin.includes(x.id));
  const a=[];if(d.cod.length)a.push(plural(d.cod.length,'código','códigos'));if(d.sin.length)a.push(plural(d.sin.length,'sintoma','sintomas'));
@@ -596,14 +596,19 @@ function stepDiag(o){const d=dgOf(o),av=eqSet(),M=matchCases(o),sug=suggestions(
  <div class="dg-next"><span class="muted">${plural(Object.values(d.t).filter(x=>x&&x.r).length,'teste registrado','testes registrados')}</span><button type="button" class="pr" onclick="DG.step('def')">Achei o defeito →</button></div>`}
 function tcard(o,tid,info,av){const t=TESTS[tid],d=dgOf(o),r=d.t[tid]||{},man=d.ext.includes(tid),from=info?info.from:[],ab=!!(r.r||r.v||r.o||(UI.top||{})[tid]||(o.fotos||[]).some(f=>f.tid==tid));
  return`<div class="dg-tc${r.r?' r-'+r.r:''}"><div class="dg-th"><b>${esc(t.n)}</b><span class="dg-eqs">${info&&info.hist?`<span class="dg-hb">Confirmou defeito em ${plural(info.hist,'caso','casos')}</span>`:''}${eqLabel(t,av)}</span></div>
-  ${valsCarro(o,tid)}${from.length?`<small class="muted${from.some(f=>/^Aprendido/.test(f))?' dg-apr':''}">${from.some(f=>/^Aprendido/.test(f))?'':'Indicado por: '}${from.map(esc).join(' · ')}</small>`:''}
+  ${valsCarro(o,tid)}${esqB(o,tid)}${from.length?`<small class="muted${from.some(f=>/^Aprendido/.test(f))?' dg-apr':''}">${from.some(f=>/^Aprendido/.test(f))?'':'Indicado por: '}${from.map(esc).join(' · ')}</small>`:''}
   ${t.meu?`${t.como||t.esp?`<details><summary>Como fazer e valor esperado</summary>${t.como?`<p>${esc(t.como)}</p>`:''}${t.esp?`<p><b>Esperado:</b> ${esc(t.esp)}</p>`:''}</details>`:''}<button type="button" class="dg-tmais" onclick="DG.editTeste('${tid}')">${t.como||t.esp?'Editar este teste':'Teste da oficina · escrever como fazer e o valor esperado'}</button>`:`${(window.DGILU||{})[tid]?`<div class="dg-ilu dg-ilu-v">${DGILU[tid].svg}<p>${esc(DGILU[tid].leg)}</p></div>`:''}<details><summary>Como fazer e valor esperado</summary><p>${esc(t.como)}</p><p><b>Esperado:</b> ${esc(t.esp)}</p></details>`}
   <div class="dg-seg${SWAPL[tid]?' dg-seg3':''}" role="group" aria-label="Resultado">${(SWAPL[tid]||[['ok','OK'],['falha','Fora'],['inc','Inconclusivo']]).map(([k,l])=>`<button type="button" data-r="${k}" aria-pressed="${r.r==k}" onclick="DG.res('${tid}','${k}')">${l}</button>`).join('')}</div>${patHTML(o,tid)}
   ${ab?`<div class="dg-tin"><input placeholder="Valor medido" value="${esc(r.v)}" onchange="DG.tval('${tid}','v',this.value)" aria-label="Valor medido"><input placeholder="Observação" value="${esc(r.o)}" onchange="DG.tval('${tid}','o',this.value)" aria-label="Observação"></div>${vaHTML(o,tid,r)}
   ${tfotos(o,tid)}`:UI.gcard===tid?`<div class="dg-tin dg-tin1"><input placeholder="${VALIDOS.has(tid)?'Valor medido: o app marca OK ou Fora':'Valor medido (opcional)'}" value="${esc(r.v)}" onchange="DG.tval('${tid}','v',this.value)" aria-label="Valor medido"></div>${vaHTML(o,tid,r)}<button type="button" class="dg-tmais" onclick="(DG.ui.top=DG.ui.top||{})['${tid}']=1;render()">+ observação ou foto</button>`:`<button type="button" class="dg-tmais" onclick="(DG.ui.top=DG.ui.top||{})['${tid}']=1;render()">+ valor medido, observação ou foto</button>`}
   ${man?`<button type="button" class="sm" onclick="DG.rmTest('${tid}')">Remover teste</button>`:''}</div>`}
+/* 2.61: ponte com os Esquemas (esquemas.js carrega sob demanda) */
+function esqOk(){if(window.ESQ&&ESQ.dgBloco)return true;if(typeof esqCarrega=='function'&&!UI.esqLd){UI.esqLd=1;esqCarrega().then(()=>{if(S.v=='diag'||S.v=='order')render()}).catch(()=>{})}return false}
+const esqB=(o,tid)=>esqOk()?ESQ.dgBloco(o,tid):'';
+const esqC=(o,c)=>esqOk()&&ESQ.dgCod?ESQ.dgCod(o,c):'';
+const esqT=o=>esqOk()&&ESQ.dgTopo?ESQ.dgTopo(o):'';
 const VALIDOS=new Set(['compdry','bat','fpress','vacidle','leak','ft','draw','refgnd','map','oilpress','ect','rpmcrank','misf','maf','injbal','pwrbal','injbench','o2heat','wbo2','iatect','ecugnd']);
-function vaHTML(o,tid,r){const a=r&&String(r.v||'').trim()?valAval(tid,r.v,o):null;if(!a)return'';return`<small class="dg-va va-${a.st}">${a.st=='ok'?'✓':'✗'} ${esc(a.txt)}${r.auto?' · marcado pelo valor':''}</small>`}
+function vaHTML(o,tid,r){if(r&&r.vesq)return'';const a=r&&String(r.v||'').trim()?valAval(tid,r.v,o):null;if(!a)return'';return`<small class="dg-va va-${a.st}">${a.st=='ok'?'✓':'✗'} ${esc(a.txt)}${r.auto?' · marcado pelo valor':''}</small>`}
 /* busca de teste: digita e aparece */
 const RLB={ok:'OK',falha:'Fora',inc:'Inconclusivo'};
 function tbAcha(q,excl){syncT();const W=norm(q).replace(/[^a-z0-9 ]/g,' ').split(' ').filter(Boolean);if(!W.length)return[];
@@ -767,13 +772,18 @@ const DG={
    r.r=x.ok?'ok':'falha';r.auto=1;r.vivo=1;r.at=Date.now();if(x.val!=null)r.v=String(x.val);if(x.tid=='ft'){r.l=fx((parseFloat(String(v.st||0).replace(',','.'))||0)+(parseFloat(String(v.lt||0).replace(',','.'))||0));const p=ftPat(r);if(p)r.pat=p}if(!x.ok&&!d.tc)d.tc=x.tid;n++});
   closeM(1);commit(o);render();const fo=L.filter(x=>!x.ok).length;toast(L.length?(fo?plural(fo,'valor fora','valores fora')+' · as causas foram ajustadas':'Dados ao vivo dentro do esperado'):'Nenhum dado preenchido')},
  res(t,k){const o=cur();if(!o)return;const d=dgOf(o),r=d.t[t]=d.t[t]&&typeof d.t[t]=='object'?d.t[t]:{};delete r.auto;if(r.r==k){r.r=null;r.at=null}else{r.r=k;r.at=Date.now()}if(k=='falha'&&r.r&&!d.tc)d.tc=t;commit(o);render()},
- tval(t,f,v){const o=cur();if(!o)return;const d=dgOf(o),r=d.t[t]=d.t[t]&&typeof d.t[t]=='object'?d.t[t]:{};r[f]=v;
+ tval(t,f,v){const o=cur();if(!o)return;const d=dgOf(o),r=d.t[t]=d.t[t]&&typeof d.t[t]=='object'?d.t[t]:{};r[f]=v;if(f=='v')delete r.vesq;
   if(f=='v'&&(t=='compwet'||t=='compdry')){const w=d.t.compwet;if(w){const p=compPat(o);if(p){w.pat=p;w.r='falha';w.at=Date.now();if(!d.tc)d.tc='compwet'}else if(w.pat)delete w.pat}}
   /* 2.42.0: valor com referência marca OK/Fora sozinho (se o mecânico não marcou outra coisa) */
   /* espera um pouco: se o mecânico tocou OK/Fora logo depois de digitar, vale o toque dele */
   if(f=='v'){const t0=Date.now();commit(o);setTimeout(()=>{if(r.at&&r.at>=t0&&!r.auto)return;const a=valAval(t,r.v,o);
    if(a&&(!r.r||r.auto)){const mud=r.r!=a.st;r.r=a.st;r.auto=1;r.at=Date.now();if(a.st=='falha'&&!d.tc)d.tc=t;commit(o);render();if(mud)toast(a.st=='ok'?'Marcado OK pelo valor':'Marcado Fora pelo valor')}
    else if(!a&&r.auto){r.r=null;delete r.auto;commit(o);render()}else render()},300);return}commit(o)},
+ /* 2.61: medida feita pela janela do multímetro dos Esquemas */
+ esqMed(t,m){const o=cur();if(!o||!m)return;const d=dgOf(o),r=d.t[t]=d.t[t]&&typeof d.t[t]=='object'?d.t[t]:{};r.med=(Array.isArray(r.med)?r.med:[]).filter(x=>x.k!=m.k);r.med.push(m);if(r.med.length>8)r.med=r.med.slice(-8);
+  if(!String(r.v||'').trim()||r.vesq){r.v=r.med.map(x=>x.v).join(' · ');r.vesq=1}
+  if(!r.r||r.auto){const L=r.med,inc=L.some(x=>x.fc===0),fo=L.some(x=>x.st=='baixo'||x.st=='alto');const nv=inc?'inc':fo?'falha':'ok';r.r=nv;r.auto=1;r.at=Date.now();if(nv=='falha'&&!d.tc)d.tc=t}
+  UI.gcard=t;commit(o);render()},
  tbF(k,v){UI['tb'+k]=v;tbRes(k)},
  tbPick(k,t){UI['tb'+k]='';if(k=='add')return DG.addTest(t);DG.set('tc',t);render();const el=document.getElementById('dgtcd');if(el&&!el.value)el.focus()},
  novoTeste(k){const n=String(UI['tb'+k]||'').trim().replace(/\s+/g,' ');if(n.length<3)return;const t={id:'u'+uid(),n:n[0].toUpperCase()+n.slice(1),como:'',esp:'',em:today()};meus().push(t);syncT();save();toast('Teste criado e salvo na oficina');DG.tbPick(k,t.id)},
@@ -870,6 +880,7 @@ const DG={
 function fillLaudo(o){const d=dgOf(o),L=lOf(o);let n=0;
  const cods=[...new Set([...lCods(L.cod),...d.cod])].join(', ');if(cods&&cods!=String(L.cod||'')){L.cod=cods;n++}
  const lines=Object.entries(d.t).filter(([t,r])=>r&&r.r&&TESTS[t]).map(([t,r])=>`${TESTS[t].n}: ${{ok:'dentro do esperado',falha:'fora do esperado',inc:'inconclusivo'}[r.r]}${r.v?' ('+r.v+')':''}${r.o?' — '+r.o:''}`);
+ Object.entries(d.t).forEach(([t,r])=>{if(!r||!TESTS[t]||!Array.isArray(r.med))return;r.med.forEach(m=>lines.push(`Medido no esquema do carro: ${m.i}${m.fio?' (fio '+m.fio+(m.fc===1?', conferido':m.fc===0?', NÃO confere':'')+')':''}: ${m.v} — esperado ${m.ref} — ${m.fc===0?'inconclusivo':m.st=='ok'?'dentro':m.st=='lim'?'dentro, no limite':m.st=='baixo'?'abaixo':'acima'}`))});
  if(lines.length){const cur0=String(L.testes||'').trim(),add=lines.filter(x=>!cur0.includes(x));if(add.length){L.testes=(cur0?cur0+'\n':'')+add.join('\n');n++}}
  const eqs=[...new Set(Object.entries(d.t).filter(([t,r])=>r&&r.r&&TESTS[t]).flatMap(([t])=>{const av=eqSet(),alt=TESTS[t].eq.find(a=>a.split('+').every(x=>av.has(x)))||TESTS[t].eq[0];return alt.split('+').map(x=>EQ[x])}))].filter(x=>x!=EQ.vis);
  if(eqs.length&&!String(L.equip||'').trim()){L.equip=eqs.join(', ');n++}
@@ -1164,7 +1175,7 @@ function resumoHTML(){const C=casos();if(!C.length)return'';const mes=today().sl
  </details></div>`}
 
 function Vtrab(o){const v=vh(o.veh),c=cl(o.cli),[s,col]=dgInfo(o);
- return`<div class="dg-top"><button type="button" class="sm" onclick="go('diag')">← Diagnósticos</button><span class="sp"></span>${o.veh&&typeof esqOS=='function'?`<button type="button" class="sm dg-esq" onclick="esqOS('${o.id}')" aria-label="Ver os esquemas elétricos deste carro"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;fill:none;stroke:#E67E22;stroke-width:2;vertical-align:-3px">${ICO.esq||''}</svg> Esquemas</button>`:''}<button type="button" class="sm" onclick="go('order','${o.id}','diag')">Abrir O.S. ${esc(o.num)}</button></div>
+ return`<div class="dg-top"><button type="button" class="sm" onclick="go('diag')">← Diagnósticos</button><span class="sp"></span>${o.veh&&typeof esqOS=='function'?`<button type="button" class="sm dg-esq" onclick="esqOS('${o.id}')" aria-label="Ver os esquemas elétricos deste carro"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;fill:none;stroke:#E67E22;stroke-width:2;vertical-align:-3px">${ICO.esq||''}</svg> Esquemas</button>`:''}<button type="button" class="sm" onclick="go('order','${o.id}','diag')">Abrir O.S. ${esc(o.num)}</button></div>${esqT(o)}
  <div class="card dg-car"><div><b style="font-size:18px">${esc(vlabel(v))}</b><small class="muted" style="display:block">${esc(c.nome||'Sem cliente')} · O.S. ${esc(o.num)}${v.km?' · '+esc(v.km)+' km':''}</small></div><div class="dg-cars">${mb(s,col)}${o.dg&&o.dg.tm?`<span class="dg-tmr"><span aria-label="Tempo de diagnóstico">⏱ <b id="dgtm" onclick="DG.tmEdit()">${tmTxt(tmMs(o.dg))}</b></span>${o.dg.fim?'':`<button type="button" class="sm" onclick="DG.tmTog()">${o.dg.tm.on?'Pausar':'Continuar'}</button>`}</span>`:''}</div></div>
  ${retornoHTML(o)}${modeloHTML(o)}${popHTML(o)}${histHTML(o)}`+DGtab(o)}
 

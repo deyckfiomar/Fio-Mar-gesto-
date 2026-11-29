@@ -87,6 +87,25 @@ Só criações; nenhuma tabela existente foi alterada. O SQL fica no kit de test
   - a busca acha os componentes (ex.: "MAP marcha lenta") e abre o carro com o componente aberto e a linha destacada;
   - ficam no catálogo, então funcionam sem internet.
 
+## Novidades da 2.61: Esquemas dentro do Diagnóstico
+- **Topo do Diagnóstico:** mostra o esquema ligado ao carro e confere pelo **chassi**:
+  - a montadora sai dos 3 primeiros caracteres, e o ano-modelo do 10º;
+  - avisa se a marca, o ano ou a cilindrada (motor do cadastro) não batem com o esquema;
+  - sem ligação, sugere "Ligar ao esquema?" com os carros parecidos (✓ quando o chassi confere).
+  - O chassi não traz o código do motor de forma padronizada. Para separar motores do mesmo ano, vale o motor do cadastro.
+- **Bloco "No esquema deste carro"** em cada teste de sensor ou atuador (MAP, MAF, ECT/IAT, TPS, sonda, bicos, bobina, CKP/CMP, detonação, bomba, canister, ventoinha, marcha lenta, módulo, carga):
+  - fechado, mostra só um resumo de uma linha;
+  - aberto, mostra os pinos (conector, número, cor do fio, função e valor), os valores medíveis dos componentes e o fusível do circuito.
+- **Medir e salvar:** tocar na linha abre o multímetro.
+  - Primeiro, "Fio confere?". Se o fio não confere, a medida fica **inconclusiva**, com o aviso para conferir o esquema antes de condenar a peça.
+  - "Salvar no teste" grava a medida e marca o teste: Fora se alguma está fora, OK se todas estão dentro.
+  - A medida mostra a última vez que o mesmo ponto foi medido neste carro.
+  - Vai para o laudo: "Medido no esquema do carro: … — esperado … — dentro/acima/abaixo".
+- **Código de falha → esquema:** P0105 mostra o chip "MAP · F12 10 A" e abre o componente. Um código com pino abre a folha já procurando o sensor.
+- **Fusível do circuito** no cartão do componente: "Protegido por fusível F12 (10 A) · Caixa do motor".
+- **Modo bancada** (⋯ do visualizador): gaveta alta, com os pinos e os valores em letra grande. Fica lembrado no aparelho.
+- O banco não mudou.
+
 ## Novidades da 2.60
 - **Multímetro:** a linha de componente ou de pino com valor elétrico (V, mV, Ω, kΩ, MΩ, A, mA, Hz, %, ms) tem o ícone do multímetro. Tocar na linha abre **Comparar medida**: digita o que mediu e o app diz se está dentro, no limite ou fora, e quanto passou.
   - lê "4,5 a 5,5 V", "0,5–4,5 V", "< 1 Ω", "menos de 0,2 Ω", "acima de 10 MΩ", "2,5 kΩ ± 10%", "600 a 1.200 Ω";
@@ -116,6 +135,7 @@ Só criações; nenhuma tabela existente foi alterada. O SQL fica no kit de test
 | Cadastrar, mudar ou apagar catálogo e arquivos | ✔ | ✘ | ✘ |
 
 ## Testes
+- `e2e-esq261.js` (kit): Diagnóstico com o esquema, chassi, medida no laudo, código → esquema e modo bancada (2.61).
 - `e2e-esq260.js` (kit): multímetro, componentes no Cadastro, juntar, Diagnóstico e vários pacotes (2.60).
 - `e2e-nav259.js` (kit): navegar por fabricante, modelo e ano (2.59).
 - `e2e-comp258.js` (kit): dados dos componentes, com pacotes fictícios (2.58).
