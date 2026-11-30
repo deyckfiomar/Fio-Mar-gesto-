@@ -963,6 +963,25 @@ body.esq-foco #main.vt{animation:none}
     return { gs, comps, pins, fus };
   }
   ESQ.achaGr = achaGr;
+  /* 2.61.1: para onde "Abrir no esquema" leva: a folha que cita o sensor no título
+     (ex.: "Folha 5 · … CKP e CTS"), depois o esquema dos pinos, depois o componente */
+  const termoGr = (gs) => [...new Set(gs.flatMap((g) => GR[g].s.length ? GR[g].s : [GR[g].n]))].join(' ');
+  /* títulos de folha que também valem para o grupo */
+  const TIT = { ign: /ignicao/, carga: /partida|alternador|recarga/, vent: /arrefecimento|ventoinha/, inj: /injetores/ };
+  function folhaDe(vid, gs) {
+    const L = cat().esquemas.filter((x) => x.veiculo_id == vid && gs.some((g) => { const t = nrm((x.titulo || '') + ' ' + (x.descricao || '')); return GR[g].r.test(t) || (TIT[g] && TIT[g].test(t)) || GR[g].s.some((k) => new RegExp('\\b' + k.toLowerCase() + '\\b').test(t)) }));
+    const comp = (x) => /complet|geral/.test(nrm(x.titulo || '')) || (x.tags || []).includes('item:completo');
+    return L.sort((a, b) => comp(a) - comp(b) || natural(a.titulo, b.titulo))[0] || null;
+  }
+  function alvoDg(x, A, gs, o) {
+    const ex = `,os:'${o.id}',cv:'${o.veh}'`, q = e(JSON.stringify(termoGr(gs)));
+    const fo = folhaDe(x.id, gs); if (fo) return `go('esqv','${fo.id}',null,{q:${q},semGav:1${ex}})`;
+    const p = A.pins[0]; if (p) return `go('esqv','${p.con.esquema_id}',null,{q:${q},semGav:1${ex}})`;
+    if (A.comps[0]) return `go('esq',null,null,{vv:'${x.id}',tab:'comp',cp:'${A.comps[0].id}'${ex}})`;
+    if (A.fus[0]) return `go('esq',null,null,{vv:'${x.id}',tab:'fus'${ex}})`;
+    return `go('esq',null,null,{vv:'${x.id}'${ex}})`;
+  }
+  ESQ.folhaDe = folhaDe;
   const pinoK = (p) => 'p:' + (p.con.codigo || p.con.nome || '') + ':' + p.numero;
   const fusTxt = (f) => (f.tipo == 'rele' ? 'Relé ' : 'Fusível ') + (f.posicao || '') + (f.amperagem ? ' (' + String(f.amperagem).replace('.', ',') + ' A)' : '') + (f.caixa ? ' · ' + f.caixa : '');
   ESQ.fusTxt = fusTxt;
@@ -982,12 +1001,12 @@ body.esq-foco #main.vt{animation:none}
       return `<div class="esq-dgr med" data-med="${e(JSON.stringify({ i: (c.sigla || c.nome) + ' · ' + r[0], r: R.map((y) => [y.lab, y.txt]), dg, k }))}" tabindex="0"><span class="pn">${e(c.sigla || '')}</span><span class="fn">${e(r[0])}<small>${R.map((y) => e(y.txt)).join(' · ')}${MEDI}</small></span>${m ? marcaM(m) : ''}</div>` })).slice(0, 6).join('')).join('');
     const nP = A.pins.length, res = [A.comps.map((c) => c.sigla || c.nome).slice(0, 2).join(', '), nP ? plural(nP, 'pino', 'pinos') : '', A.fus[0] ? (A.fus[0].posicao || '') + (A.fus[0].amperagem ? ' ' + String(A.fus[0].amperagem).replace('.', ',') + ' A' : '') : ''].filter(Boolean).join(' · ');
     const nm = M.length, ruim = M.some((m) => m.st == 'baixo' || m.st == 'alto'), inc = M.some((m) => m.fc === 0);
-    const abre = A.comps[0] ? `go('esq',null,null,{vv:'${x.id}',tab:'comp',cp:'${A.comps[0].id}',cv:'${o.veh}',os:'${o.id}'})` : `go('esq',null,null,{vv:'${x.id}',cv:'${o.veh}',os:'${o.id}'})`;
+    const abre = alvoDg(x, A, G0.filter((g) => GR[g]), o), fo = folhaDe(x.id, G0.filter((g) => GR[g]));
     return `<details class="esq-dg"${(UI2.ab || {})[tid] ? ' open' : ''} ontoggle="esqDgAb('${tid}',this.open)"><summary><span class="esq-dgi" aria-hidden="true">${ICON('esqfio')}</span><span class="tx"><b>No esquema deste carro</b><small>${e(res)}</small></span>${nm ? `<span class="esq-dgm ${inc ? 'inc' : ruim ? 'fo' : 'ok'}">${inc ? '?' : ruim ? '✗' : '✓'} ${plural(nm, 'medida', 'medidas')}</span>` : ''}</summary>
       <div class="esq-dgb">${linP}${linC}${nP > 8 ? `<p class="muted" style="font-size:14px;margin:6px 0 0">+${nP - 8} pinos no esquema.</p>` : ''}
       ${A.fus.slice(0, 2).map((f) => `<p class="esq-dgf">${ICON('esqfus')}<span>${e(fusTxt(f))}${f.circuito ? `<small>${e(f.circuito)}</small>` : ''}</span></p>`).join('')}
       ${linP || linC ? `<p class="muted esq-dgd">Toque na linha para comparar com o multímetro e salvar no teste.</p>` : ''}
-      <button type="button" class="sm esq-dga" onclick="${abre}">Abrir no esquema</button></div></details>`;
+      <button type="button" class="sm esq-dga" onclick="${abre}">${fo ? (/^folha\s*\d+/i.test(fo.titulo || '') ? 'Abrir a ' + e(fo.titulo.match(/^folha\s*\d+/i)[0].replace(/^f/, 'F')) : 'Abrir o esquema') : 'Abrir no esquema'}</button></div></details>`;
   };
   const UI2 = {}; G.esqDgAb = (t, v) => { (UI2.ab = UI2.ab || {})[t] = v };
   const marcaM = (m) => `<span class="esq-dgm ${m.fc === 0 ? 'inc' : m.st == 'ok' || m.st == 'lim' ? 'ok' : 'fo'}">${m.fc === 0 ? '?' : m.st == 'ok' || m.st == 'lim' ? '✓' : '✗'} ${e(m.v)}</span>`;
@@ -997,7 +1016,7 @@ body.esq-foco #main.vt{animation:none}
     if (!C.pc[x.id]) pinosCarro(x.id); fusDg(x.id);
     const A = achaGr(x.id, gs); if (!A || (!A.comps.length && !A.pins.length && !A.fus.length)) return '';
     const c = A.comps[0], p = A.pins[0], f = A.fus[0];
-    const alvo = c ? `go('esq',null,null,{vv:'${x.id}',tab:'comp',cp:'${c.id}',cv:'${o.veh}',os:'${o.id}'})` : p ? `go('esqv','${p.con.esquema_id}',null,{q:${e(JSON.stringify(GR[gs[0]].n))},os:'${o.id}',cv:'${o.veh}'})` : `go('esq',null,null,{vv:'${x.id}',tab:'fus',cv:'${o.veh}',os:'${o.id}'})`;
+    const alvo = alvoDg(x, A, gs, o);
     return `<button type="button" class="esq-dgc" onclick="event.stopPropagation();${alvo}">${ICON('esqfio')}<span>${e(c ? (c.sigla || c.nome) : GR[gs[0]].n)}${p ? ' · ' + e(p.con.codigo || '') + ' pino ' + e(p.numero) : ''}${f ? ' · ' + e((f.posicao || '') + (f.amperagem ? ' ' + String(f.amperagem).replace('.', ',') + ' A' : '')) : ''}</span></button>`;
   };
 
@@ -1435,7 +1454,7 @@ body.esq-foco #main.vt{animation:none}
   /* aberto pela busca ("relé bomba", "sonda"): abre a gaveta com os pinos que combinam destacados */
   function abreHl() {
     if (VW.hlFeito || S.v != 'esqv') return; const f = S.f || {}; if (!f.q) return; VW.hlFeito = true;
-    setTimeout(() => { const el = $q('#esq-painel .esq-pr.hl'); if (!el) return; if ((f.vt || 'pin') != 'pin') esqVT('pin'); else esqGav(true); setTimeout(() => { const y = $q('#esq-painel .esq-pr.hl'); if (y) y.scrollIntoView({ block: 'center' }) }, 260) }, 0);
+    setTimeout(() => { const el = $q('#esq-painel .esq-pr.hl'); if (!el || f.semGav) return; if ((f.vt || 'pin') != 'pin') esqVT('pin'); else esqGav(true); setTimeout(() => { const y = $q('#esq-painel .esq-pr.hl'); if (y) y.scrollIntoView({ block: 'center' }) }, 260) }, 0);
   }
   function painel(x, k) {
     if (k == 'not') return painelNotas(x);
