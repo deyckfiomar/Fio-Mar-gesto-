@@ -93,6 +93,13 @@ blowby:['Blow-by e PCV',['vis'],'Motor quente em marcha lenta: soltar a tampa de
 timingmk:['Conferir ponto da distribuição',['vis'],'Girar o motor pela polia e conferir as marcas (ou ferramenta de travamento).','Marcas alinhadas. Correia ou corrente sem folga excessiva.'],
 turnhand:['Girar o motor pela polia',['vis'],'Chave desligada; girar o virabrequim com catraca.','Gira livre, com resistência só da compressão. Travado = motor calçado ou com água no cilindro.'],
 oilcons:['Controle de consumo de óleo',['vis'],'Completar o nível, marcar e medir de novo depois de 1.000 km.','Consumo dentro do que o manual aceita.'],
+/* 2.62.1: freios e ABS (códigos C) */
+wsslive:['Velocidade das 4 rodas no scanner',['scan'],'No módulo do ABS, ver a velocidade de cada roda andando devagar e em reta (ou girando a roda no elevador).','As 4 rodas mostram quase a mesma velocidade. Uma em zero ou pulando = sensor, anel ou chicote daquela roda.'],
+wssres:['Sensor de roda: resistência ou alimentação',['mult'],'Soltar o conector do sensor da roda indicada. Passivo (2 fios, sem alimentação): medir a resistência. Ativo: chave ligada, medir a alimentação no conector do chicote.','Passivo: em geral 800 a 2.500 Ω e igual às outras rodas. Ativo: 8 a 12 V na alimentação. Aberto ou muito diferente = sensor ou fio.'],
+wssvis:['Sensor de roda e anel de leitura',['vis'],'Tirar a roda indicada. Ver o sensor (limalha, trinca, fixação), o anel ou ímã do rolamento (dentes quebrados, ferrugem, sujeira) e a folga do rolamento.','Sensor limpo e bem preso, anel inteiro e limpo, rolamento sem folga.'],
+absfus:['Fusíveis, relé e massa do ABS',['mult'],'Conferir os fusíveis da bomba e das válvulas do ABS (costumam ser de 25 a 60 A). Medir 12 V nos pinos de alimentação do módulo e a queda na massa.','Fusíveis bons, 12 V na alimentação e menos de 0,1 V de queda na massa do módulo.'],
+absact:['Teste de atuação do ABS no scanner',['scan'],'No módulo do ABS, acionar a bomba e as válvulas de cada roda (carro no elevador, alguém girando a roda).','Bomba funciona e cada válvula age na roda certa. Sem atuação = alimentação ou unidade hidráulica.'],
+brkfl:['Fluido de freio, pastilhas e interruptor',['vis'],'Ver o nível do fluido, o sensor de nível, as pastilhas e o interruptor do pedal de freio.','Nível certo, pastilhas com espessura, luz do freio acende e apaga com o pedal.'],
 fuelq:['Qualidade do combustível',['vis'],'Coletar amostra. Teste de proveta para o teor de etanol na gasolina; ver água e sujeira.','Teor de etanol dentro do permitido pela ANP; sem água nem sedimentos.']
 };
 const TESTS={};Object.keys(T).forEach(k=>{const v=T[k];TESTS[k]={id:k,n:v[0],eq:v[1],como:v[2],esp:v[3]};});
@@ -256,6 +263,7 @@ cambio:['câmbio',['Solenoide ou sensor do câmbio','Chicote ou conector do câm
 mec:['parte mecânica do motor',[],[],['Compressão baixa (válvula, anel, junta)','Injetor desequilibrado','Falha de ignição'],['relcomp','compdry','compwet','leak','misf']],
 imob:['imobilizador',['Antena do imobilizador','Chicote ou conector'],['imob','drop'],['Chave não codificada','Transponder da chave'],['imob']],
 emiss:['controle de emissões',CK_EL.concat(['Componente do sistema',CK_ECU]),['res','drop'],['Componente do sistema de emissões'],['codes','smoke']],
+abs:['ABS / controle de tração',['Sensor de velocidade da roda com defeito','Chicote ou conector do sensor da roda','Fusível, relé ou massa do módulo do ABS','Módulo do ABS (unidade hidráulica)'],['wsslive','wssres','wssvis','absfus','can'],['Sensor de velocidade da roda com defeito','Anel de leitura da roda sujo, quebrado ou rolamento com folga','Chicote ou conector do sensor da roda','Fusível, relé ou massa do módulo do ABS','Bateria fraca ou tensão baixa','Módulo do ABS (unidade hidráulica)','Rede CAN com o módulo do motor'],['wsslive','wssvis','wssres','absfus','bat','absact','can']],
 geral:['componente indicado',CK_EL.concat(['Componente com defeito',CK_ECU]),['res','drop','refgnd'],['Componente com defeito','Problema mecânico ligado ao componente'],['codes']],
 };
 const XFAB={'0':'combustível, ar e emissões','1':'medição de ar e combustível','2':'injeção','3':'ignição e falhas de combustão','4':'emissões auxiliares','5':'velocidade e marcha lenta','6':'ECU e saídas','7':'câmbio','8':'câmbio','9':'câmbio'};
@@ -273,7 +281,7 @@ function autoCode(c){if(!c||DB[c])return null;
  const d=c[2],fab=ctype(c)!='Genérico (SAE)';
  if(c[0]=='P'){const comp=XFC[d]||'geral';return montaX(c,(fab?'Código do fabricante':'Código genérico')+' — '+(XFAB[d]||'motor'),'',comp,'func',2,fab)}
  if(c[0]=='U')return montaX(c,(fab?'Código do fabricante':'Código genérico')+' — rede de comunicação entre módulos','','rede','com',2,fab);
- return montaX(c,(fab?'Código do fabricante':'Código genérico')+' — '+SYS[c[0]].toLowerCase(),'','geral','func',2,fab)}
+ return montaX(c,(fab?'Código do fabricante':'Código genérico')+' — '+(c[0]=='C'?'chassi (ABS, freios, tração)':SYS[c[0]].toLowerCase()),'',c[0]=='C'?'abs':'geral','func',2,fab)}
 
 
 /* ================= FOTO DO SCANNER (leitura de texto no próprio celular) =================
@@ -312,7 +320,7 @@ function ocrToks(s){return new Set(norm(String(s||'')).replace(/[^a-z0-9 ]/g,' '
 function parecido(a,b){const A=ocrToks(a),B=ocrToks(b);if(!A.size||!B.size)return false;let n=0;A.forEach(w=>{if(B.has(w))n++});return n/Math.min(A.size,B.size)>=.5}
 
 /* ================= SINTOMAS ================= */
-const SG=[['Partida',['gira-nao-pega','partida-frio','partida-quente','nao-gira']],['Funcionamento',['marcha-lenta','morre','falha-aceleracao','perda-potencia','vibracao','detonacao','consumo']],['Temperatura e óleo',['superaquecimento','agua-oleo','consumo-oleo','pressao-oleo','vazamento-oleo']],['Ruído e fumaça',['ruido-motor','fumaca-preta','fumaca-branca']],['Elétrica',['bateria','luz-injecao']]];
+const SG=[['Partida',['gira-nao-pega','partida-frio','partida-quente','nao-gira']],['Funcionamento',['marcha-lenta','morre','falha-aceleracao','perda-potencia','vibracao','detonacao','consumo']],['Temperatura e óleo',['superaquecimento','agua-oleo','consumo-oleo','pressao-oleo','vazamento-oleo']],['Ruído e fumaça',['ruido-motor','fumaca-preta','fumaca-branca']],['Elétrica',['bateria','luz-injecao']],['Freios e ABS',['luz-abs']]];
 const SY=[
 ['gira-nao-pega','Gira mas não pega',['nao pega','nao liga','nao funciona','nao da partida','gira mas','nao pegou'],['codes','rpmcrank','imob','pumpact','fpress','noid','spark','ckpcmp','timingmk','relcomp','compdry','ect','fuelq'],['Sensor de rotação com defeito','Imobilizador bloqueando','Bomba de combustível ou relé','Sem pulso nos injetores','Sem faísca','Correia dentada rompida ou pulada','Sensor de temperatura lendo errado','Combustível adulterado']],
 ['partida-frio','Partida difícil a frio (flex)',['frio','manha','etanol','alcool','tanquinho','partida dificil','demora pra pegar','demora para pegar','demora pegar'],['codes','coldstart','ect','fhold','bat','plugs','spark','fuelq'],['Sistema de partida a frio','Sensor de temperatura lendo errado','Retenção de pressão baixa','Bateria no fim da vida','Velas e cabos gastos','Adaptação de etanol errada']],
@@ -334,6 +342,7 @@ const SY=[
 ['fumaca-branca','Fumaça branca densa',['fumaca branca','branca','vapor'],['coolvis','co2','coolpress','leak','compdry'],['Junta do cabeçote queimada','Cabeçote trincado ou empenado']],
 ['vazamento-oleo','Vazamento de óleo',['vazamento','vazando','vaza oleo','pingando','pinga'],['leaksvis','blowby','oilvis'],['Junta da tampa de válvulas','Retentor do virabrequim ou comando','Junta do cárter','PCV / respiro do cárter']],
 ['bateria','Bateria descarregando',['bateria','descarrega','arriando','arria','sem carga','alternador'],['bat','ripple','draw','drop'],['Bateria no fim da vida','Alternador não carregando','Consumo com o carro parado','Terminal oxidado']],
+['luz-abs','Luz do ABS ou da tração acesa',['luz do abs','abs aceso','abs acesa','luz abs','do abs','controle de tracao','luz da tracao','luz de tracao','luz do esp'],['codes','bat','wsslive','wssvis','wssres','absfus','brkfl'],['Sensor de velocidade da roda com defeito','Anel de leitura da roda sujo, quebrado ou rolamento com folga','Chicote ou conector do sensor da roda','Fusível, relé ou massa do módulo do ABS','Bateria fraca ou tensão baixa','Fluido de freio baixo','Módulo do ABS (unidade hidráulica)']],
 ['luz-injecao','Luz de injeção acesa',['luz de injecao','luz acesa','injecao acesa','check','luz do motor','luz da injecao'],['codes','ft','misf'],[]]
 ];
 const SYM={};SY.forEach(s=>SYM[s[0]]={id:s[0],t:s[1],k:s[2],tests:s[3],ca:s[4]});
@@ -382,7 +391,7 @@ const eqLabel=(t,av)=>t.eq.map(alt=>`<span class="dg-eq${alt.split('+').every(x=
 function customFor(c,v){const mk=v&&v.modelo?dkey(v.modelo):'';let gen=null,mod=null,any=null;
  codes().forEach(x=>{if(x.code!==c)return;any=any||x;if(x.modelo){if(mk&&dkey(x.modelo)===mk)mod=x}else gen=x});return mod||gen||(v===undefined?any:null)}
 function lookupV(c,v){const x=customFor(c,v),b=lookupBase(c);
- if(x)return{c,t:x.t||(b?b.t:''),s:x.s||(b?b.s:2),m:x.m||'',ca:(x.ca&&x.ca.length)?x.ca:(b?b.ca:[]),tests:(x.tests&&x.tests.length)?x.tests:(b?b.tests:['codes']),custom:x};return b}
+ if(x){const cp=x.fonte=='scanner'&&b;return{c,t:x.t||(b?b.t:''),s:x.s||(b?b.s:2),m:cp?b.m:(x.m||''),ca:!cp&&x.ca&&x.ca.length?x.ca:(b?b.ca:[]),tests:!cp&&x.tests&&x.tests.length?x.tests:(b?b.tests:['codes']),custom:x}}return b}
 
 /* casos parecidos, causas e testes */
 function matchCases(o){const d=dgOf(o),v=vOf(o);if(!d.cod.length&&!d.sin.length)return[];const G=new Map();
@@ -401,11 +410,12 @@ const CGRX={ar:/entrada de ar|falsa de ar|vacuo|vazamento de ar|mangueira|junta 
  dist:/correia dentada|correia da distribui|corrente de comando|corrente da distribui|ponto da distribui|ponto atrasado|ponto adiantado|sincron|comando de valvula|\bvvt\b|variador|defasad/,
  ect:/sensor de temperatura|termostat|\bect\b|temperatura do motor|arrefecimento/,
  tps:/borboleta|\btps\b|marcha lenta|atuador de lenta|motor de passo|\biac\b|pedal do acelerador|\bapp\b/,
- esc:/escap|catalis|silencios/,elet:/bateria|alternador|\bmassa\b(?! de ar)|aterramento|chicote|conector|\brele\b|fusivel|queda de tensao|alimentacao (da|do) (ecu|modulo|central)|regulador de tensao/,
+ esc:/escap|catalis|silencios/,elet:/mau contato|mal contato|bateria|alternador|\bmassa\b(?! de ar)|aterramento|chicote|conector|\brele\b|fusivel|queda de tensao|alimentacao (da|do) (ecu|modulo|central)|regulador de tensao/,
  ecu:/\becu\b|modulo de inje|central eletr|\bpcm\b/,evap:/canister|purga|\bevap\b/,
  combq:/adulter|qualidade do combust|agua no combust|combustivel ruim|combustivel contamin|combustivel velho/,
- flex:/\bflex\b|etanol|partida a frio|tanquinho|adaptac/,ckp:/sensor de rotacao|\bckp\b|\bcmp\b|sensor de fase|roda fonica/,knock:/detona|batida de pino|pre ignic/};
-const GNOME={ar:'Entrada de ar falsa',combb:'Alimentação de combustível',inj:'Bicos injetores',maf:'Sensor MAF',map:'Sensor MAP',o2:'Sonda lambda',ign:'Ignição',vela:'Velas e cabos',bob:'Bobina',mec:'Mecânica (compressão)',dist:'Distribuição / ponto',ect:'Temperatura do motor',tps:'Borboleta / marcha lenta',esc:'Escapamento / catalisador',elet:'Elétrica (bateria, massa, chicote)',ecu:'Módulo de injeção',evap:'Canister',combq:'Qualidade do combustível',flex:'Adaptação flex / partida a frio',ckp:'Sensor de rotação / fase',knock:'Detonação'};
+ flex:/\bflex\b|etanol|partida a frio|tanquinho|adaptac/,ckp:/sensor de rotacao|\bckp\b|\bcmp\b|sensor de fase|roda fonica/,knock:/detona|batida de pino|pre ignic/,
+ roda:/sensor (de |da )?(velocidade (da |de )?)?roda|sensor do abs|anel de leitura|anel do abs|rolamento/,absm:/modulo do abs|unidade hidraulica|bomba do abs|valvulas? do abs/,freio:/fluido de freio|pastilha|interruptor do (pedal de )?freio/};
+const GNOME={ar:'Entrada de ar falsa',combb:'Alimentação de combustível',inj:'Bicos injetores',maf:'Sensor MAF',map:'Sensor MAP',o2:'Sonda lambda',ign:'Ignição',vela:'Velas e cabos',bob:'Bobina',mec:'Mecânica (compressão)',dist:'Distribuição / ponto',ect:'Temperatura do motor',tps:'Borboleta / marcha lenta',esc:'Escapamento / catalisador',elet:'Elétrica (bateria, massa, chicote)',ecu:'Módulo de injeção',evap:'Canister',combq:'Qualidade do combustível',flex:'Adaptação flex / partida a frio',ckp:'Sensor de rotação / fase',knock:'Detonação',roda:'Sensor da roda / anel',absm:'Módulo do ABS',freio:'Freio e fluido'};
 const grp=t=>{const c=nC(t);return Object.keys(CGRX).filter(g=>CGRX[g].test(c))};
 /* tabela teste × grupo: [o quanto "Fora" multiplica, o quanto "OK" multiplica] */
 const MAT={ft:{ar:[2.2,.5],combb:[1.8,.6],inj:[1.6,.65],maf:[1.7,.6],map:[1.4,.7],o2:[1.4,.75],evap:[1.3,.85],combq:[1.3,.85],flex:[1.3,.85]},
@@ -420,17 +430,18 @@ const MAT={ft:{ar:[2.2,.5],combb:[1.8,.6],inj:[1.6,.65],maf:[1.7,.6],map:[1.4,.7
  ect:{ect:[3,.3]},iatect:{ect:[2,.5]},tps:{tps:[3,.3]},idle:{tps:[2,.5],ar:[1.4,.8]},
  bat:{elet:[2.5,.5]},drop:{elet:[2.8,.4]},refgnd:{elet:[2.2,.5],map:[1.2,.9],tps:[1.2,.9]},ecugnd:{elet:[2.5,.5],ecu:[1.5,.8]},
  flexad:{flex:[2.8,.4],o2:[1.2,.9]},coldstart:{flex:[2.8,.4],inj:[1.2,.9]},fuelq:{combq:[3.5,.3]},evap:{evap:[3,.35]},
- ckpcmp:{ckp:[3,.3],dist:[2,.5]},timingmk:{dist:[3,.3]},knock:{knock:[2.5,.4],dist:[1.3,.9]},vvt:{dist:[2.5,.4]},exhvis:{esc:[2.5,.5]}};
+ ckpcmp:{ckp:[3,.3],dist:[2,.5]},timingmk:{dist:[3,.3]},knock:{knock:[2.5,.4],dist:[1.3,.9]},vvt:{dist:[2.5,.4]},exhvis:{esc:[2.5,.5]},
+ wsslive:{roda:[2.5,.4],elet:[1.4,.85]},wssres:{roda:[2.2,.5],elet:[2,.6]},wssvis:{roda:[3,.4]},absfus:{elet:[2.8,.4],absm:[1.2,.9]},absact:{absm:[3,.35]},brkfl:{freio:[3,.3]}};
 /* testes de sensor: com bateria ou massa ruim, o resultado deles vale menos */
 const SENS=new Set(['map','maf','ect','iatect','tps','o2','o2resp','idle','refgnd','ckpcmp']);
 /* 8) tempo de cada teste (minutos) */
 const TMIN0={codes:2,ft:3,misf:2,ect:2,map:3,maf:3,idle:2,flexad:2,o2:5,o2resp:8,bat:3,drop:6,refgnd:8,ecugnd:10,vacidle:5,vac2500:5,smoke:15,fpress:10,fhold:15,freg:10,fflow:15,
- compdry:30,compwet:35,leak:40,relcomp:15,swapcoil:10,swapplug:15,swapinj:30,injbal:25,injbench:60,pwrbal:10,spark:5,plugs:15,ign:15,tps:8,coldstart:5,fuelq:5,evap:10,ckpcmp:15,timingmk:30,knock:10,vvt:10,exhvis:5};
+ compdry:30,compwet:35,leak:40,relcomp:15,swapcoil:10,swapplug:15,swapinj:30,injbal:25,injbench:60,pwrbal:10,spark:5,plugs:15,ign:15,tps:8,coldstart:5,fuelq:5,evap:10,ckpcmp:15,timingmk:30,knock:10,vvt:10,exhvis:5,wsslive:5,wssres:8,wssvis:15,absfus:8,absact:6,brkfl:3};
 const tmin=t=>TMIN0[t]||((TESTS[t]&&TESTS[t].eq.some(a=>/vis/.test(a)))?8:12);
 /* 9) teste direto de cada grupo (contra-prova antes de trocar a peça) */
 const CONF={ar:['smoke','vacidle'],combb:['fpress','fflow','fhold'],inj:['injbal','swapinj','injbench'],maf:['maf'],map:['map'],o2:['o2resp','o2'],ign:['spark','ign'],bob:['swapcoil','spark','ign'],vela:['swapplug','plugs'],
  mec:['compdry','leak','compwet'],dist:['timingmk','ckpcmp'],ect:['ect','iatect'],tps:['tps','idle'],esc:['vac2500','exhvis'],elet:['drop','bat','refgnd'],ecu:['ecugnd'],evap:['evap'],
- combq:['fuelq'],flex:['flexad','coldstart'],ckp:['ckpcmp'],knock:['knock']};
+ combq:['fuelq'],flex:['flexad','coldstart'],ckp:['ckpcmp'],knock:['knock'],roda:['wssvis','wssres','wsslive'],absm:['absact','absfus'],freio:['brkfl']};
 const BASE=['bat','ft'];
 /* 1) condições da falha e 3) combustível */
 const CONDS=[['frio','A frio'],['quente','Motor quente'],['lenta','Marcha lenta'],['acel','Acelerando'],['carga','Com carga / subida'],['chuva','Com chuva ou lavagem'],['abast','Depois de abastecer'],['interm','Vai e volta']];
@@ -514,6 +525,9 @@ const INJT=[[/^P03\d\d$/,/falha|trepid|engasg/,['pwrbal','injbal','advload']],[/
  [/^P050[5-7]$/,/lenta/,['iacpos','advload']],[/^P03(2[5-9]|3[0-4])$/,/batida|detona/,['advload']],[/^P00(8[7-9])$|^P019[0-3]$/,null,['gdirail']],
  [/^P02(0\d|6\d|7[0-2])$/,null,['injcur','injbal','injbench']],[/^U0\d\d\d$|^P056[0-3]$|^P06\d\d$/,/varios sensores|luzes|apaga/,['ecugnd']],
  [/^P0(17[0-5]|30\d)$/,/partida|flex|etanol/,['flexad']],[/^P01(7[1-5])$|^P030\d$/,null,['injbench']]];
+/* 2.62.1: defeito só de chassi (códigos C, luz do ABS): testes de motor vindos de casos antigos ou do aprendizado não entram */
+const CHOK=new Set(['codes','bat','drop','draw','ripple','can','refgnd','ecugnd','res','wsslive','wssres','wssvis','absfus','absact','brkfl']);
+function soChassi(o){const d=dgOf(o);if(d.cod.some(c=>/^[PB]/.test(c))||d.sin.some(s=>s!='luz-abs'&&s!='bateria'))return false;return d.cod.some(c=>/^C/.test(c))||d.sin.includes('luz-abs')}
 function suggestions(o,M){syncT();const d=dgOf(o),v=vOf(o),m=new Map();const add=(t,f)=>{if(!TESTS[t])return;if(!m.has(t))m.set(t,{from:[],hist:0,ord:m.size});const x=m.get(t);if(f&&!x.from.includes(f))x.from.push(f)};
  (M||[]).forEach(g=>g.testes.forEach((n,t)=>{add(t,null);if(m.get(t))m.get(t).hist+=n}));
  d.cod.forEach(c=>{const r=lookupV(c,v);(r?r.tests:['codes']).forEach(t=>add(t,c))});d.sin.forEach(s=>{const y=SYM[s];if(y)y.tests.forEach(t=>add(t,y.t))});
@@ -521,7 +535,8 @@ function suggestions(o,M){syncT();const d=dgOf(o),v=vOf(o),m=new Map();const add
  if(d.cod.some(c=>/^P030[1-8]$/.test(c)))['swapcoil','swapplug','swapinj'].forEach(t=>add(t,'Separa vela, bobina e injetor do cilindro'));
  /* 2.43.0: testes de injeção ligados aos códigos e aos sintomas */
  INJT.forEach(([rc,rs,L])=>{const c=d.cod.find(x=>rc.test(x)),y=rs&&d.sin.map(x=>SYM[x]).find(x=>x&&rs.test(norm(x.t)));if(c||y)L.forEach(t=>add(t,c||y.t))});
- if(d.cod.some(c=>/^P[0-3]/.test(c))||d.sin.length)BASE.forEach(t=>add(t,'Básico: confere antes dos sensores'));d.ext.forEach(t=>add(t,'Adicionado por você'));Object.entries(d.t).forEach(([t,r])=>{if(r&&(r.r||r.v||r.o))add(t,null)});return m}
+ if(d.cod.some(c=>/^P[0-3]/.test(c))||d.sin.length)BASE.forEach(t=>add(t,'Básico: confere antes dos sensores'));if(soChassi(o))[...m.keys()].forEach(t=>{if(!CHOK.has(t)&&!(TESTS[t]&&TESTS[t].meu))m.delete(t)});
+ d.ext.forEach(t=>add(t,'Adicionado por você'));Object.entries(d.t).forEach(([t,r])=>{if(r&&(r.r||r.v||r.o))add(t,null)});return m}
 
 /* ================= MENSAGENS ================= */
 function msg({title,intro,items,okLabel,focus,alt,altLabel,warn}){
@@ -1101,6 +1116,7 @@ const DECIS=new Set(['swapcoil','swapplug','swapinj','compwet','leak','smoke','c
 function proxTeste(o,can,C,av){const d=dgOf(o),P=can.filter(t=>!res(d,t));if(!P.length)return null;
  const g3=new Set(pctCausas(C).slice(0,3).flatMap(c=>grp(c.t))),util={bat:['elet','ecu'],ft:['ar','combb','maf','map','o2','combq','flex','evap']};
  const bas=BASE.filter(t=>P.includes(t)&&util[t].some(g=>g3.has(g)));if(bas.length)return{t:bas[0],why:bas[0]=='bat'?'Básico primeiro: com bateria fraca, as leituras dos sensores enganam':'Básico primeiro: as correções mostram se falta ar ou combustível',min:tmin(bas[0])};
+ if(P.includes('wsslive')&&soChassi(o)&&!['wssres','wssvis'].some(t=>res(d,t)))return{t:'wsslive',why:'Primeiro no ABS: o scanner mostra qual roda o módulo não está lendo',min:tmin('wsslive')};
  const pc=pctCausas(C);if(!pc.length)return{t:P[0],why:'',min:tmin(P[0])};
  const cp=contraProva(o,pc,av);if(cp&&cp.falta&&P.includes(cp.falta))return{t:cp.falta,why:'Confirma '+pc[0].t+' antes de trocar a peça',min:tmin(cp.falta)};
  const p=pc.map(c=>c.p/100),sp=p.reduce((a,b)=>a+b,0)||1,pn=p.map(x=>x/sp),H=ent(pn);let best=null;
