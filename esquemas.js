@@ -331,6 +331,20 @@ body.esq-foco #main.vt{animation:none}
 .esq-dgt .sm{min-height:44px}.esq-dgt.ok .tx small{color:#2E8B57}.esq-dgt.aviso{border-left-color:#C2412A;background:rgba(194,65,42,.07)}.esq-dgt.aviso .tx small{color:#B4472E;font-weight:700}
 [data-theme=dark] .esq-dgt.ok .tx small{color:#6fd39b}[data-theme=dark] .esq-dgt.aviso .tx small{color:#ff8d73}
 .esq-dgt.liga .sm{flex:1 1 auto}
+.esq-dgh{margin:10px 0 2px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.esq-pp{display:inline-block;width:max-content;font-style:normal;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:1px 7px;border-radius:8px;margin:0 0 2px;background:rgba(127,127,127,.16)}
+.esq-pp.ref,.esq-pp.alim{background:rgba(194,65,42,.15);color:#C2412A}.esq-pp.massa{background:rgba(127,127,127,.22)}.esq-pp.sinal{background:rgba(52,120,198,.16);color:#2F6DB5}.esq-pp.cmd{background:rgba(230,126,34,.16);color:#C46512}
+[data-theme=dark] .esq-pp.ref,[data-theme=dark] .esq-pp.alim{color:#ff8d73}[data-theme=dark] .esq-pp.sinal{color:#7fb2ef}[data-theme=dark] .esq-pp.cmd{color:#f0a35e}
+.esq-dgr .gen{font-style:normal;font-size:12px;font-weight:700;padding:0 6px;border-radius:6px;border:1px solid var(--ln)}
+.esq-dgr small.rm{color:#2E8B57}.esq-dgr small.sh{color:#B4472E;font-weight:700}[data-theme=dark] .esq-dgr small.rm{color:#6fd39b}[data-theme=dark] .esq-dgr small.sh{color:#ff8d73}
+.esq-dgc2{margin:10px 0 4px;padding:10px 12px;border-radius:10px;font-size:15px;font-weight:600;line-height:1.35;border:1px solid var(--ln)}
+.esq-dgc2.ok{background:rgba(46,139,87,.12);border-color:#2E8B57}.esq-dgc2.fo{background:rgba(194,65,42,.1);border-color:#C2412A}.esq-dgc2.lim,.esq-dgc2.inc{background:rgba(201,130,0,.12);border-color:#C98200}.esq-dgc2.and{border-style:dashed}
+.esq-comum{margin:0 0 10px}
+.esq-dgff{margin:8px 0 0;border-top:1px solid var(--ln)}.esq-dgff>summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer;color:#E67E22}
+.esq-fp{margin:0 0 10px}
+.esq-fpr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--ln)}.esq-fpr .fn{flex:1 1 180px;min-width:0;display:grid;font-size:15px}.esq-fpr .fn small{color:var(--mut);font-size:14px}
+.esq-fpr .esq-seg2{margin:0}.esq-fpr .esq-seg2 button{min-height:44px;padding:0 16px}.esq-fpr .esq-seg2 button.on.fo{background:#C2412A;color:#fff}
+.esq-med .scan{margin-top:12px}
 .esq-dgc{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:6px 0 0;padding:4px 12px;border-radius:20px;border:1px solid #E67E22;background:rgba(230,126,34,.08);color:inherit;font-size:14px;font-weight:700;max-width:100%}
 .esq-dgc svg{width:18px;height:18px;flex:none;fill:none;stroke:#E67E22;stroke-width:2}.esq-dgc span{overflow-wrap:anywhere;text-align:left;line-height:1.2}
 .esq-vw.banc #esq-painel{font-size:20px}
@@ -848,7 +862,7 @@ body.esq-foco #main.vt{animation:none}
   G.esqMede = function (el) {
     let d; try { d = JSON.parse(el.dataset.med) } catch (z) { return }
     const R = d.r.map(([lab, txt]) => ({ lab, txt, f: faixaV(txt) })).filter((x) => x.f); if (!R.length) return;
-    MED.R = R; MED.k = 0; MED.item = d.i; MED.d = d; MED.fc = null; MED.c = null;
+    MED.R = R; MED.k = 0; MED.item = d.i; MED.d = d; MED.fc = null; MED.c = null; MED.scan = null; MED.scanDif = false;
     const H = d.dg ? histMed(d.dg.o, d.dg.t, d.k) : null;
     sheet('Comparar medida', `<div class="esq-med"><p class="it">${e(d.i || '')}</p>
       ${d.fio ? `<div class="fio"><span>Fio ${corFio(d.fio)}</span><span class="esq-seg2 sm" role="group" aria-label="A cor do fio confere no carro?"><button type="button" aria-pressed="false" onclick="esqMedeFio(1)">Confere</button><button type="button" aria-pressed="false" onclick="esqMedeFio(0)">Não confere</button></span></div><p class="muted fiod" id="esq-mfio">Antes de medir, confira a cor do fio no conector.</p>` : ''}
@@ -856,6 +870,8 @@ body.esq-foco #main.vt{animation:none}
       <div class="ref"><small>Valor da tabela</small><b id="esq-mref"></b><span id="esq-mfx"></span></div>
       <label class="in"><span>Medi no multímetro</span><span class="cx"><input id="esq-mval" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="Ex.: 4,8" oninput="esqMedeV(this.value)" onkeydown="if(event.key=='Enter'){event.preventDefault();this.blur()}"><span id="esq-mun"></span></span></label>
       <div id="esq-mres" class="res" role="status" aria-live="polite"></div>
+      ${d.scan ? `<label class="in scan"><span>Scanner mostra (opcional)</span><span class="cx"><input id="esq-mscan" inputmode="decimal" autocomplete="off" placeholder="Tensão do sensor no scanner" oninput="esqMedeV(document.getElementById('esq-mval').value)"><span>V</span></span></label>` : ''}
+      ${d.rm ? `<p class="hist">Neste modelo, deu certo com: <b class="ok">${e(d.rm)}</b></p>` : ''}
       ${H ? `<p class="hist">Última vez neste carro (${e(H.dia)}): <b class="${H.st == 'ok' || H.st == 'lim' ? 'ok' : 'fo'}">${e(H.v)}</b></p>` : ''}
       <p class="muted dica" id="esq-mdica"></p>
       ${d.dg ? `<div class="bar" style="margin-top:14px"><span class="sp"></span><button type="button" class="pr esq-bt" id="esq-msalva" onclick="esqMedeSalva()" disabled>Salvar no teste</button></div>` : ''}</div>`);
@@ -864,7 +880,7 @@ body.esq-foco #main.vt{animation:none}
   G.esqMedeK = function (k) {
     MED.k = k; const x = MED.R[k]; if (!x) return;
     document.querySelectorAll('.esq-med .esq-chips button').forEach((b, i) => { b.classList.toggle('on', i == k); b.setAttribute('aria-pressed', i == k) });
-    $q('#esq-mref').textContent = x.txt; const fx = fxTxt(x.f); $q('#esq-mfx').textContent = nrm(fx).replace(/\s/g, '') == nrm(x.txt).replace(/\s/g, '') ? '' : 'Aceito: ' + fx; $q('#esq-mun').textContent = x.f.lab; $q('#esq-mdica').textContent = ESCALA[x.f.u] || '';
+    $q('#esq-mref').textContent = x.txt; const dc = MED.d && MED.d.como; const fx = fxTxt(x.f); $q('#esq-mfx').textContent = nrm(fx).replace(/\s/g, '') == nrm(x.txt).replace(/\s/g, '') ? '' : 'Aceito: ' + fx; $q('#esq-mun').textContent = x.f.lab; $q('#esq-mdica').textContent = (dc ? dc + ' ' : '') + (dc ? '' : ESCALA[x.f.u] || '');
     esqMedeV(($q('#esq-mval') || {}).value || '');
   };
   G.esqMedeV = function (v) {
@@ -874,10 +890,14 @@ body.esq-foco #main.vt{animation:none}
     const c = compara(x.f, medido(v, x.f));
     if (!c) { box.className = 'res un'; box.textContent = 'Digite só o número (ex.: 4,8 ou 2,4k).'; return }
     if (c.r != 'un') { MED.c = c; if (sv) sv.disabled = false }
+    /* scanner × multímetro: o pino e o scanner deveriam mostrar a mesma tensão */
+    const si = $q('#esq-mscan'), sc = si && String(si.value || '').trim() ? numBR(String(si.value).replace(',', '.').replace(/[^\d.]/g, '')) : null, xm = medido(v, x.f);
+    MED.scan = null; MED.scanDif = false;
+    if (sc != null && isFinite(sc) && isFinite(xm)) { MED.scan = sc; MED.scanDif = Math.abs(sc - xm) > Math.max(0.3, Math.abs(xm) * 0.1) }
     /* digitou em Ω com a tabela em kΩ (ou em mV com a tabela em V)? avisa */
     let alt = '';
     if ((c.r == 'baixo' || c.r == 'alto') && /^\s*[\d.,]+\s*$/.test(v) && x.f.mult != 1) { const b = numBR(v); const ok2 = compara(x.f, b); if (ok2 && (ok2.r == 'ok' || ok2.r == 'lim')) alt = 'Se a leitura foi em ' + x.f.u + ' (' + fmtN(b, { mult: 1 }) + ' ' + x.f.u + ' = ' + fmtN(b, x.f) + ' ' + x.f.lab + '), está dentro.' }
-    box.className = 'res ' + c.r; box.innerHTML = `<b>${c.r == 'ok' ? '✓' : c.r == 'lim' ? '!' : c.r == 'un' ? '?' : '✗'} ${e(c.t)}</b>${c.d ? `<small>${e(c.d)}</small>` : ''}${alt ? `<small class="alt">${e(alt)}</small>` : ''}`;
+    box.className = 'res ' + c.r; box.innerHTML = `<b>${c.r == 'ok' ? '✓' : c.r == 'lim' ? '!' : c.r == 'un' ? '?' : '✗'} ${e(c.t)}</b>${c.d ? `<small>${e(c.d)}</small>` : ''}${alt ? `<small class="alt">${e(alt)}</small>` : ''}${MED.scanDif ? `<small class="alt">O scanner mostra ${String(MED.scan).replace('.', ',')} V e o pino ${e(v)}: o sinal se perde no fio ou na UCE.</small>` : ''}`;
   };
   G.esqMedeFio = function (k) {
     MED.fc = k; document.querySelectorAll('.esq-med .fio button').forEach((b, i) => { const on = (i == 0) == !!k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) });
@@ -887,7 +907,8 @@ body.esq-foco #main.vt{animation:none}
   G.esqMedeSalva = function () {
     const d = MED.d, x = MED.R[MED.k], c = MED.c; if (!d || !d.dg || !x || !c || !window.DG || !DG.esqMed) return;
     const v = String(MED.v || '').trim(), un = /[a-zA-ZΩ%]/.test(v) ? '' : ' ' + x.f.lab;
-    DG.esqMed(d.dg.t, { k: d.k || d.i, i: d.i, lab: x.lab, ref: x.txt, v: v + un, st: c.r, fio: d.fio || '', fc: MED.fc, em: Date.now() });
+    const xn = medido(v, x.f);
+    DG.esqMed(d.dg.t, { k: d.k || d.i, i: d.i, lab: x.lab, ref: x.txt, v: v + un, st: c.r, fio: d.fio || '', fc: MED.fc, em: Date.now(), pp: d.pp || '', n: isFinite(xn) ? xn : null, u: x.f.u, ...(MED.scan != null ? { scan: MED.scan, scanDif: MED.scanDif } : {}) });
     closeM(); toast(MED.fc === 0 ? 'Medida salva como inconclusiva: o fio não confere' : 'Medida salva no teste');
   };
   /* última medida do mesmo ponto neste carro (outras O.S.) */
@@ -987,27 +1008,142 @@ body.esq-foco #main.vt{animation:none}
   ESQ.fusTxt = fusTxt;
   const carroEsq = (o) => { const v = o && o.veh && vh(o.veh); return v && v.esqv && veic(v.esqv) ? veic(v.esqv) : null };
   /* bloco do teste no Diagnóstico: fechado mostra um resumo de uma linha */
+  /* =====================================================================
+     2.62: TESTE DO CIRCUITO PASSO A PASSO
+     Papel de cada pino (alimentação, referência 5 V, massa, sinal, comando), valor esperado
+     (o do esquema ou um genérico avisado), conclusão, referência compartilhada, fio de ponta a ponta,
+     scanner × multímetro e o valor que deu certo neste modelo.
+     ===================================================================== */
+  function papelP(p) {
+    const f = nrm((p.funcao || '') + ' ' + (p.valor_esperado || ''));
+    if (/sinal|\bsig\b|saida/.test(f)) return 'sinal';
+    if (/massa|negativ|terra|\bgnd\b|\b31\b/.test(f)) return 'massa';
+    if (/\b5 ?v\b|referencia|\bvref\b|\bvcc\b/.test(f)) return 'ref';
+    if (/aquec|comando|aciona|controle|pulso|\bpwm\b/.test(f)) return 'cmd';
+    if (/alimenta|positivo|pos.chave|\b12 ?v\b|bateria|\b15\b|\b30\b|\+/.test(f)) return 'alim';
+    return 'sinal';
+  }
+  ESQ.papelP = papelP;
+  const PAP = { ref: ['Referência 5 V', 1], alim: ['Alimentação', 2], massa: ['Massa', 3], sinal: ['Sinal', 4], cmd: ['Comando', 5] };
+  /* valor genérico quando o esquema não diz (aparece escrito "genérico") */
+  const GEN = { ref: '4,5 a 5,5 V', alim: '11 a 14,5 V', massa: 'até 0,2 V' };
+  const GENS = { map: '0,5 a 4,5 V', tps: '0,3 a 4,8 V', ect: '0,3 a 4,7 V', iat: '0,3 a 4,7 V', o2: '0,1 a 0,9 V' };
+  const COMO = {
+    ref: 'Chave ligada, conector ligado. Ponta vermelha no pino, preta no negativo da bateria.',
+    alim: 'Chave ligada (ou motor girando), conector ligado. Ponta preta no negativo da bateria.',
+    massa: 'Chave ligada. Ponta vermelha no pino de massa, preta no negativo da bateria: é a queda de tensão da massa.',
+    sinal: 'Conector ligado, medindo por trás (sem furar o fio). Ponta preta na massa do sensor ou no negativo da bateria.',
+    cmd: 'Use caneta de polaridade ou osciloscópio com o motor girando.',
+    fio: 'Chave desligada. Solte o conector do sensor e o da UCE e meça o fio de uma ponta à outra.'
+  };
+  const SCANG = ['map', 'tps', 'ect', 'iat', 'o2', 'maf'];
+  /* de/para escrito na função do pino: "Sinal CKP (−) → CKP 1" */
+  function destinoP(p) { const m = String(p.funcao || '').match(/(?:→|->)\s*(.+?)\s+([A-Za-z]?\d+[A-Za-z]?|[A-Za-z])\s*$/); return m ? { con: m[1].trim(), pino: m[2] } : null }
+  ESQ.destinoP = destinoP;
+  /* passos do circuito para os pinos do teste */
+  function passos(A, gs) {
+    const ind = gs.includes('ckp') && A.pins.length && A.pins.every((p) => papelP(p) == 'sinal') && A.pins.length <= 3;
+    return A.pins.map((p) => {
+      const pp = papelP(p); let ref = p.valor_esperado && faixaV(p.valor_esperado) ? p.valor_esperado : '', gen = false;
+      if (!ref && GEN[pp]) { ref = GEN[pp]; gen = true }
+      if (!ref && pp == 'sinal') { const g = gs.find((x) => GENS[x]); if (g) { ref = GENS[g]; gen = true } else if (ind) { ref = '200 a 1.500 Ω'; gen = true } }
+      const como = ind && pp == 'sinal' && /Ω/.test(ref) ? 'Chave desligada, conector do sensor solto: meça entre os dois pinos do sensor de rotação.' : COMO[pp];
+      return { p, pp, ref, gen, como, k: pinoK(p), d: destinoP(p) };
+    }).sort((a, b) => PAP[a.pp][1] - PAP[b.pp][1]);
+  }
+  /* pinos de referência ou massa que outros sensores também usam */
+  function compartilha(vid, p, gs) {
+    const L = C.pc[vid] || [], k = (x) => (x.con.codigo || x.con.nome || '') + ':' + x.numero, kk = k(p), outros = new Set();
+    L.forEach((x) => { if (k(x) != kk) return; Object.keys(GR).forEach((g) => { if (!gs.includes(g) && GR[g].r.test(nrm(x.funcao || ''))) outros.add(g) }) });
+    return [...outros];
+  }
+  ESQ.compartilha = compartilha;
+  /* número da medida (para o "valor certo neste modelo") */
+  const numMed = (m) => { if (m.n != null) return { n: m.n, u: m.u || '' }; const f = faixaV(m.ref); if (!f) return null; const x = medido(String(m.v).replace(/\s*[A-Za-zΩ%]+$/, '').trim(), f); return isFinite(x) ? { n: x, u: f.u, f } : null };
+  function refModelo(vid, tid, k, oid) {
+    const V = [];
+    (db.orders || []).forEach((o) => { if (o.id == oid || !o.veh || !o.dg || !o.dg.t || !o.dg.t[tid]) return; const v = vh(o.veh); if (!v || v.esqv != vid) return;
+      (o.dg.t[tid].med || []).forEach((m) => { if (m.k != k || !(m.st == 'ok' || m.st == 'lim') || m.fc === 0) return; const x = numMed(m); if (x) V.push(x) }) });
+    if (!V.length) return null; const n = V.map((x) => x.n).sort((a, b) => a - b), u = V[0].u, mult = u == 'Ω' && n[0] >= 1000 ? 1e3 : 1, lab = mult == 1e3 ? 'kΩ' : u;
+    const f = (x) => (Math.round((x / mult) * 100) / 100).toLocaleString('pt-BR'), med = n[Math.floor(n.length / 2)];
+    return { txt: f(med) + ' ' + lab + (n.length > 1 ? ' (' + n.length + ' medidas, ' + f(n[0]) + ' a ' + f(n[n.length - 1]) + ')' : ' (1 medida)'), n: n.length };
+  }
+  ESQ.refModelo = refModelo;
+  /* conclusão do circuito pelas medidas salvas */
+  function conclui(P, M, vid, gs) {
+    const st = (x) => { const m = M.find((z) => z.k == x.k); return !m ? null : m.fc === 0 ? 'inc' : m.st == 'ok' || m.st == 'lim' ? 'ok' : 'fo' };
+    const por = (pp) => P.filter((x) => (pp == 'alim' ? x.pp == 'alim' || x.pp == 'ref' : x.pp == pp) && x.ref);
+    const A = por('alim'), Ma = por('massa'), Si = por('sinal');
+    const fo = (L) => L.find((x) => st(x) == 'fo'), ok = (L) => L.length && L.every((x) => st(x) == 'ok'), med = P.filter((x) => st(x)).length;
+    if (!med) return null;
+    const pin = (x) => (x.p.con.codigo || '') + ' ' + x.p.numero, scan = M.find((m) => m.scan != null && m.scanDif);
+    const fios = P.filter((x) => x.d).length;
+    let a;
+    if (P.some((x) => st(x) == 'inc')) return { c: 'inc', t: 'Fio com cor diferente do esquema: confira se o esquema é deste carro antes de concluir.' };
+    if ((a = fo(A))) { const o = compartilha(vid, a.p, gs).map((g) => GR[g].n); return { c: 'fo', t: `Sem alimentação certa no pino ${pin(a)}. Não troque o sensor: confira o fusível e o fio até a UCE${fios ? ' (fio de ponta a ponta, abaixo)' : ''}.${o.length ? ` Esse pino também alimenta: ${o.join(', ')}. Um curto num deles derruba a linha toda: solte um sensor por vez e veja se a tensão volta.` : ''}` } }
+    if ((a = fo(Ma))) return { c: 'fo', t: `Massa ruim no pino ${pin(a)}. Confira o fio de massa até a UCE e as massas do motor e da bateria.` };
+    if (scan) return { c: 'fo', t: `O pino mede ${scan.v} e o scanner mostra ${String(scan.scan).replace('.', ',')} V: o sinal se perde no caminho. Problema no fio do sinal ou na UCE, não no sensor.` };
+    if ((a = fo(Si))) return ok(A) && ok(Ma) || (!A.length && !Ma.length) ? { c: 'fo', t: `Alimentação e massa boas, sinal fora no pino ${pin(a)}: o suspeito é o sensor.${fios ? ' Antes de trocar, meça o fio do sinal de ponta a ponta.' : ''}` } : { c: 'lim', t: `Sinal fora no pino ${pin(a)}. Meça ${[!ok(A) && A.length ? 'a alimentação' : '', !ok(Ma) && Ma.length ? 'a massa' : ''].filter(Boolean).join(' e ')} antes de condenar o sensor.` };
+    const falta = P.filter((x) => x.ref && !st(x));
+    if (!falta.length) return { c: 'ok', t: 'Circuito bom: tudo dentro do esperado. O defeito não está neste sensor nem no chicote dele.' };
+    return { c: 'and', t: 'Até aqui, tudo dentro. Falta: ' + [...new Set(falta.map((x) => PAP[x.pp][0]))].join(', ') + '.' };
+  }
+  ESQ.conclui = conclui;
   ESQ.dgBloco = function (o, tid) {
     const G0 = TG[tid], x = G0 && carroEsq(o); if (!x) return '';
     if (!C.pc[x.id]) pinosCarro(x.id); fusDg(x.id);
     const A = achaGr(x.id, G0); if (!A || (!A.comps.length && !A.pins.length && !A.fus.length)) return '';
-    const d = o.dg && o.dg.t && o.dg.t[tid] || {}, M = d.med || [];
-    const dg = { o: o.id, t: tid };
-    const linP = A.pins.slice(0, 8).map((p) => { const fx = p.valor_esperado && faixaV(p.valor_esperado), k = pinoK(p), m = M.find((z) => z.k == k);
-      const att = fx ? ` data-med="${e(JSON.stringify({ i: (p.con.codigo || '') + ' · pino ' + p.numero + (p.funcao ? ' · ' + p.funcao : ''), r: [['Valor esperado', p.valor_esperado]], dg, fio: p.cor_fio || '', k }))}" tabindex="0"` : '';
-      return `<div class="esq-dgr${fx ? ' med' : ''}"${att}><span class="pn">${e(p.con.codigo || '')}<b>${e(p.numero)}</b></span><span class="fn">${e(p.funcao || '—')}<small>${corFio(p.cor_fio)}${p.valor_esperado ? ' · ' + e(p.valor_esperado) : ''}${fx ? MEDI : ''}</small></span>${m ? marcaM(m) : ''}</div>` }).join('');
+    const gs = G0.filter((g) => GR[g]), d = o.dg && o.dg.t && o.dg.t[tid] || {}, M = d.med || [], dg = { o: o.id, t: tid };
+    const P = passos(A, gs).slice(0, 10), CL = conclui(P, M, x.id, gs);
+    const chip = (m) => m ? marcaM(m) : '';
+    const linP = P.map((s) => { const p = s.p, m = M.find((z) => z.k == s.k), ref = s.ref, fx = ref && faixaV(ref);
+      const sh = (s.pp == 'ref' || s.pp == 'massa') ? compartilha(x.id, p, gs) : [], rm = fx ? refModelo(x.id, tid, s.k, o.id) : null;
+      const att = fx ? ` data-med="${e(JSON.stringify({ i: (p.con.codigo || '') + ' · pino ' + p.numero + (p.funcao ? ' · ' + p.funcao : ''), r: [[s.gen ? 'Valor genérico' : 'Valor do esquema', ref]], dg, fio: p.cor_fio || '', k: s.k, como: s.como, pp: s.pp, scan: s.pp == 'sinal' && gs.some((g) => SCANG.includes(g)) && fx.u == 'V' ? 1 : 0, rm: rm && rm.txt }))}" tabindex="0"` : '';
+      return `<div class="esq-dgr${fx ? ' med' : ''}"${att}><span class="pn">${e(p.con.codigo || '')}<b>${e(p.numero)}</b></span><span class="fn"><em class="esq-pp ${s.pp}">${PAP[s.pp][0]}</em>${e(p.funcao || '—')}<small>${corFio(p.cor_fio)}${ref ? ' · ' + e(ref) + (s.gen ? ' <i class="gen">genérico</i>' : '') : ''}${fx ? MEDI : ''}</small>${rm ? `<small class="rm">Neste modelo: ${e(rm.txt)}</small>` : ''}${sh.length ? `<small class="sh">Também ${s.pp == 'massa' ? 'é massa de' : 'alimenta'}: ${e(sh.map((g) => GR[g].n).join(', '))}</small>` : ''}</span>${chip(m)}</div>` }).join('');
+    /* fio de ponta a ponta: só aparece quando o pacote diz para onde o fio vai */
+    const F = P.filter((s) => s.d).map((s) => { const p = s.p, k = 'f:' + s.k, m = M.find((z) => z.k == k);
+      return `<div class="esq-dgr med" data-med="${e(JSON.stringify({ i: 'Fio ' + (p.cor_fio || '') + ' · ' + (p.con.codigo || '') + ' ' + p.numero + ' → ' + s.d.con + ' ' + s.d.pino, r: [['Fio inteiro', 'menos de 1 Ω']], dg, fio: p.cor_fio || '', k, como: COMO.fio, pp: 'fio' }))}" tabindex="0"><span class="pn">${e(p.con.codigo || '')}<b>${e(p.numero)}</b></span><span class="fn">→ ${e(s.d.con)} pino ${e(s.d.pino)}<small>${corFio(p.cor_fio)} · menos de 1 Ω${MEDI}</small></span>${chip(m)}</div>` });
+    const abreF = F.length && (CL && (CL.c == 'fo' || CL.c == 'lim') || M.some((m) => /^f:/.test(m.k)));
     const linC = A.comps.slice(0, 3).map((c) => (c.tabelas || []).flatMap((t) => (t.linhas || []).map((r) => {
       const R = refsLinha(t.colunas, r); if (!R.length) return ''; const k = 'c:' + (c.sigla || c.nome) + ':' + r[0], m = M.find((z) => z.k == k);
-      return `<div class="esq-dgr med" data-med="${e(JSON.stringify({ i: (c.sigla || c.nome) + ' · ' + r[0], r: R.map((y) => [y.lab, y.txt]), dg, k }))}" tabindex="0"><span class="pn">${e(c.sigla || '')}</span><span class="fn">${e(r[0])}<small>${R.map((y) => e(y.txt)).join(' · ')}${MEDI}</small></span>${m ? marcaM(m) : ''}</div>` })).slice(0, 6).join('')).join('');
+      return `<div class="esq-dgr med" data-med="${e(JSON.stringify({ i: (c.sigla || c.nome) + ' · ' + r[0], r: R.map((y) => [y.lab, y.txt]), dg, k }))}" tabindex="0"><span class="pn">${e(c.sigla || '')}</span><span class="fn">${e(r[0])}<small>${R.map((y) => e(y.txt)).join(' · ')}${MEDI}</small></span>${chip(m)}</div>` })).slice(0, 6).join('')).join('');
     const nP = A.pins.length, res = [A.comps.map((c) => c.sigla || c.nome).slice(0, 2).join(', '), nP ? plural(nP, 'pino', 'pinos') : '', A.fus[0] ? (A.fus[0].posicao || '') + (A.fus[0].amperagem ? ' ' + String(A.fus[0].amperagem).replace('.', ',') + ' A' : '') : ''].filter(Boolean).join(' · ');
-    const nm = M.length, ruim = M.some((m) => m.st == 'baixo' || m.st == 'alto'), inc = M.some((m) => m.fc === 0);
-    const abre = alvoDg(x, A, G0.filter((g) => GR[g]), o), fo = folhaDe(x.id, G0.filter((g) => GR[g]));
-    return `<details class="esq-dg"${(UI2.ab || {})[tid] ? ' open' : ''} ontoggle="esqDgAb('${tid}',this.open)"><summary><span class="esq-dgi" aria-hidden="true">${ICON('esqfio')}</span><span class="tx"><b>No esquema deste carro</b><small>${e(res)}</small></span>${nm ? `<span class="esq-dgm ${inc ? 'inc' : ruim ? 'fo' : 'ok'}">${inc ? '?' : ruim ? '✗' : '✓'} ${plural(nm, 'medida', 'medidas')}</span>` : ''}</summary>
-      <div class="esq-dgb">${linP}${linC}${nP > 8 ? `<p class="muted" style="font-size:14px;margin:6px 0 0">+${nP - 8} pinos no esquema.</p>` : ''}
+    const nm = M.length, cc = CL ? CL.c : M.some((m) => m.fc === 0) ? 'inc' : M.some((m) => m.st == 'baixo' || m.st == 'alto') ? 'fo' : 'ok';
+    const sumChip = nm ? `<span class="esq-dgm ${cc == 'and' ? 'ok' : cc == 'lim' ? 'inc' : cc}">${cc == 'inc' ? '?' : cc == 'fo' ? '✗' : cc == 'lim' ? '!' : '✓'} ${plural(nm, 'medida', 'medidas')}</span>` : '';
+    const abre = alvoDg(x, A, gs, o), fo = folhaDe(x.id, gs);
+    return `<details class="esq-dg"${(UI2.ab || {})[tid] ? ' open' : ''} ontoggle="esqDgAb('${tid}',this.open)"><summary><span class="esq-dgi" aria-hidden="true">${ICON('esqfio')}</span><span class="tx"><b>No esquema deste carro</b><small>${e(res)}</small></span>${sumChip}</summary>
+      <div class="esq-dgb">${linP ? `<p class="esq-dgh">Teste do circuito</p>${linP}` : ''}
+      ${CL ? `<div class="esq-dgc2 ${CL.c}" role="status">${e(CL.t)}</div>` : ''}
+      ${F.length ? `<details class="esq-dgff"${abreF ? ' open' : ''}><summary>Fio de ponta a ponta (${F.length})</summary>${F.join('')}</details>` : ''}
+      ${linC ? `<p class="esq-dgh">Valores do componente</p>${linC}` : ''}${nP > 10 ? `<p class="muted" style="font-size:14px;margin:6px 0 0">+${nP - 10} pinos no esquema.</p>` : ''}
       ${A.fus.slice(0, 2).map((f) => `<p class="esq-dgf">${ICON('esqfus')}<span>${e(fusTxt(f))}${f.circuito ? `<small>${e(f.circuito)}</small>` : ''}</span></p>`).join('')}
-      ${linP || linC ? `<p class="muted esq-dgd">Toque na linha para comparar com o multímetro e salvar no teste.</p>` : ''}
+      ${linP || linC ? `<p class="muted esq-dgd">Toque na linha para medir e salvar no teste. A conclusão aparece conforme você mede.</p>` : ''}
       <button type="button" class="sm esq-dga" onclick="${abre}">${fo ? (/^folha\s*\d+/i.test(fo.titulo || '') ? 'Abrir a ' + e(fo.titulo.match(/^folha\s*\d+/i)[0].replace(/^f/, 'F')) : 'Abrir o esquema') : 'Abrir no esquema'}</button></div></details>`;
   };
+  /* conclusão do circuito em texto (para o laudo) */
+  ESQ.dgConcl = function (o, tid) { const G0 = TG[tid], x = G0 && carroEsq(o); if (!x) return ''; const A = achaGr(x.id, G0); if (!A) return ''; const gs = G0.filter((g) => GR[g]), d = o.dg && o.dg.t && o.dg.t[tid] || {}; const CL = conclui(passos(A, gs), d.med || [], x.id, gs); return CL && CL.c != 'and' ? CL.t : '' };
+  ESQ.dgFusTxt = function (o) { const x = carroEsq(o), K = (o.dg || {}).fus || {}; if (!x) return []; return (C.fus[x.id] || []).filter((f) => K[f.id] != null).map((f) => fusTxt(f) + ': ' + (K[f.id] ? 'bom' : 'com problema')) };
+  /* ---------- 2.62: topo — fusíveis e relés primeiro, e referência compartilhada ---------- */
+  const SEMPEGA = ['gira-nao-pega', 'partida-frio', 'partida-quente', 'nao-gira', 'morre'];
+  const FUSR = /injec|bomba|princip|\buce\b|\becu\b|modulo|ignic|bobina|\bbicos?\b|partida|arranque|motor de partida|alimentacao da/;
+  function fusPrimeiro(o, x) {
+    const d = o.dg || {}; if (!(d.sin || []).some((s) => SEMPEGA.includes(s))) return '';
+    const F = (C.fus[x.id] || []).filter((f) => FUSR.test(nrm((f.circuito || '') + ' ' + (f.posicao || '')))).slice(0, 6); if (!F.length) return '';
+    const K = d.fus || {}, n = F.filter((f) => K[f.id] != null).length, ruim = F.filter((f) => K[f.id] === 0);
+    return `<details class="esq-dg esq-fp"${(UI2.ab || {})._fus || !n ? ' open' : ''} ontoggle="esqDgAb('_fus',this.open)"><summary><span class="esq-dgi" aria-hidden="true">${ICON('esqfus')}</span><span class="tx"><b>Antes de medir: fusíveis e relés</b><small>${ruim.length ? '✗ ' + e(ruim.map((f) => f.posicao).join(', ')) + ' com problema' : n + ' de ' + F.length + ' conferidos'}</small></span>${n == F.length && !ruim.length ? '<span class="esq-dgm ok">✓</span>' : ruim.length ? '<span class="esq-dgm fo">✗</span>' : ''}</summary><div class="esq-dgb">
+      ${F.map((f) => `<div class="esq-fpr"><span class="fn"><b>${e(fusTxt(f))}</b>${f.circuito ? `<small>${e(f.circuito)}${f.localizacao_caixa ? ' · ' + e(f.localizacao_caixa) : ''}</small>` : ''}</span><span class="esq-seg2 sm" role="group" aria-label="${e(f.posicao || '')}"><button type="button" class="${K[f.id] === 1 ? 'on' : ''}" aria-pressed="${K[f.id] === 1}" onclick="DG.esqFus('${f.id}',1)">Bom</button><button type="button" class="${K[f.id] === 0 ? 'on fo' : ''}" aria-pressed="${K[f.id] === 0}" onclick="DG.esqFus('${f.id}',0)">Ruim</button></span></div>`).join('')}
+      ${ruim.length ? `<div class="esq-dgc2 fo" role="status">Resolva ${e(ruim.map((f) => (f.tipo == 'rele' ? 'o relé ' : 'o fusível ') + f.posicao).join(' e '))} antes dos outros testes. Se o fusível queima de novo, há um curto no circuito: ${e(ruim.map((f) => f.circuito).filter(Boolean).join('; ') || 'veja o esquema')}.</div>` : `<p class="muted esq-dgd">Fusível: olhe o filamento e meça os dois lados com a chave ligada (12 V nos dois). Relé: ouça o clique ao ligar a chave.</p>`}</div></details>`;
+  }
+  /* dois testes fora que dividem o mesmo 5 V ou a mesma massa */
+  function comum(o, x) {
+    const d = o.dg || {}, T = d.t || {}, ruins = Object.keys(T).filter((t) => T[t] && T[t].r == 'falha' && TG[t]); if (ruins.length < 2) return '';
+    const P = C.pc[x.id] || []; const key = (p) => (p.con.codigo || p.con.nome || '') + ':' + p.numero; const por = {};
+    ruins.forEach((t) => { const gs = TG[t].filter((g) => GR[g]); P.forEach((p) => { const pp = papelP(p); if (pp != 'ref' && pp != 'massa' && pp != 'alim') return; if (!gs.some((g) => GR[g].r.test(nrm(p.funcao || '')))) return; (por[key(p)] = por[key(p)] || { p, pp, t: new Set() }).t.add(t) }) });
+    const L = Object.values(por).filter((z) => z.t.size >= 2); if (!L.length) return '';
+    const z = L[0], nomes = [...z.t].map((t) => (window.DG && DG.tn && DG.tn(t)) || t);
+    return `<div class="esq-dgc2 fo esq-comum" role="alert"><b>${e(nomes.join(' e '))} fora:</b> os dois usam ${z.pp == 'massa' ? 'a massa' : z.pp == 'ref' ? 'o 5 V' : 'a alimentação'} do pino ${e(z.p.con.codigo || '')} ${e(z.p.numero)}${z.p.cor_fio ? ' (fio ' + e(z.p.cor_fio) + ')' : ''}. Confira essa linha primeiro, antes de trocar qualquer sensor.</div>`;
+  }
+  ESQ.dgExtra = function (o) { const x = carroEsq(o); if (!x) return ''; fusDg(x.id); if (!C.pc[x.id]) pinosCarro(x.id); return comum(o, x) + fusPrimeiro(o, x) };
   const UI2 = {}; G.esqDgAb = (t, v) => { (UI2.ab = UI2.ab || {})[t] = v };
   const marcaM = (m) => `<span class="esq-dgm ${m.fc === 0 ? 'inc' : m.st == 'ok' || m.st == 'lim' ? 'ok' : 'fo'}">${m.fc === 0 ? '?' : m.st == 'ok' || m.st == 'lim' ? '✓' : '✗'} ${e(m.v)}</span>`;
   /* chip no código de falha: P0105 → MAP do esquema, com o fusível */

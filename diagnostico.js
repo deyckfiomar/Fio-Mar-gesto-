@@ -606,7 +606,7 @@ function tcard(o,tid,info,av){const t=TESTS[tid],d=dgOf(o),r=d.t[tid]||{},man=d.
 function esqOk(){if(window.ESQ&&ESQ.dgBloco)return true;if(typeof esqCarrega=='function'&&!UI.esqLd){UI.esqLd=1;esqCarrega().then(()=>{if(S.v=='diag'||S.v=='order')render()}).catch(()=>{})}return false}
 const esqB=(o,tid)=>esqOk()?ESQ.dgBloco(o,tid):'';
 const esqC=(o,c)=>esqOk()&&ESQ.dgCod?ESQ.dgCod(o,c):'';
-const esqT=o=>esqOk()&&ESQ.dgTopo?ESQ.dgTopo(o):'';
+const esqT=o=>esqOk()&&ESQ.dgTopo?ESQ.dgTopo(o)+(ESQ.dgExtra?ESQ.dgExtra(o):''):'';
 const VALIDOS=new Set(['compdry','bat','fpress','vacidle','leak','ft','draw','refgnd','map','oilpress','ect','rpmcrank','misf','maf','injbal','pwrbal','injbench','o2heat','wbo2','iatect','ecugnd']);
 function vaHTML(o,tid,r){if(r&&r.vesq)return'';const a=r&&String(r.v||'').trim()?valAval(tid,r.v,o):null;if(!a)return'';return`<small class="dg-va va-${a.st}">${a.st=='ok'?'✓':'✗'} ${esc(a.txt)}${r.auto?' · marcado pelo valor':''}</small>`}
 /* busca de teste: digita e aparece */
@@ -784,6 +784,9 @@ const DG={
   if(!String(r.v||'').trim()||r.vesq){r.v=r.med.map(x=>x.v).join(' · ');r.vesq=1}
   if(!r.r||r.auto){const L=r.med,inc=L.some(x=>x.fc===0),fo=L.some(x=>x.st=='baixo'||x.st=='alto');const nv=inc?'inc':fo?'falha':'ok';r.r=nv;r.auto=1;r.at=Date.now();if(nv=='falha'&&!d.tc)d.tc=t}
   UI.gcard=t;commit(o);render()},
+ /* 2.62: fusível/relé conferido antes dos testes (toque de novo desmarca) */
+ esqFus(id,v){const o=cur();if(!o)return;const d=dgOf(o);d.fus=d.fus&&typeof d.fus=='object'?d.fus:{};if(d.fus[id]===v)delete d.fus[id];else d.fus[id]=v;commit(o);render()},
+ tn(t){return(TESTS[t]||{}).n||t},
  tbF(k,v){UI['tb'+k]=v;tbRes(k)},
  tbPick(k,t){UI['tb'+k]='';if(k=='add')return DG.addTest(t);DG.set('tc',t);render();const el=document.getElementById('dgtcd');if(el&&!el.value)el.focus()},
  novoTeste(k){const n=String(UI['tb'+k]||'').trim().replace(/\s+/g,' ');if(n.length<3)return;const t={id:'u'+uid(),n:n[0].toUpperCase()+n.slice(1),como:'',esp:'',em:today()};meus().push(t);syncT();save();toast('Teste criado e salvo na oficina');DG.tbPick(k,t.id)},
@@ -880,7 +883,8 @@ const DG={
 function fillLaudo(o){const d=dgOf(o),L=lOf(o);let n=0;
  const cods=[...new Set([...lCods(L.cod),...d.cod])].join(', ');if(cods&&cods!=String(L.cod||'')){L.cod=cods;n++}
  const lines=Object.entries(d.t).filter(([t,r])=>r&&r.r&&TESTS[t]).map(([t,r])=>`${TESTS[t].n}: ${{ok:'dentro do esperado',falha:'fora do esperado',inc:'inconclusivo'}[r.r]}${r.v?' ('+r.v+')':''}${r.o?' — '+r.o:''}`);
- Object.entries(d.t).forEach(([t,r])=>{if(!r||!TESTS[t]||!Array.isArray(r.med))return;r.med.forEach(m=>lines.push(`Medido no esquema do carro: ${m.i}${m.fio?' (fio '+m.fio+(m.fc===1?', conferido':m.fc===0?', NÃO confere':'')+')':''}: ${m.v} — esperado ${m.ref} — ${m.fc===0?'inconclusivo':m.st=='ok'?'dentro':m.st=='lim'?'dentro, no limite':m.st=='baixo'?'abaixo':'acima'}`))});
+ Object.entries(d.t).forEach(([t,r])=>{if(!r||!TESTS[t]||!Array.isArray(r.med))return;r.med.forEach(m=>lines.push(`Medido no esquema do carro: ${m.i}${m.fio?' (fio '+m.fio+(m.fc===1?', conferido':m.fc===0?', NÃO confere':'')+')':''}: ${m.v}${m.scan!=null?' (scanner '+String(m.scan).replace('.',',')+' V'+(m.scanDif?', diferente do pino':'')+')':''} — esperado ${m.ref} — ${m.fc===0?'inconclusivo':m.st=='ok'?'dentro':m.st=='lim'?'dentro, no limite':m.st=='baixo'?'abaixo':'acima'}`))});
+ if(window.ESQ&&ESQ.dgConcl){Object.keys(d.t).forEach(t=>{const c=TESTS[t]&&ESQ.dgConcl(o,t);if(c)lines.push(`Conclusão do circuito (${TESTS[t].n}): ${c}`)});(ESQ.dgFusTxt?ESQ.dgFusTxt(o):[]).forEach(f=>lines.push('Conferido antes dos testes: '+f))}
  if(lines.length){const cur0=String(L.testes||'').trim(),add=lines.filter(x=>!cur0.includes(x));if(add.length){L.testes=(cur0?cur0+'\n':'')+add.join('\n');n++}}
  const eqs=[...new Set(Object.entries(d.t).filter(([t,r])=>r&&r.r&&TESTS[t]).flatMap(([t])=>{const av=eqSet(),alt=TESTS[t].eq.find(a=>a.split('+').every(x=>av.has(x)))||TESTS[t].eq[0];return alt.split('+').map(x=>EQ[x])}))].filter(x=>x!=EQ.vis);
  if(eqs.length&&!String(L.equip||'').trim()){L.equip=eqs.join(', ');n++}

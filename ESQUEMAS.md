@@ -87,6 +87,24 @@ Só criações; nenhuma tabela existente foi alterada. O SQL fica no kit de test
   - a busca acha os componentes (ex.: "MAP marcha lenta") e abre o carro com o componente aberto e a linha destacada;
   - ficam no catálogo, então funcionam sem internet.
 
+## Novidades da 2.62: teste do circuito no Diagnóstico
+- **Teste do circuito, passo a passo:** os pinos do teste aparecem em ordem (Referência 5 V / Alimentação → Massa → Sinal → Comando), com etiqueta, cor do fio, valor e como medir.
+  - Sem valor no esquema, o app usa um valor **genérico** e escreve "genérico" ao lado: 5 V de referência 4,5 a 5,5 V; alimentação 11 a 14,5 V; queda na massa até 0,2 V; sinal do MAP, TPS, ECT/IAT e sonda; CKP indutivo de 2 fios 200 a 1.500 Ω.
+  - A conclusão aparece conforme se mede:
+    - sem alimentação → "não troque o sensor";
+    - massa ruim;
+    - sinal fora com alimentação e massa boas → "o suspeito é o sensor";
+    - circuito bom.
+- **Referência compartilhada:**
+  - o pino de 5 V ou de massa que outro sensor também usa mostra "Também alimenta: …";
+  - quando dois testes dão Fora e dividem o mesmo pino, o topo avisa para conferir essa linha primeiro.
+- **Fusíveis e relés primeiro:** com sintoma de "não pega", "não gira" ou "morre", o topo mostra a lista dos fusíveis e relés da injeção, bomba, ignição e partida, com "Bom / Ruim". Ruim → "Resolva antes dos outros testes".
+- **Fio de ponta a ponta:** quando a função do pino diz para onde o fio vai ("Sinal MAP → MAP B"), aparece a medida do fio inteiro (menos de 1 Ω, conectores soltos). Abre sozinho quando algo dá fora.
+- **Scanner × multímetro:** no sinal em volts, campo "Scanner mostra". Se a diferença passa de 0,3 V (ou 10%), o app avisa que o sinal se perde no fio ou na UCE.
+- **O valor certo neste modelo:** as medidas que deram OK em outras O.S. do mesmo carro do esquema aparecem como "Neste modelo: 1,2 V (2 medidas, 1,1 a 1,2)".
+- **Laudo:** a conclusão de cada circuito, o scanner e os fusíveis conferidos.
+- O banco não mudou. Para o pacote: escrever o destino na função do pino ("… → MAP B") liga o fio de ponta a ponta.
+
 ## Novidades da 2.61: Esquemas dentro do Diagnóstico
 - **Topo do Diagnóstico:** mostra o esquema ligado ao carro e confere pelo **chassi**:
   - a montadora sai dos 3 primeiros caracteres, e o ano-modelo do 10º;
@@ -135,6 +153,7 @@ Só criações; nenhuma tabela existente foi alterada. O SQL fica no kit de test
 | Cadastrar, mudar ou apagar catálogo e arquivos | ✔ | ✘ | ✘ |
 
 ## Testes
+- `e2e-esq262.js` (kit): teste do circuito, referência compartilhada, fusíveis primeiro, fio de ponta a ponta, scanner e valor do modelo (2.62).
 - `e2e-esq261.js` (kit): Diagnóstico com o esquema, chassi, medida no laudo, código → esquema e modo bancada (2.61).
 - `e2e-esq260.js` (kit): multímetro, componentes no Cadastro, juntar, Diagnóstico e vários pacotes (2.60).
 - `e2e-nav259.js` (kit): navegar por fabricante, modelo e ano (2.59).
