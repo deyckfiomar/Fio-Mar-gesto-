@@ -66,7 +66,7 @@ G.finDia=function(){const hoje=today();let d=S.f.fd||hoje;if(!/^\d{4}-\d{2}-\d{2
   ${x.fx>0?`<br>Custo fixo: <b>${R(x.fx)} por dia</b>. É o lucro bruto que a oficina precisa fazer por dia para empatar.`:'<br><span class="muted">Cadastre as despesas de todo mês (aluguel, energia, salários) para ver o custo fixo por dia.</span>'}</p>
  <details class="fdd" ${S.f.fdx?'open':''} ontoggle="S.f.fdx=this.open?1:0"><summary>Detalhes do dia ${D(d).slice(0,5)}</summary>
   ${x.conc.length?'<h3>O.S. concluídas</h3>'+x.conc.map(rowOS).join(''):''}
-  ${x.pg.length?'<h3>Pagamentos recebidos</h3>'+x.pg.map(({o,p,c})=>`<div class="row" onclick="go('order','${o.id}','pag')"><div>O.S. ${e(o.num)} · ${e(cl(o.cli).nome||'')}<small>${e(p.forma||'')}${p.forma=='Parcelado'?' em '+p.parc+'x':''}${+p.taxa>0?' · taxa '+R(p.taxa):''}</small></div><div class="r"><b>${R(p.valor)}</b>${c?`<small>custo ${R(c)}</small>`:''}</div></div>`).join(''):''}
+  ${x.pg.length?'<h3>Pagamentos recebidos</h3>'+x.pg.map(({o,p,c})=>`<div class="row" onclick="go('order','${o.id}','pag')"><div>O.S. ${e(o.num)} · ${e(cl(o.cli).nome||'')}<small>${e(p.forma||'')}${p.forma=='Parcelado'?' em '+p.parc+'x':''}${+p.taxa>0?' · taxa '+R(p.taxa):''}${+p.cob>0?' · '+R(p.cob)+' no cartão, taxa do cliente':''}</small></div><div class="r"><b>${R(p.valor)}</b>${c?`<small>custo ${R(c)}</small>`:''}</div></div>`).join(''):''}
   ${x.avL.length?'<h3>Despesas do dia</h3>'+x.avL.map(rowDesp).join(''):''}
   ${x.mov?'':'<p class="muted" style="margin:8px 0">Sem movimento neste dia.</p>'}
   <div class="bar" style="margin:10px 0 0"><button type="button" class="sm" onclick="editDesp(null,{data:'${d}'})">+ Despesa neste dia</button></div></details>

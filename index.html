@@ -799,7 +799,7 @@ function Vorder(){const o=od(S.id);if(!o)return Vorders();const T=[['resumo','Re
  if(S.tab=='nf')b=Vnf(o);
  if(['resumo','nf','pag'].includes(S.tab))b=nfAviso(o)+b;
  if(S.tab=='pag'){const rest=oTot(o)-paid(o);b=`<div class="card"><table><tr><td>Total</td><td class="n">${R(oTot(o))}</td></tr><tr><td>Valor pago</td><td class="n">${R(paid(o))}</td></tr><tr><td><b>Valor restante</b></td><td class="n"><b>${R(rest)}</b></td></tr></table>
- <div class="bar" style="margin-top:10px"><button class="pr" onclick="addPag()">Registrar pagamento</button>${typeof pixCobra=='function'&&rest>0.004?`<button class="pix" onclick="pixCobra('${o.id}')">${svgi('pix')} Cobrar com Pix</button>`:''}${o.pags.length?`<button onclick="go('recibo','${o.id}')">Gerar recibo</button>`:''}</div></div>`+o.pags.map((p,i)=>`<div class="row" style="cursor:default"><div>${e(p.forma)}${p.forma=='Parcelado'?' em '+p.parc+'x':''}<small>${D(p.data)}${DONO()&&+p.taxa>0?` · taxa ${String(p.txp).replace('.',',')}% − ${R(p.taxa)} · ficou ${R(p.valor-p.taxa)}`:''}</small></div><div class="r"><b>${R(p.valor)}</b>${DONO()?'':'<!--'}<button class="sm" aria-label="Excluir pagamento" onclick="confirmDel(this,()=>{od(S.id).pags.splice(${i},1);save();render()})">×</button>${DONO()?'':'-->'}</div></div>`).join('')}
+ <div class="bar" style="margin-top:10px"><button class="pr" onclick="addPag()">Registrar pagamento</button>${typeof pixCobra=='function'&&rest>0.004?`<button class="pix" onclick="pixCobra('${o.id}')">${svgi('pix')} Cobrar com Pix</button>`:''}${o.pags.length?`<button onclick="go('recibo','${o.id}')">Gerar recibo</button>`:''}</div></div>`+o.pags.map((p,i)=>`<div class="row" style="cursor:default"><div>${e(p.forma)}${p.forma=='Parcelado'?' em '+p.parc+'x':''}<small>${D(p.data)}${DONO()&&+p.taxa>0?` · taxa ${String(p.txp).replace('.',',')}% − ${R(p.taxa)} · ficou ${R(p.valor-p.taxa)}`:''}${+p.cob>0?` · passou ${R(p.cob)} no cartão (taxa ${String(p.txp).replace('.',',')}% do cliente)`:''}</small></div><div class="r"><b>${R(p.valor)}</b>${DONO()?'':'<!--'}<button class="sm" aria-label="Excluir pagamento" onclick="confirmDel(this,()=>{od(S.id).pags.splice(${i},1);save();render()})">×</button>${DONO()?'':'-->'}</div></div>`).join('')}
  const ti=osTabInfo(o),c=cl(o.cli);
  return`<div class="osh" style="--c:${SC[o.status]||'#777'}"><div class="osh1"><button class="ib" aria-label="Voltar para as O.S." onclick="go('orders')">${svgi('osback')}</button><div class="osh-t"><small>Ordem de serviço</small><h1>Nº ${e(o.num)}</h1></div>${typeof stSheet=='function'?`<button type="button" class="ossel osbt" aria-label="Situação: ${o.status}. Toque para mudar" onclick="stSheet('${o.id}',1)">${stIco(o.status)}<span>${o.status}</span><i>▾</i></button>`:`<select class="ossel" aria-label="Situação da O.S." onchange="setSt(this.value)">${ST.map(s=>`<option ${o.status==s?'selected':''}>${s}</option>`).join('')}</select>`}</div>
  <div class="osh2"><div class="osvh" role="button" tabindex="0" onclick="osVeh('${o.id}')" title="Colocar ou editar o veículo"><b>${e(vlabel(vh(o.veh)))}${!o.veh||!vh(o.veh).placa?` <span class="osvhe">${!o.veh?'+ colocar':'+ placa'}</span>`:''}</b><small>${e(c.nome||'Sem cliente')}${o.aberta?' · entrada '+D(o.aberta):''}</small>${typeof osTmHTML=='function'?osTmHTML(o):''}</div><div class="osv"><small>Total</small><b>${R(oTot(o))}</b></div></div>
@@ -830,7 +830,7 @@ function Vrecibo(){if(!od(S.id))return Vorders();const o=od(S.id),v=vh(o.veh),c=
  <div class="recibo"><h1>RECIBO DE PAGAMENTO</h1><p><b>${e((db.cfg||{}).nome||'Oficina')}</b><br>O.S. ${o.num} — emitido em ${D(today())}</p>
  <p>Cliente: <b>${e(c.nome)}</b> ${e(c.doc)}<br>Veículo: <b>${e(vlabel(v))}</b> ${e(v.ano)} ${e(v.cor)} — ${e(v.km)} km</p>
  <table><tr><th>Item</th><th class="n">Qtd</th><th class="n">Total</th></tr>${o.items.map(i=>`<tr><td>${e(i.d)}</td><td class="n">${i.q}</td><td class="n">${R(i.q*i.v)}</td></tr>`).join('')}${+o.desc?`<tr><td>Desconto</td><td></td><td class="n">-${R(o.desc)}</td></tr>`:''}<tr><td colspan="2"><b>Total</b></td><td class="n"><b>${R(oTot(o))}</b></td></tr></table>
- <h2>Pagamentos</h2><table>${o.pags.map(p=>`<tr><td>${D(p.data)}</td><td>${e(p.forma)}${p.forma=='Parcelado'?' '+p.parc+'x':''}</td><td class="n">${R(p.valor)}</td></tr>`).join('')}<tr><td colspan="2"><b>Valor pago</b></td><td class="n"><b>${R(paid(o))}</b></td></tr><tr><td colspan="2">Valor restante</td><td class="n">${R(oTot(o)-paid(o))}</td></tr></table>
+ <h2>Pagamentos</h2><table>${o.pags.map(p=>`<tr><td>${D(p.data)}</td><td>${e(p.forma)}${p.forma=='Parcelado'?' '+p.parc+'x':''}${+p.cob>0?`<br><small>${R(p.cob)} no cartão, com a taxa da maquininha</small>`:''}</td><td class="n">${R(p.valor)}</td></tr>`).join('')}<tr><td colspan="2"><b>Valor pago</b></td><td class="n"><b>${R(paid(o))}</b></td></tr><tr><td colspan="2">Valor restante</td><td class="n">${R(oTot(o)-paid(o))}</td></tr></table>
  <p style="margin-top:40px;text-align:center">______________________________<br>${e((db.cfg||{}).nome||'Oficina')}</p></div>`}
 
 /* ---------- Painel ---------- */
@@ -1066,7 +1066,7 @@ async function genRecibo(o){
  lista('Serviços',o.items.filter(i=>i.t!='Peça'));lista('Peças',o.items.filter(i=>i.t=='Peça'));
  /* pagamento */
  const colH=Math.max(o.pags.length*5.2+7,c.pix?18:12);Z.need(14+colH+26);bar('Pagamento');
- tx('Pagamentos recebidos',M+2,Z.y,{b:1,s:9});o.pags.forEach((p,k)=>{const yy=Z.y+5.6+k*5.2;tx(D(p.data)+'  ·  '+p.forma+(p.forma=='Parcelado'?' em '+p.parc+'x':''),M+2,yy,{s:9});tx(R(p.valor),M+92,yy,{s:9,b:1,a:'right'})});
+ tx('Pagamentos recebidos',M+2,Z.y,{b:1,s:9});o.pags.forEach((p,k)=>{const yy=Z.y+5.6+k*5.2;tx(D(p.data)+'  ·  '+p.forma+(p.forma=='Parcelado'?' em '+p.parc+'x':'')+(+p.cob>0?' ('+R(p.cob)+' c/ taxa)':''),M+2,yy,{s:9});tx(R(p.valor),M+92,yy,{s:9,b:1,a:'right'})});
  if(c.pix){tx('PIX',118,Z.y,{b:1,s:9});tx(c.pix+(c.pixtipo?'  ('+c.pixtipo+')':''),118,Z.y+5.6,{s:9});if(c.pixnome)tx(c.pixnome,118,Z.y+10.4,{s:8,g:1})}
  else if(c.pagto){tx('Formas aceitas',118,Z.y,{b:1,s:9});Z.lines(c.pagto,70,8.5).slice(0,3).forEach((t,k)=>tx(t,118,Z.y+5.6+k*4.2,{s:8.5,g:1}))}
  Z.y+=colH+2;
@@ -1910,7 +1910,7 @@ addEventListener('appinstalled',()=>{INST=null;toast('App instalado');if(typeof 
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const SWW=navigator.serviceWorker,tinha=!!SWW.controller;let RL=false;
  SWW.addEventListener('controllerchange',()=>{if(!tinha||RL)return;RL=true;try{if(DIRTY){clearTimeout(TS);push()}}catch(x){}try{toast('Atualizando para a nova versão...')}catch(x){}setTimeout(()=>location.reload(),600)});
  addEventListener('load',()=>SWW.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>r.update().catch(()=>{});setInterval(up,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')up()})}).catch(()=>{}))}
-const APP_VER='2.62.1';
+const APP_VER='2.62.2';
 (function(){const f=document.getElementById('ver');if(f)f.textContent='Fio-Mar Gestor · versão '+APP_VER;document.title=document.title})();
 boot();
 </script>

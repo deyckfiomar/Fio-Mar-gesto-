@@ -31,7 +31,7 @@ G.txPct=k=>{const v=(db.cfg||{})[TXC[k]];return v==null||v===''||isNaN(+v)?null:
 const r2=v=>Math.round(v*100)/100,pctS=v=>String(+(+v).toFixed(2)).replace('.',',');
 const temParc=f=>f=='Crédito'||f=='Parcelado';
 G.recebe=function(id,pre){const o=od(id||S.id);if(!o||!o.id)return;const rest=resto(o);if(rest<=0.005)return toast('A O.S. '+o.num+' já está paga');
- let fm=(pre&&pre.forma)||'PIX';if(fm=='Cartão')fm='Crédito';RC={id:o.id,forma:fm,txEd:0};const c=cl(o.cli),v=pre&&pre.valor!=null?+pre.valor:rest,pc=(pre&&pre.parc)||(fm=='Parcelado'?2:1);
+ let fm=(pre&&pre.forma)||'PIX';if(fm=='Cartão')fm='Crédito';RC={id:o.id,forma:fm,txEd:0,rep:(db.cfg||{}).txRep?1:0};const c=cl(o.cli),v=pre&&pre.valor!=null?+pre.valor:rest,pc=(pre&&pre.parc)||(fm=='Parcelado'?2:1);
  sheet('Receber · O.S. '+e(o.num),`<form id="rcf" onsubmit="event.preventDefault();recebeOk()" oninput="recebeTx()">
  <p class="muted" style="margin:-4px 0 10px">${e(c.nome||'Sem cliente')}${o.veh?' · '+e(vlabel(vh(o.veh))):''} · falta <b style="color:var(--ink)">${R(rest)}</b></p>
  <label>Valor recebido (R$)<input name="valor" inputmode="decimal" data-num="1" autocomplete="off" value="${nShow(v)}"></label>
@@ -39,15 +39,20 @@ G.recebe=function(id,pre){const o=od(id||S.id);if(!o||!o.id)return;const rest=re
  <div class="lb">Forma de pagamento<div class="rcfp">${FPR.map(f=>`<button type="button" class="rcf${RC.forma==f?' on':''}" data-f="${f}" aria-pressed="${RC.forma==f}" onclick="recebeF('${f}')">${f=='PIX'?'Pix':f}</button>`).join('')}</div></div>
  <input type="hidden" name="forma" value="${RC.forma}">
  <label id="rcparc" ${temParc(RC.forma)?'':'hidden'}>Parcelas<input name="parc" inputmode="numeric" value="${pc}"></label>
- <div id="rctx" class="rctx" ${ehCartao(RC.forma)?'':'hidden'}><label><span id="rctxl">Taxa da maquininha</span><input name="txp" autocomplete="off" oninput="recebeTxEd()"></label><div id="rctxr" class="rctxr"></div></div>
+ <div id="rctx" class="rctx" ${ehCartao(RC.forma)?'':'hidden'}><label><span id="rctxl">Taxa da maquininha</span><input name="txp" autocomplete="off" oninput="recebeTxEd()"></label><div class="rcrep" role="group" aria-label="Quem paga a taxa"><button type="button" data-r="0" onclick="recebeRep(0)">Eu pago</button><button type="button" data-r="1" onclick="recebeRep(1)">Cliente paga</button></div><div id="rctxr" class="rctxr"></div></div>
  <label>Data<input type="date" name="data" data-cru="1" value="${(pre&&pre.data)||today()}" max="${today()}"></label>
  <div class="bar" style="margin:12px 0 0"><button class="pr">Registrar pagamento</button>${typeof pixCobra=='function'?`<button type="button" onclick="closeM();pixCobra('${o.id}')">Cobrar com Pix</button>`:''}</div></form>`);recebeTx(1)};
 G.recebeTxEd=()=>{if(RC)RC.txEd=1};
+/* 2.62.2: repassar a taxa ao cliente. O valor digitado é o que abate da O.S. e o que a oficina recebe; no cartão passa o valor com a taxa */
+const cobRep=(v,p)=>r2(v/(1-p/100));
+G.recebeRep=r=>{if(!RC)return;RC.rep=r?1:0;db.cfg=db.cfg||{};if(!!db.cfg.txRep!=!!r){db.cfg.txRep=r?1:0;save()}recebeTx()};
 /* mostra a taxa e quanto a oficina recebe de verdade */
 G.recebeTx=function(troca){const f=$q('#rcf');if(!f||!RC)return;const fm=f.forma.value,cart=ehCartao(fm),box=$q('#rctx');if(box)box.hidden=!cart;if(!cart)return;
  const k=txKey(fm,f.parc.value),cfg=txPct(k);if(troca||!RC.txEd){f.txp.value=cfg!=null?pctS(cfg):'';RC.txEd=0}
  $q('#rctxl').textContent='Taxa da maquininha · '+TXN[k];
+ document.querySelectorAll('.rcrep button').forEach(b=>{const on=+b.dataset.r==RC.rep;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  const v=nBR(f.valor.value)||0,p=nBR(f.txp.value),t=isFinite(p)&&p>0?r2(v*p/100):0,r=$q('#rctxr');
+ if(RC.rep&&isFinite(p)&&p>0&&p<30){const c=cobRep(v,p);r.innerHTML=`Passe no cartão <b class="rctxc">${R(c)}</b><br>Taxa ${R(c-v)} paga pelo cliente · você recebe <b class="rctxv">${R(v)}</b>${cfg!=null&&RC.txEd&&Math.abs(p-cfg)>0.001?`<br><small class="muted">Só neste pagamento. A taxa guardada é ${pctS(cfg)}%.</small>`:''}`;return}
  r.innerHTML=!f.txp.value.trim()&&cfg==null?`<span class="muted">Sem taxa guardada para ${TXN[k].toLowerCase()}. Digite a % da sua maquininha: ela fica guardada para as próximas vezes.</span>`
   :p>=30?'<span style="color:var(--rd,#B4472E)">Taxa muito alta. Confira a %.</span>'
   :`Taxa <b>− ${R(t)}</b> · você recebe <b class="rctxv">${R(v-t)}</b>${cfg!=null&&RC.txEd&&Math.abs(p-cfg)>0.001?`<br><small class="muted">Só neste pagamento. A taxa guardada é ${pctS(cfg)}%.</small>`:''}`};
@@ -58,9 +63,9 @@ G.recebeOk=function(){const f=$q('#rcf'),o=RC&&od(RC.id);if(!f||!o)return;const 
  if(!(v>0))return toast('Informe um valor maior que zero');if(v>rest+0.005)return toast('Valor maior que o restante da O.S. ('+R(Math.max(0,rest))+')');
  const fm=f.forma.value,parc=Math.max(1,parseInt(f.parc.value)||1),pg={id:uid(),forma:fm=='Crédito'&&parc>1?'Parcelado':fm,valor:r2(v),parc:String(temParc(fm)?parc:1),data:f.data.value||today()};let msg='';
  if(ehCartao(fm)){const p=nBR(f.txp.value);if(f.txp.value.trim()&&!(isFinite(p)&&p>=0&&p<30))return toast('Taxa inválida. Digite a % da maquininha, por exemplo 3,19');
-  if(p>0){pg.txp=+p.toFixed(2);pg.taxa=r2(v*p/100);const k=txKey(fm,parc);if(txPct(k)==null){db.cfg=db.cfg||{};db.cfg[TXC[k]]=pg.txp;msg=' · taxa de '+pctS(pg.txp)+'% guardada'}}}
+  if(p>0){pg.txp=+p.toFixed(2);if(RC.rep){pg.cob=cobRep(v,p);pg.txcli=r2(pg.cob-v)}else pg.taxa=r2(v*p/100);const k=txKey(fm,parc);if(txPct(k)==null){db.cfg=db.cfg||{};db.cfg[TXC[k]]=pg.txp;msg=' · taxa de '+pctS(pg.txp)+'% guardada'}}}
  o.pags.push(pg);save();closeM();render(1);
- const fal=resto(o);toast('Recebido '+R(v)+(pg.taxa?' (fica '+R(v-pg.taxa)+')':'')+' da O.S. '+o.num+(fal>0.005?' · falta '+R(fal):' · O.S. paga')+msg)};
+ const fal=resto(o);toast((pg.cob?'Passe '+R(pg.cob)+' no cartão · ':'')+'Recebido '+R(v)+(pg.taxa?' (fica '+R(v-pg.taxa)+')':'')+' da O.S. '+o.num+(fal>0.005?' · falta '+R(fal):' · O.S. paga')+msg)};
 /* configurar as taxas (Configurações) */
 G.editTaxas=function(){const T={};Object.keys(TXC).forEach(k=>{const v=txPct(k);T[TXC[k]]=v==null?'':pctS(v)});
  modal('Taxas da maquininha',[['txDeb','Débito (%)'],['txCred','Crédito à vista (%)'],['txP6','Crédito parcelado 2x a 6x (%)'],['txP12','Crédito parcelado 7x a 12x (%)']],T,o=>{
@@ -253,7 +258,8 @@ body:has(.qbar) #vzfab{transform:translateY(-70px)}
 .rcb{background:color-mix(in srgb,#2E8B57 20%,transparent)!important;color:#3fb06f!important;border-color:color-mix(in srgb,#2E8B57 60%,transparent)!important}
 .rcq{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
 .rcfp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
-.rctx{margin:10px 0 2px;padding:10px 12px 12px;border:1px solid var(--ln);border-radius:12px;background:color-mix(in srgb,var(--hi) 6%,transparent)}.rctx label{margin:0}.rctxr{font-size:14px;margin-top:8px;line-height:1.45}.rctxv{color:#2E8B57;font-size:16px}
+.rctx{margin:10px 0 2px;padding:10px 12px 12px;border:1px solid var(--ln);border-radius:12px;background:color-mix(in srgb,var(--hi) 6%,transparent)}.rctx label{margin:0}.rctxr{font-size:14px;margin-top:8px;line-height:1.45}.rctxv{color:#2E8B57;font-size:16px}.rctxc{font-size:22px;color:var(--ink)}
+.rcrep{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.rcrep button{min-height:48px;margin:0;font-size:15px;border-radius:10px;border:1px solid var(--ln);background:transparent;color:var(--ink)}.rcrep button.on{background:var(--hi,#F5B700);color:#17181A;border-color:transparent;font-weight:700}
 .rcf{margin:0;min-height:48px;border-radius:12px;font-weight:700;border:1px solid var(--ln);background:transparent;color:var(--ink)}.rcf.on{background:var(--hi);border-color:var(--hi);color:#1a1a1a}
 /* arrastar */
 .lc[data-o],.plst .kc[data-o]{touch-action:pan-y;transition:transform .18s}.lc.swon,.kc.swon{transition:none;position:relative}
