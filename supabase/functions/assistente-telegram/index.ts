@@ -3,7 +3,8 @@
 // Segredos: TELEGRAM_BOT_TOKEN e GEMINI_API_KEY. Ativar o webhook: abrir a URL da função com ?setup=1
 // Modelo: escolhido sozinho (o "flash" mais novo); para fixar, gravar tg_cfg.modelo
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
+import { parseHTML } from "npm:linkedom@0.18.5";
+import { montaApp, scriptsDoApp } from "./motor.ts";
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
@@ -80,7 +81,7 @@ const TOOLS = [
   { name: "criar_orcamento", description: "Cria um orçamento (status Rascunho) com serviços e peças. Só depois da confirmação do usuário.", input_schema: { type: "object", properties: { cliente_id: { type: "string" }, veiculo_id: { type: "string" }, itens: { type: "array", items: { type: "object", properties: { tipo: { type: "string", enum: ["Serviço", "Peça"] }, descricao: { type: "string" }, qtd: { type: "number" }, valor_unit: { type: "number" } }, required: ["tipo", "descricao", "qtd", "valor_unit"] } }, desconto: { type: "number", description: "em reais" }, prazo: { type: "string" }, obs: { type: "string" } }, required: ["cliente_id", "itens"] } },
   { name: "alterar_os", description: "Muda o status (Aberta, Em andamento, Aguardando peças, Concluída, Entregue), o problema relatado ou o mecânico de uma O.S. Só depois da confirmação do usuário.", input_schema: { type: "object", properties: { numero: { type: "string", description: "número da O.S., ex.: 0073" }, status: { type: "string", enum: ["Aberta", "Em andamento", "Aguardando peças", "Concluída", "Entregue"] }, problema: { type: "string" }, mecanico: { type: "string" } }, required: ["numero"] } },
   { name: "adicionar_itens_os", description: "Adiciona serviços e peças a uma O.S. que ainda não foi entregue. Só depois da confirmação do usuário.", input_schema: { type: "object", properties: { numero: { type: "string" }, itens: { type: "array", items: { type: "object", properties: { tipo: { type: "string", enum: ["Serviço", "Peça"] }, descricao: { type: "string" }, qtd: { type: "number" }, valor_unit: { type: "number" } }, required: ["tipo", "descricao", "qtd", "valor_unit"] } } }, required: ["numero", "itens"] } },
-  { name: "enviar_pdf", description: "Gera o PDF de um orçamento ou de uma O.S. e envia aqui no chat, para o usuário repassar ao cliente. Não precisa de confirmação.", input_schema: { type: "object", properties: { tipo: { type: "string", enum: ["orcamento", "os"] }, numero: { type: "string" } }, required: ["tipo", "numero"] } },
+  { name: "enviar_pdf", description: "Gera o PDF do próprio app (igual ao do celular) e envia aqui no chat, para o usuário repassar ao cliente. Tipos: orcamento (número do orçamento), os, recibo, laudo, checklist, diagnostico (número da O.S.) e pedido (número do pedido de peças). Não precisa de confirmação.", input_schema: { type: "object", properties: { tipo: { type: "string", enum: ["orcamento", "os", "recibo", "laudo", "checklist", "diagnostico", "pedido"] }, numero: { type: "string" } }, required: ["tipo", "numero"] } },
 ];
 
 const ST_OS = ["Aberta", "Em andamento", "Aguardando peças", "Concluída", "Entregue"];
@@ -235,20 +236,79 @@ async function executa(of: string, nome: string, a: Any, chat = 0): Promise<Any>
     });
   }
   if (nome == "enviar_pdf") {
-    const d = (await ler(of)).data;
-    const os = a.tipo == "os";
-    const doc = os ? (d.orders || []).find((x: Any) => numIgual(x.num, a.numero)) : (d.quotes || []).find((x: Any) => numIgual(x.n, a.numero));
-    if (!doc) return { erro: `${os ? "O.S." : "Orçamento"} ${a.numero} não encontrado.` };
     if (!chat) return { erro: "Sem chat para enviar." };
-    const bytes = await pdfDoc(d, doc, os);
-    const nomeArq = `${os ? "OS" : "Orcamento"}-${os ? doc.num : doc.n}-${so(nomeCli(d, doc.cli)).slice(0, 20) || "cliente"}.pdf`;
-    const ok = await enviaArquivo(chat, bytes, nomeArq, `${os ? "O.S." : "Orçamento"} ${os ? doc.num : doc.n} - ${nomeCli(d, doc.cli)}`);
-    return ok ? { ok: true, enviado: nomeArq, total: +total(doc).toFixed(2) } : { erro: "Não consegui enviar o PDF pelo Telegram." };
+    const d = (await ler(of)).data;
+    const t = String(a.tipo || "");
+    const lista = t == "orcamento" ? d.quotes : t == "pedido" ? d.peds : d.orders;
+    const doc = (lista || []).find((x: Any) => numIgual(t == "orcamento" || t == "pedido" ? x.n : x.num, a.numero));
+    const rot: Record<string, string> = { orcamento: "Orçamento", os: "O.S.", recibo: "Recibo da O.S.", laudo: "Laudo da O.S.", checklist: "Checklist da O.S.", diagnostico: "Diagnóstico da O.S.", pedido: "Pedido de peças" };
+    if (!rot[t]) return { erro: "Tipo de PDF desconhecido." };
+    if (!doc) return { erro: `${rot[t]} ${a.numero} não encontrado.` };
+    tg("sendChatAction", { chat_id: chat, action: "upload_document" });
+    const r = await pdfDoApp(d, doc, t);
+    if (!r.bytes) return { erro: "O app não gerou o PDF." + (r.msgs.length ? " Aviso do app: " + r.msgs.join(" / ") : "") };
+    const ok = await enviaArquivo(chat, r.bytes, r.nome, `${rot[t]} ${a.numero} - ${t == "pedido" ? txt(doc.forn, 40) : nomeCli(d, doc.cli)}`);
+    return ok ? { ok: true, enviado: r.nome } : { erro: "Não consegui enviar o PDF pelo Telegram." };
   }
   return { erro: "Ferramenta desconhecida." };
 }
 
-// ---------- PDF ----------
+// ---------- PDF: gerado pelo código do próprio app ----------
+// Baixa o app publicado no GitHub (ramo main), roda num ambiente isolado (motor.ts) e captura o PDF.
+// Assim o PDF sai igual ao do celular e acompanha qualquer mudança feita no app.
+const APP_RAW = "https://raw.githubusercontent.com/deyckfiomar/Fio-Mar-gesto-/main/";
+const EXTRAS = ["diagnostico.js", "ilustra.js"]; // carregados depois pelo app, mas necessários para o PDF do diagnóstico
+let APP: { gera: Any; em: number } | null = null, CARREGANDO: Promise<Any> | null = null, FILA: Promise<unknown> = Promise.resolve();
+async function baixa(arq: string) {
+  const r = await fetch(APP_RAW + arq + "?t=" + Date.now(), { signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`não consegui baixar ${arq} do app (${r.status})`);
+  return await r.text();
+}
+async function app() {
+  if (APP && Date.now() - APP.em < 10 * 60 * 1000) return APP.gera; // reaproveita por 10 minutos
+  CARREGANDO ??= (async () => {
+    try {
+      const html = await baixa("index.html");
+      const lista = scriptsDoApp(html);
+      const nomes = [...new Set([...lista.filter((x) => x.src).map((x) => x.src!), ...EXTRAS])];
+      const arqs: Record<string, string> = {};
+      await Promise.all(nomes.map(async (n) => { arqs[n] = await baixa(n); }));
+      const fontes: [string, string][] = lista.map((x, i) => x.src ? [x.src, arqs[x.src]] : ["inline" + i, x.inline!]);
+      EXTRAS.forEach((n) => { if (!lista.some((x) => x.src == n)) fontes.push([n, arqs[n]]); });
+      const t0 = Date.now();
+      const g = montaApp(parseHTML, html, fontes);
+      console.log("app carregado em", Date.now() - t0, "ms");
+      APP = { gera: g.gera, em: Date.now() };
+      return g.gera;
+    } finally { CARREGANDO = null; }
+  })();
+  return await CARREGANDO;
+}
+// fotos e logo (sb:caminho) viram data URL antes de gerar, como o app faz
+async function fotosDe(d: Any, doc: Any) {
+  const c = d.cfg || {};
+  const refs = [...new Set((JSON.stringify([doc || {}, c.logo || "", c.assin || ""]).match(/"sb:[^"]+"/g) || []).map((x) => x.slice(4, -1)))].slice(0, 40);
+  const out: Record<string, string> = {};
+  await Promise.all(refs.map(async (p) => {
+    try {
+      const { data: blob } = await sb.storage.from("fotos").download(p);
+      if (!blob) return;
+      const u = new Uint8Array(await blob.arrayBuffer()); let s = "";
+      for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+      const tipo = blob.type && blob.type.startsWith("image/") ? blob.type : u[0] == 0x89 ? "image/png" : "image/jpeg";
+      out[p] = `data:${tipo};base64,` + btoa(s);
+    } catch (e) { console.log("foto", p, String(e)); }
+  }));
+  return out;
+}
+async function pdfDoApp(d: Any, doc: Any, tipo: string): Promise<{ bytes?: Uint8Array; nome: string; msgs: string[] }> {
+  const [gera, fotos] = await Promise.all([app(), fotosDe(d, doc)]);
+  // um PDF por vez: o app guarda o estado (db, CAP) num lugar só
+  const vez = FILA.then(() => gera(d, fotos, tipo, doc.id));
+  FILA = vez.catch(() => {});
+  const r = await vez;
+  return { bytes: r.blob ? new Uint8Array(await r.blob.arrayBuffer()) : undefined, nome: r.nome || tipo + ".pdf", msgs: r.msgs || [] };
+}
 async function enviaArquivo(chat: number, bytes: Uint8Array, nome: string, legenda: string) {
   try {
     const f = new FormData();
@@ -262,118 +322,6 @@ async function enviaArquivo(chat: number, bytes: Uint8Array, nome: string, legen
   } catch (e) { console.log("sendDocument", String(e)); return false; }
 }
 const brl = (v: number) => "R$ " + (+v || 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-const dataBR = (s: string) => /^\d{4}-\d{2}-\d{2}/.test(s || "") ? s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4) : (s || "");
-// a fonte padrão do PDF só tem caracteres latinos: troca o que ela não conhece
-const limpa = (s: unknown) => String(s ?? "").replace(/[\u2013\u2014]/g, "-").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[^\x20-\x7e\xa0-\xff\n]/g, "");
-
-async function pdfDoc(d: Any, doc: Any, os: boolean) {
-  const c = d.cfg || {}, cli = cliV(d, doc.cli) || {}, v = vehV(d, doc.veh) || {};
-  const pdf = await PDFDocument.create();
-  const f = await pdf.embedFont(StandardFonts.Helvetica), fb = await pdf.embedFont(StandardFonts.HelveticaBold);
-  let pg = pdf.addPage([595, 842]);
-  const M = 40, W = 595 - 2 * M, cinza = rgb(0.35, 0.38, 0.42), linha = rgb(0.82, 0.84, 0.87), azul = rgb(0.13, 0.27, 0.45);
-  let y = 800;
-  const t = (s: unknown, x: number, yy: number, o: Any = {}) => pg.drawText(limpa(s), { x, y: yy, size: o.size || 10, font: o.bold ? fb : f, color: o.color || rgb(0.1, 0.1, 0.12) });
-  const larg = (s: unknown, size = 10, bold = false) => (bold ? fb : f).widthOfTextAtSize(limpa(s), size);
-  const quebra = (s: unknown, max: number, size = 10) => {
-    const out: string[] = [];
-    for (const par of limpa(s).split("\n")) {
-      let l = "";
-      for (const w of par.split(/\s+/)) { const n = l ? l + " " + w : w; if (larg(n, size) > max && l) { out.push(l); l = w; } else l = n; }
-      out.push(l);
-    }
-    return out;
-  };
-  const novaPag = (precisa: number) => { if (y - precisa < 60) { pg = pdf.addPage([595, 842]); y = 800; } };
-
-  // cabeçalho com logo
-  let xTxt = M;
-  try {
-    const lp = String(c.logo || "");
-    if (lp.startsWith("sb:")) {
-      const { data: blob } = await sb.storage.from("fotos").download(lp.slice(3));
-      if (blob) {
-        const b = new Uint8Array(await blob.arrayBuffer());
-        const img = b[0] == 0x89 ? await pdf.embedPng(b) : await pdf.embedJpg(b);
-        const h = 56, w = Math.min(120, img.width * h / img.height);
-        pg.drawImage(img, { x: M, y: y - h + 12, width: w, height: w * img.height / img.width });
-        xTxt = M + w + 14;
-      }
-    }
-  } catch (e) { console.log("logo", String(e)); }
-  t(c.nome || "Oficina", xTxt, y, { size: 16, bold: true, color: azul });
-  const cab = [c.razao, c.cnpj ? "CNPJ " + c.cnpj : "", [c.end, c.cidade].filter(Boolean).join(" - "), [c.tel1, c.tel2, c.email].filter(Boolean).join("  |  ")].filter((x) => String(x || "").trim());
-  cab.forEach((l, i) => t(l, xTxt, y - 15 - i * 12, { size: 9, color: cinza }));
-  y -= 15 + cab.length * 12 + 18;
-  pg.drawLine({ start: { x: M, y }, end: { x: M + W, y }, thickness: 1.2, color: azul });
-  y -= 24;
-
-  const titulo = os ? `ORDEM DE SERVIÇO Nº ${doc.num}` : `ORÇAMENTO Nº ${doc.n}`;
-  t(titulo, M, y, { size: 14, bold: true });
-  const dt = "Data: " + dataBR(os ? doc.aberta : doc.data || doc.env || hoje());
-  t(dt, M + W - larg(dt), y);
-  if (os && doc.status) { y -= 14; t("Status: " + doc.status, M + W - larg("Status: " + doc.status), y, { color: cinza }); }
-  y -= 26;
-
-  // cliente e veículo
-  const bloco = (rot: string, linhas: string[], x: number) => { let yy = y; t(rot, x, yy, { size: 8, bold: true, color: cinza }); yy -= 14; linhas.filter(Boolean).forEach((l) => { t(l, x, yy); yy -= 13; }); return yy; };
-  const y1 = bloco("CLIENTE", [cli.nome, cli.tel ? "Tel: " + cli.tel : "", cli.doc ? "CPF/CNPJ: " + cli.doc : ""], M);
-  const y2 = bloco("VEÍCULO", [txt(v.modelo, 50), [v.placa ? "Placa: " + v.placa : "", v.ano ? "Ano: " + v.ano : ""].filter(Boolean).join("   "), (doc.km || v.km) ? "Km: " + (doc.km || v.km) : ""], M + W / 2);
-  y = Math.min(y1, y2) - 8;
-  if (os && doc.problema) { quebra("Problema relatado: " + doc.problema, W).forEach((l) => { t(l, M, y); y -= 13; }); y -= 6; }
-
-  // tabela de itens
-  const cols = [M + 6, M + 62, M + W - 175, M + W - 110, M + W - 6];
-  const cabTab = () => {
-    pg.drawRectangle({ x: M, y: y - 6, width: W, height: 20, color: rgb(0.93, 0.95, 0.97) });
-    t("TIPO", cols[0], y, { size: 8, bold: true }); t("DESCRIÇÃO", cols[1], y, { size: 8, bold: true });
-    t("QTD", cols[2], y, { size: 8, bold: true }); t("UNIT.", cols[3], y, { size: 8, bold: true });
-    t("TOTAL", cols[4] - larg("TOTAL", 8, true), y, { size: 8, bold: true }); y -= 22;
-  };
-  cabTab();
-  for (const i of doc.items || []) {
-    const ls = quebra(i.d + (i.det ? " - " + i.det : ""), cols[2] - cols[1] - 8, 9);
-    novaPag(ls.length * 12 + 8); if (y == 800) cabTab();
-    t(i.t == "Peça" ? "Peça" : "Serviço", cols[0], y, { size: 9, color: cinza });
-    ls.forEach((l, k) => t(l, cols[1], y - k * 12, { size: 9 }));
-    t(String(i.q), cols[2], y, { size: 9 }); t(brl(+i.v), cols[3], y, { size: 9 });
-    const tt = brl((+i.q || 0) * (+i.v || 0)); t(tt, cols[4] - larg(tt, 9), y, { size: 9 });
-    y -= ls.length * 12 + 6;
-    pg.drawLine({ start: { x: M, y: y + 2 }, end: { x: M + W, y: y + 2 }, thickness: 0.5, color: linha });
-    y -= 6;
-  }
-  if (!(doc.items || []).length) { t("(sem itens)", cols[1], y, { color: cinza }); y -= 18; }
-
-  // totais
-  novaPag(80);
-  const sub = (doc.items || []).reduce((s: number, i: Any) => s + (+i.q || 0) * (+i.v || 0), 0), des = +doc.desc || 0;
-  const linhaTot = (r: string, v2: string, bold = false, size = 10) => { t(r, M + W - 200, y, { bold, size }); t(v2, M + W - 6 - larg(v2, size, bold), y, { bold, size }); y -= size + 6; };
-  y -= 4;
-  if (des > 0) { linhaTot("Subtotal", brl(sub)); linhaTot("Desconto", "- " + brl(des)); }
-  linhaTot("TOTAL", brl(sub - des), true, 13);
-  if (os) {
-    const pago = (doc.pags || []).reduce((s: number, p: Any) => s + (+p.valor || 0), 0);
-    if (pago > 0.005) { linhaTot("Pago", brl(pago)); linhaTot("A receber", brl(Math.max(0, sub - des - pago)), true); }
-  }
-  y -= 10;
-
-  // condições
-  const cond: string[] = [];
-  if (!os && doc.prazo) cond.push("Prazo: " + doc.prazo);
-  if (!os && doc.obs) cond.push("Observações: " + doc.obs);
-  if (c.pagto) cond.push("Formas de pagamento: " + c.pagto);
-  if (c.pix) cond.push("PIX (" + (c.pixtipo || "chave") + "): " + c.pix + (c.pixnome ? " - " + c.pixnome : ""));
-  if (c.garantia) cond.push("Garantia: " + c.garantia);
-  if (!os) cond.push("Autorizo a execução dos serviços e peças descritos neste orçamento. Valores e prazo podem mudar se novos defeitos forem encontrados; nesse caso, um novo aceite será solicitado.");
-  for (const cnd of cond) { const ls = quebra(cnd, W, 9); novaPag(ls.length * 12 + 6); ls.forEach((l) => { t(l, M, y, { size: 9, color: cinza }); y -= 12; }); y -= 4; }
-
-  // assinatura
-  novaPag(70); y -= 36;
-  pg.drawLine({ start: { x: M + W / 2 - 120, y }, end: { x: M + W / 2 + 120, y }, thickness: 0.7, color: cinza });
-  const ass = os ? "Assinatura do cliente" : "Aprovação do cliente";
-  t(ass, M + W / 2 - larg(ass, 9) / 2, y - 12, { size: 9, color: cinza });
-  return await pdf.save();
-}
 
 // ---------- resumo da manhã (sem IA) ----------
 async function resumo(of: string) {
@@ -404,14 +352,14 @@ async function resumo(of: string) {
 const sistema = (oficina: string, usuario: string) => `Você é o assistente da oficina mecânica "${oficina}", dentro do sistema Fio-Mar Gestor. Quem fala com você pelo Telegram é ${usuario || "alguém da equipe"}.
 Agora é ${agoraSP()} (horário de Brasília). Hoje é ${hoje()}.
 
-Você executa tarefas no sistema usando as ferramentas: buscar clientes, ver agenda, listar O.S., serviços e orçamentos, cadastrar cliente e veículo, agendar e alterar agendamento, dar entrada de veículo (abrir O.S.), mudar status da O.S., adicionar serviços e peças na O.S., criar orçamento e enviar orçamento ou O.S. em PDF.
+Você executa tarefas no sistema usando as ferramentas: buscar clientes, ver agenda, listar O.S., serviços e orçamentos, cadastrar cliente e veículo, agendar e alterar agendamento, dar entrada de veículo (abrir O.S.), mudar status da O.S., adicionar serviços e peças na O.S., criar orçamento e enviar PDFs do app (orçamento, O.S., recibo, laudo, checklist, diagnóstico e pedido de peças).
 
 Como trabalhar:
 - Sempre procure o cliente (buscar_clientes) antes de criar qualquer coisa, para não duplicar. Se houver mais de um parecido, pergunte qual é.
 - Se o cliente ou o veículo não existir, ofereça cadastrar e peça só o que falta (nome e telefone para cliente; modelo e placa para veículo).
 - Antes de agendar, veja a agenda do dia para não marcar em cima de outro horário.
 - Em orçamentos, use o preço dos serviços cadastrados (listar_servicos) quando o serviço bater. Preço de peça: pergunte, nunca invente.
-- Depois de criar um orçamento, ofereça mandar o PDF. Quando pedirem o PDF, use enviar_pdf (não precisa confirmar) e responda só uma linha curta, porque o arquivo já aparece no chat.
+- Depois de criar um orçamento, ofereça mandar o PDF. Quando pedirem um PDF (orçamento, O.S., recibo, laudo, checklist, diagnóstico ou pedido de peças), use enviar_pdf (não precisa confirmar) e responda só uma linha curta, porque o arquivo já aparece no chat. Se o app avisar que falta algo (ex.: recibo sem pagamento), explique isso.
 - Status da O.S.: Aberta, Em andamento, Aguardando peças, Concluída (carro pronto) e Entregue.
 - Converta datas faladas ("amanhã", "quinta", "dia 10") para AAAA-MM-DD a partir de hoje.
 
