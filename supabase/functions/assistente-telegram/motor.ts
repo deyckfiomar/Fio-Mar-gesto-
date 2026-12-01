@@ -71,18 +71,32 @@ export function montaApp(parseHTML: any, html: string, fontes: [string, string][
     Date: (() => { const D = class extends Date {}; (D.prototype as any).getTimezoneOffset = () => 180; return D; })(),
   };
   W.document = document;
-  W.window = W; W.self = W; W.globalThis = W; W.top = W; W.parent = W;
   // como no navegador: nome solto que não foi declarado (ex.: bootFim) é procurado na "janela" W,
   // e atribuição a nome não declarado vira propriedade da janela. O globalThis do servidor nunca é alterado.
-  const real = globalThis as any;
+  // Dentro do "with", uma chamada solta usa a janela como "this"; no Deno, funções nativas
+  // (setTimeout, btoa, ...) recusam isso ("Illegal invocation"). Por isso elas saem já presas ao globalThis.
+  const real = globalThis as any, presas = new Map<any, any>();
+  const prende = (k: string, v: any) => {
+    // só funções do próprio servidor (as do app e os substitutos daqui ficam como estão); construtores (Date, Blob...) também
+    if (typeof v != "function" || !/^[a-z]/.test(k) || v !== real[k]) return v;
+    let b = presas.get(v);
+    if (!b) { b = v.bind(real); presas.set(v, b); }
+    return b;
+  };
   const janela = new Proxy(W, {
     has: (_t, k) => typeof k == "string",
-    get: (t, k) => (k === Symbol.unscopables ? undefined : k in t ? t[k as string] : real[k as string]),
+    get: (t, k) => {
+      if (typeof k != "string") return undefined;
+      return prende(k, k in t ? t[k] : real[k]);
+    },
     set: (t, k, v) => { t[k as string] = v; return true; },
   });
+  for (const k of Object.keys(W)) W[k] = prende(k, W[k]);
+  // window, self, globalThis... apontam para a janela (com o mesmo filtro), como no navegador
+  W.window = janela; W.self = janela; W.globalThis = janela; W.top = janela; W.parent = janela;
   const corpo = fontes.map(([n, c]) => `\n;/* ==== ${n} ==== */\n` + c).join("\n");
   const fn = new Function("__janela__", "with (__janela__) {\n" + corpo + GERA + "\n}");
-  return fn.call(W, janela) as { gera: (dados: any, fotos: Record<string, string>, tipo: string, ref: string) => Promise<{ blob?: Blob; nome?: string; msgs: string[] }> };
+  return fn.call(janela, janela) as { gera: (dados: any, fotos: Record<string, string>, tipo: string, ref: string) => Promise<{ blob?: Blob; nome?: string; msgs: string[] }> };
 }
 
 // lista dos scripts do app na ordem do index.html (só os do próprio app; bibliotecas externas ficam de fora)
