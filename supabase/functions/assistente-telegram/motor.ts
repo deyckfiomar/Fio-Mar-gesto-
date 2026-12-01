@@ -72,10 +72,17 @@ export function montaApp(parseHTML: any, html: string, fontes: [string, string][
   };
   W.document = document;
   W.window = W; W.self = W; W.globalThis = W; W.top = W; W.parent = W;
-  const nomes = Object.keys(W);
+  // como no navegador: nome solto que não foi declarado (ex.: bootFim) é procurado na "janela" W,
+  // e atribuição a nome não declarado vira propriedade da janela. O globalThis do servidor nunca é alterado.
+  const real = globalThis as any;
+  const janela = new Proxy(W, {
+    has: (_t, k) => typeof k == "string",
+    get: (t, k) => (k === Symbol.unscopables ? undefined : k in t ? t[k as string] : real[k as string]),
+    set: (t, k, v) => { t[k as string] = v; return true; },
+  });
   const corpo = fontes.map(([n, c]) => `\n;/* ==== ${n} ==== */\n` + c).join("\n");
-  const fn = new Function(...nomes, corpo + GERA);
-  return fn.call(W, ...nomes.map((k) => W[k])) as { gera: (dados: any, fotos: Record<string, string>, tipo: string, ref: string) => Promise<{ blob?: Blob; nome?: string; msgs: string[] }> };
+  const fn = new Function("__janela__", "with (__janela__) {\n" + corpo + GERA + "\n}");
+  return fn.call(W, janela) as { gera: (dados: any, fotos: Record<string, string>, tipo: string, ref: string) => Promise<{ blob?: Blob; nome?: string; msgs: string[] }> };
 }
 
 // lista dos scripts do app na ordem do index.html (só os do próprio app; bibliotecas externas ficam de fora)

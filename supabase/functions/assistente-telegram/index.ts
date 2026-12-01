@@ -9,6 +9,10 @@ import { montaApp, scriptsDoApp } from "./motor.ts";
 // deno-lint-ignore no-explicit-any
 type Any = any;
 
+// um erro solto do código do app (rodando para gerar PDF) não pode derrubar o bot
+globalThis.addEventListener("unhandledrejection", (e) => { e.preventDefault(); console.log("erro solto", String((e as PromiseRejectionEvent).reason).slice(0, 300)); });
+globalThis.addEventListener("error", (e) => { e.preventDefault(); console.log("erro solto", String((e as ErrorEvent).message).slice(0, 300)); });
+
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
 const FN_URL = Deno.env.get("SUPABASE_URL") + "/functions/v1/assistente-telegram";
