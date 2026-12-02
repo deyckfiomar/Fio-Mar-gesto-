@@ -557,12 +557,18 @@ function codePrev(o){const p=parseCode(UI.code);
 function symSug(o){const q=UI.sym;if(!q||norm(q).trim().length<3)return'';const d=dgOf(o);const m=matchSym(q).filter(s=>!d.sin.includes(s.id));
  if(!m.length)return`<p class="muted" style="margin:6px 0">Nenhum sintoma parecido. Tente outras palavras ou escolha na lista abaixo.</p>`;
  return m.map(s=>`<button type="button" class="dg-sug" onclick="DG.addSym('${s.id}')"><b>+ ${esc(s.t)}</b><small>Toque para adicionar · ${s.tests.length} testes</small></button>`).join('')}
-function stepSin(o){const d=dgOf(o),v=vOf(o),L=lOf(o);
+/* 2.65.0: códigos e sintomas que mais aparecem na oficina (2 vezes ou mais) viram botões */
+function maisUsados(){const c=new Map(),s=new Map(),ad=(m,k)=>m.set(k,(m.get(k)||0)+1);
+ db.orders.forEach(x=>{const d=x.dg;if(!d)return;(d.cod||[]).forEach(k=>ad(c,k));(d.sin||[]).forEach(k=>ad(s,k))});
+ casos().forEach(x=>{const oo=x.os&&od(x.os);if(oo&&oo.id)return;(x.cod||[]).forEach(k=>ad(c,k));(x.sin||[]).forEach(k=>ad(s,k))});
+ const top=m=>[...m.entries()].filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]))).map(x=>x[0]);return{c:top(c),s:top(s).filter(k=>SYM[k])}}
+function stepSin(o){const d=dgOf(o),v=vOf(o),L=lOf(o),MU=maisUsados();
  const fromQ=o.problema?matchSym(o.problema).filter(s=>!d.sin.includes(s.id)).slice(0,3):[];
  const lc=lCods(L.cod).map(x=>parseCode(x)).filter(p=>p.ok&&!d.cod.includes(p.code)).map(p=>p.code);
  return`${o.problema?`<div class="fbar">${svgi('osres')}<span><b>Relato:</b> ${esc(o.problema)}</span></div>`:''}
  <div class="card"><div class="dg-h"><b>Códigos de falha</b><small class="muted">lidos no scanner</small></div>
   ${lc.length?`<div class="dg-sugrow">Códigos no laudo: ${lc.map(c=>`<button type="button" class="sm" onclick="DG.addCode('${c}')">+ ${c}</button>`).join('')}</div>`:''}
+  ${(m=>m.length?`<div class="dg-sugrow dg-mu">Mais comuns aqui: ${m.map(c=>`<button type="button" class="sm" onclick="DG.addCode('${c}')">+ ${c}</button>`).join('')}</div>`:'')(MU.c.filter(c=>!d.cod.includes(c)&&!lc.includes(c)).slice(0,6))}
   <div class="dg-row"><input id="dgcode" class="dg-code" placeholder="P0171" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Código de falha" value="${esc(UI.code)}" oninput="DG.cin(this.value)" onkeydown="if(event.key=='Enter'){event.preventDefault();DG.addCode()}"><button type="button" class="pr" onclick="DG.addCode()">Adicionar</button></div>
   <div class="dg-prev" id="dgprev">${codePrev(o)}</div>
   ${fotoBtns()}
@@ -571,6 +577,7 @@ function stepSin(o){const d=dgOf(o),v=vOf(o),L=lOf(o);
  ${ffHTML(o)}
  <div class="card"><div class="dg-h"><b>Sintomas</b><small class="muted">o que o carro apresenta</small></div>
   ${fromQ.length?`<small class="muted">Encontrados no relato</small><div class="dg-sugs">${fromQ.map(s=>`<button type="button" class="dg-sug" onclick="DG.addSym('${s.id}')"><b>+ ${esc(s.t)}</b><small>Toque para adicionar</small></button>`).join('')}</div>`:''}
+  ${(m=>m.length?`<small class="muted">Mais comuns aqui</small><div class="dg-chips dg-mus">${m.map(id=>`<button type="button" class="dg-chip" onclick="DG.addSym('${id}')">+ ${esc(SYM[id].t)}</button>`).join('')}</div>`:'')(MU.s.filter(id=>!d.sin.includes(id)&&!fromQ.some(x=>x.id==id)).slice(0,6))}
   <input id="dgsym" placeholder="Descreva: barulho no motor, esquentando…" autocomplete="off" aria-label="Descrever sintoma" value="${esc(UI.sym)}" oninput="DG.sin(this.value)" onkeydown="if(event.key=='Enter'){event.preventDefault();const b=document.querySelector('#dgsug .dg-sug');if(b)b.click()}">
   <div id="dgsug" class="dg-sugs">${symSug(o)}</div>
   ${d.sin.length?`<div class="dg-chips dg-sel">${d.sin.filter(id=>SYM[id]).map(id=>`<button type="button" class="dg-chip" aria-pressed="true" title="Tirar" onclick="DG.tsym('${id}')">${esc(SYM[id].t)} ×</button>`).join('')}</div>`:''}
@@ -590,14 +597,14 @@ function stepDiag(o){const d=dgOf(o),av=eqSet(),M=matchCases(o),sug=suggestions(
  const can=ids.filter(t=>hasEq(TESTS[t],av)||res(d,t)),cannot=ids.filter(t=>!can.includes(t)),reg=can.filter(t=>res(d,t)).length,fal=ids.filter(t=>res(d,t)=='falha');
  const shown=can.filter(t=>UI.tf=='pend'?!res(d,t):UI.tf=='falha'?res(d,t)=='falha':true),mx=C.length?C[0].w:1;
  return`<div class="dg-sum">${d.cod.map(c=>`<span class="dg-ro sm">${esc(c)}</span>`).join('')}${d.sin.map(s=>SYM[s]?`<span class="dg-tg">${esc(SYM[s].t)}</span>`:'').join('')}<button type="button" class="sm" onclick="DG.step('sin')">alterar</button></div>
- ${M.length?`<div class="card dg-fast"><div class="dg-h"><b>Caminho rápido · casos já resolvidos na oficina</b></div><p class="muted" style="margin:0 0 8px">Carros que chegaram com os mesmos códigos ou sintomas e o defeito que foi encontrado.</p>
+ ${M.length?`<details class="card dg-fast"${reg?'':' open'}><summary class="dg-h"><b>Caminho rápido · casos já resolvidos na oficina</b><small class="muted">${plural(M.length,'defeito','defeitos')}: ${esc(M[0].def)}${M.length>1?'…':''}</small></summary><p class="muted" style="margin:0 0 8px">Carros que chegaram com os mesmos códigos ou sintomas e o defeito que foi encontrado.</p>
   ${M.slice(0,4).map(g=>{const last=g.casos[g.casos.length-1],ts=[...g.testes.entries()].sort((a,b)=>b[1]-a[1]).map(([t])=>TESTS[t]?TESTS[t].n:t);
    return`<div class="dg-case"><div class="dg-ct"><b>${esc(g.def)}</b><span class="dg-n">${plural(g.casos.length,'caso','casos')}${g.ok?' · '+g.ok+' confirmado'+(g.ok>1?'s':''):''}</span></div>
    <small>Em comum: ${[...g.codes].map(esc).join(', ')}${g.codes.size&&g.syms.size?' · ':''}${[...g.syms].map(s=>SYM[s]?esc(SYM[s].t):'').join(', ')}</small>
    ${ts.length?`<small><b>Confirmado com:</b> ${ts.map(esc).join(', ')}</small>`:''}${g.sols.size?`<small><b>Solução:</b> ${[...g.sols].slice(0,2).map(esc).join(' / ')}</small>`:''}
    <small>Último: ${esc([last.veh&&last.veh.modelo,last.veh&&last.veh.motor].filter(Boolean).join(' '))} · ${D(last.data)}</small>
-   <div><button type="button" class="sm pr" onclick="DG.pick(${esc(JSON.stringify(g.def))},${esc(JSON.stringify(g.sis||''))})">É este o defeito</button></div></div>`}).join('')}</div>`:''}
- ${ctxHTML(o)}${!can.length?'':UI.glista?`<button type="button" class="sm dg-gbt" onclick="DG.ui.glista=0;render()">← Voltar ao modo guiado</button>`:guiaHTML(o,can,sug,av,C,reg)+`<details class="dg-all"><summary>Todos os testes e causas</summary>`}
+   <div><button type="button" class="sm pr" onclick="DG.pick(${esc(JSON.stringify(g.def))},${esc(JSON.stringify(g.sis||''))})">É este o defeito</button></div></div>`}).join('')}</details>`:''}
+ ${!can.length?ctxHTML(o):UI.glista?`<button type="button" class="sm dg-gbt" onclick="DG.ui.glista=0;render()">← Voltar ao modo guiado</button>`+ctxHTML(o):guiaHTML(o,can,sug,av,C,reg)+ctxHTML(o)+`<details class="dg-all"><summary>Todos os testes e causas</summary>`}
  ${C.length?'':'<!--'}<div class="card"><div class="dg-h"><b>Causas prováveis</b><small class="muted">da mais para a menos provável</small></div>
   <ol class="dg-causes">${C.slice(0,UI.cmore?8:3).map(c=>`<li class="${c.hist?'hist':''}"><span><b>${esc(c.t)}</b><small>${c.hist?`Encontrado em ${plural(c.hist,'caso','casos')} da oficina${c.src.length?' · ':''}`:''}${c.src.map(esc).join(' · ')}</small><i style="--w:${Math.round(c.w/mx*100)}%"></i></span><button type="button" class="sm" onclick="DG.pick(${esc(JSON.stringify(c.t))},'')">É este</button></li>`).join('')}</ol>${C.length>3?`<button type="button" class="sm dg-more" onclick="DG.ui.cmore=!DG.ui.cmore;render()">${UI.cmore?'Mostrar menos':'Ver mais '+(Math.min(8,C.length)-3)+' causas'}</button>`:''}</div>${C.length?'':'-->'}
  <div class="card"><div class="dg-h"><b>Testes</b><small class="muted">${reg} de ${can.length} feitos${fal.length?` · <span style="color:${KR}">${fal.length} fora do esperado</span>`:''}</small></div>
@@ -681,7 +688,10 @@ function retornoHTML(o){return retornos(o).map(c=>`<div class="card dg-ret"><b>�
  <div class="bar" style="margin:0"><button type="button" class="pr" onclick="DG.retorno('${esc(c.id)}',1)">Não resolveu</button><button type="button" onclick="DG.retorno('${esc(c.id)}',0)">É outro problema</button></div></div>`).join('')}
 /* 6) histórico do carro */
 function histHTML(o){if(!o.veh)return'';const L=db.orders.filter(x=>x.veh==o.veh&&x.id!=o.id).sort((a,b)=>String(b.aberta||'').localeCompare(String(a.aberta||''))||String(b.num).localeCompare(String(a.num)));if(!L.length)return'';
- return`<details class="card dg-hist"><summary><b>Histórico deste carro</b> <span class="muted">${plural(L.length,'O.S. anterior','O.S. anteriores')}</span></summary>${L.slice(0,8).map(x=>{const its=(x.items||[]).map(i=>i.d||i.t).filter(Boolean),dg=x.dg&&x.dg.def;
+ const u=L[0],ud=u.dg&&u.dg.def||((u.items||[]).find(i=>i.d&&!i.dgfee)||{}).d||u.problema||'';
+ /* 2.65.0: a última O.S. aparece sem abrir; e avisa se já teve o mesmo código */
+ const mesmo=dgOf(o).cod.filter(c=>L.some(x=>x.dg&&(x.dg.cod||[]).includes(c)));
+ return`<details class="card dg-hist"><summary><b>Histórico deste carro</b> <span class="muted">${plural(L.length,'O.S. anterior','O.S. anteriores')}</span><small class="dg-hult">Última: ${D(u.aberta)}${ud?' · '+esc(String(ud).slice(0,60)):''}${mesmo.length?` · <b class="dg-hmc">já teve ${esc(mesmo.join(', '))}</b>`:''}</small></summary>${L.slice(0,8).map(x=>{const its=(x.items||[]).map(i=>i.d||i.t).filter(Boolean),dg=x.dg&&x.dg.def;
   return`<button type="button" class="dg-hi" onclick="go('order','${x.id}')"><span><b>O.S. ${esc(x.num)}</b> · ${D(x.aberta)} · ${esc(x.status)}</span><b>${R(oTot(x))}</b>${dg?`<small>Diagnóstico: ${esc(dg)}${x.dg.conf=='ok'?' ✓':''}</small>`:''}${its.length?`<small>${esc(its.slice(0,4).join(', '))}${its.length>4?'…':''}</small>`:''}</button>`}).join('')}${L.length>8?`<small class="muted">E mais ${L.length-8} na lista de O.S.</small>`:''}</details>`}
 /* 7) fotos dos testes (vão para as fotos da O.S. e para o PDF) */
 function tfotos(o,tid){const L=(o.fotos||[]).map((f,i)=>[f,i]).filter(([f])=>f.tid==tid);
@@ -702,6 +712,12 @@ function lerFF(txt){const t=norm(String(txt||'')).replace(/,/g,'.').replace(/\b(
 /* 3) relatório para o cliente */
 function relTxt(o){const d=dgOf(o),c=cl(o.cli),v=vh(o.veh),vv=vOf(o),q=db.quotes.find(x=>x.os==o.id&&x.dg);
  const cods=d.cod.map(x=>{const r=lookupV(x,vv);return'• '+x+(r&&r.t?' — '+r.t:'')}).join('\n');
+ /* 2.65.0: com o defeito achado, o cliente lê primeiro o que foi encontrado, o que fazer e quanto custa; a parte técnica vai no fim */
+ if(d.def)return`Olá, ${c.nome||''}! Tudo bem?\n\nTerminamos o diagnóstico do seu ${vlabel(v)}${o.num?' (O.S. '+o.num+')':''}.\n`+
+  `\n*O que encontramos*\n${d.def}\n`+(d.sol?`\n*O que precisa fazer*\n${d.sol}\n`:'')+(q?`\n*Valor:* ${R(sum(q.items,q.desc))} (orçamento Nº ${q.n})\n`:'')+
+  (d.tc&&TESTS[d.tc]||d.tcd?`\n*Como confirmamos*\n${d.tc&&TESTS[d.tc]?TESTS[d.tc].n:''}${d.tc&&TESTS[d.tc]&&d.tcd?': ':''}${d.tcd||''}\n`:'')+
+  (cods||d.sin.length||inspTxt(o)?`\n_Detalhes técnicos_\n${[cods,d.sin.map(s=>'• '+(SYM[s]?SYM[s].t:s)).join('\n'),inspTxt(o)?inspTxt(o).split('\n').map(x=>'• '+x).join('\n'):''].filter(Boolean).join('\n')}\n`:'')+
+  `\nPosso seguir com o serviço? Qualquer dúvida, estou à disposição.\n\n${typeof empNome=='function'?empNome():''}`;
  return`Olá, ${c.nome||''}! Tudo bem?\n\nSegue o diagnóstico do seu ${vlabel(v)}${o.num?' (O.S. '+o.num+')':''}:\n`+
   (cods?`\n*Códigos de falha*\n${cods}\n`:'')+(d.sin.length?`\n*O que o carro apresentava*\n${d.sin.map(s=>'• '+(SYM[s]?SYM[s].t:s)).join('\n')}\n`:'')+
   (inspTxt(o)?`\n*Inspeção inicial*\n${inspTxt(o).split('\n').map(x=>'• '+x).join('\n')}\n`:'')+(d.def?`\n*O que encontramos*\n${d.def}\n`:'')+(d.tc&&TESTS[d.tc]||d.tcd?`\n*Como confirmamos*\n${d.tc&&TESTS[d.tc]?TESTS[d.tc].n:''}${d.tc&&TESTS[d.tc]&&d.tcd?': ':''}${d.tcd||''}\n`:'')+
@@ -778,10 +794,18 @@ const DG={
  pat(t,k){const o=cur();if(!o||!PATS[k])return;const d=dgOf(o),r=d.t[t]=d.t[t]&&typeof d.t[t]=='object'?d.t[t]:{};delete r.auto;if(r.pat==k){delete r.pat;r.r=null}else{r.pat=k;r.r=PATS[k].r;r.at=Date.now();if(r.r=='falha'&&!d.tc)d.tc=t}commit(o);render();if(r.pat&&PATS[k].dica)toast(PATS[k].t+'\n'+PATS[k].dica)},
  vivo(){const o=cur();if(!o)return;const v=dgOf(o).vivo||{};
   $('#modal').innerHTML=`<div class="ov"><div class="md dg-msg" role="dialog" aria-modal="true" aria-label="Dados ao vivo"><h2 style="margin-top:0">Dados ao vivo</h2><p class="muted" style="margin:-4px 0 10px">Motor quente, em marcha lenta, sem carga. Preencha o que o scanner mostra; o que não tiver, deixe em branco.</p>
+  <div class="dg-vfoto"><label class="btn sm">${svgi('cam')}<span>Foto da tela do scanner</span><input type="file" accept="image/*" hidden onchange="DG.vivoFoto(this)"></label><small id="dgvst" class="muted" aria-live="polite">Leio os valores e preencho para você conferir.</small></div>
   <form class="dg-vivo" onsubmit="event.preventDefault();DG.vivoOk()"><div class="g2">${VIVO.map(([k,l,im])=>`<label>${l}<input name="${k}" inputmode="${im}" value="${esc(v[k]||'')}" autocomplete="off"></label>`).join('')}</div>
   <small class="muted">Sonda lambda pré-catalisador</small><div class="dq-chs" role="radiogroup" aria-label="Sonda lambda">${[['osc','Oscilando'],['pobre','Parada em pobre'],['rica','Parada em rica']].map(([k,l])=>`<label class="dq-ch"><input type="radio" name="o2" value="${k}" ${v.o2==k?'checked':''}> ${l}</label>`).join('')}</div>
   <div class="bar" style="margin:12px 0 0"><button type="button" onclick="closeM(1)">Cancelar</button><span class="sp"></span><button class="pr">Conferir</button></div></form></div></div>`;
   setTimeout(()=>{const i=document.querySelector('.dg-vivo input');if(i)i.focus()},30)},
+ /* 2.65.0: foto da tela de dados ao vivo: lê os valores e preenche (o mecânico confere antes) */
+ async vivoFoto(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;const st=()=>document.getElementById('dgvst'),msg=t=>{const x=st();if(x)x.textContent=t};msg('Preparando a foto…');
+  try{const cv=await ocrPrep(f);msg(ocrW?'Lendo os valores…':'Baixando o leitor (só na primeira vez)…');const w=await ocrWorker(m=>{if(m.status=='recognizing text')msg('Lendo os valores… '+Math.round((m.progress||0)*100)+'%')});
+   const r=await w.recognize(cv),fm=document.querySelector('#modal form.dg-vivo');if(!fm)return;const v=lerVivo(r.data.text||''),k=Object.keys(v).filter(x=>fm[x]);
+   k.forEach(x=>{fm[x].value=v[x];fm[x].classList.add('dg-lido')});
+   msg(k.length?plural(k.length,'valor lido','valores lidos')+' (em destaque). Confira e toque em Conferir.':'Não achei valores na foto. Fotografe de frente a tela de dados ao vivo, sem reflexo, ou digite.')}
+  catch(e){msg('Não consegui ler a foto: '+(e&&e.message||e)+'. Digite os valores.')}},
  vivoOk(){const o=cur(),f=document.querySelector('#modal form.dg-vivo');if(!o||!f)return;const d=dgOf(o),v={};VIVO.forEach(([k])=>{const x=String(f[k].value||'').trim();if(x)v[k]=x});const r2=f.querySelector('[name=o2]:checked');if(r2)v.o2=r2.value;d.vivo=v;
   const L=vivoAval(o,v);let n=0;L.forEach(x=>{if(!x.tid||!TESTS[x.tid])return;const r=d.t[x.tid]=d.t[x.tid]&&typeof d.t[x.tid]=='object'?d.t[x.tid]:{};if(r.r&&!r.auto&&!r.vivo)return;
    r.r=x.ok?'ok':'falha';r.auto=1;r.vivo=1;r.at=Date.now();if(x.val!=null)r.v=String(x.val);if(x.tid=='ft'){r.l=fx((parseFloat(String(v.st||0).replace(',','.'))||0)+(parseFloat(String(v.lt||0).replace(',','.'))||0));const p=ftPat(r);if(p)r.pat=p}if(!x.ok&&!d.tc)d.tc=x.tid;n++});
@@ -863,6 +887,7 @@ const DG={
    ${ab.map(o=>{const n=(o.items||[]).length;return`<button type="button" class="${o===ab[0]?'pr':''}" style="width:100%;text-align:left;margin:0 0 8px;display:block" onclick="closeM(1);DG.open('${o.id}')"><b>Usar a O.S. ${esc(o.num)}</b><small style="display:block;opacity:.85">${esc(o.status)} · entrada ${D(o.aberta)} · ${n?plural(n,'item','itens'):'sem itens'}${started(o)?' · já tem diagnóstico':''}</small></button>`}).join('')}
    <div class="bar" style="margin:6px 0 0"><button type="button" onclick="closeM(1)">Cancelar</button><span class="sp"></span><button type="button" onclick="closeM(1);DG.next='diag';newOS({cli:'${v.cli}',veh:'${vid}'})">Abrir O.S. nova</button></div></div></div>`},
  open(id){go('diag',id)},
+ semDg(id){const o=od(id);if(!o||!o.id)return;const f=()=>{o.dgNao=1;save();render()};if(typeof desfazivel=='function')desfazivel(f,'O.S. '+o.num+' fora da lista de diagnóstico');else f()},
  delCaso(id){const C=casos(),j=C.findIndex(x=>x.id==id);if(j>=0)C.splice(j,1);db.orders.forEach(o=>{if(o.dg&&o.dg.caso==id){o.dg.caso=null;o.dg.fim=false}});save();render();toast('Caso excluído')},
  cq(v){carregaXB();UI.cq=v;const b=$('#dgcqo');if(b)b.innerHTML=consulta()},
  casoQ(v){UI.casoQ=v;const b=$('#dgcasos');if(b)b.innerHTML=casosList()},
@@ -1102,9 +1127,10 @@ function modeloHTML(o){const v=vOf(o),mt=modTok(v);if(!mt)return'';
  const L=[...g.values()].sort((a,b)=>(b.mot-a.mot)||(b.n-a.n)).slice(0,3),P=new Map();
  db.orders.forEach(x=>{if(x.id==o.id)return;const vv=vh(x.veh);if(!vv||!vv.id||!mesmoCarro(v,vv))return;(x.items||[]).forEach(i=>{if(!/pe[çc]a/i.test(i.t||'')||!i.d)return;const k=dkey(i.d).split(' ').slice(0,3).join(' ');if(!k)return;const y=P.get(k)||{d:i.d,n:0};y.n++;P.set(k,y)})});
  const pc=[...P.values()].sort((a,b)=>b.n-a.n).slice(0,4);if(!L.length&&!pc.length)return'';
- return`<div class="card dg-mod"><div class="dg-h"><b>Neste modelo · ${esc(v.modelo)}</b>${C.length?`<small class="muted">${plural(C.length,'caso resolvido','casos resolvidos')}</small>`:''}</div>
+ /* 2.65.0: recolhido, com o principal no resumo (tela mais limpa) */
+ return`<details class="card dg-mod"><summary class="dg-h"><b>Neste modelo · ${esc(v.modelo)}</b><small class="muted">${[C.length?plural(C.length,'caso resolvido','casos resolvidos'):'',L.length?'mais comum: '+esc(L[0].def):pc.length?'peça: '+esc(pc[0].d):''].filter(Boolean).join(' · ')}</small></summary>
  ${L.map(x=>`<button type="button" class="dg-modl" onclick="DG.verCasos('${esc(mt)}')"><span>${esc(x.def)}</span><small>${x.n}×${x.ok?' · '+x.ok+' ✓':''}${x.mot?' · mesmo motor':''}</small></button>`).join('')}
- ${pc.length?`<small class="dg-modp"><b>Peças mais trocadas:</b> ${pc.map(p=>esc(p.d)+(p.n>1?' ('+p.n+')':'')).join(' · ')}</small>`:''}</div>`}
+ ${pc.length?`<small class="dg-modp"><b>Peças mais trocadas:</b> ${pc.map(p=>esc(p.d)+(p.n>1?' ('+p.n+')':'')).join(' · ')}</small>`:''}</details>`}
 /* 2) valores que a oficina já mediu neste modelo/motor */
 function valsCarro(o,tid){const v=vOf(o);if(!modTok(v))return'';const A=[];
  db.orders.forEach(x=>{if(x.id==o.id||!x.dg||!x.dg.t)return;const r=x.dg.t[tid];if(!r||!r.r||!String(r.v||'').trim())return;const vv=vh(x.veh),n=vv&&vv.id?mesmoCarro(v,vv):0;if(n)A.push({n,r:r.r,v:String(r.v).trim(),d:x.aberta||''})});
@@ -1128,13 +1154,21 @@ function proxTeste(o,can,C,av){const d=dgOf(o),P=can.filter(t=>!res(d,t));if(!P.
 function guiaHTML(o,can,sug,av,C,reg){const d=dgOf(o),px=proxTeste(o,can,C,av),nx=px&&px.t,pc=pctCausas(C),feitos=can.filter(t=>res(d,t)),cp=contraProva(o,pc,av);UI.gnx=nx;
  if(!d.prev0&&pc.length&&!Object.values(d.t||{}).some(r=>r&&r.r))d.prev0=pc.slice(0,3).map(c=>c.t);
  return`<div class="card dg-guia"><div class="dg-h"><b>Diagnóstico guiado</b><button type="button" class="sm" onclick="DG.ui.glista=1;render()">Ver lista</button></div>
- ${pc.length?`<div class="dg-pct" aria-label="Causas mais prováveis">${pc.slice(0,3).map(c=>`<div><span>${esc(c.t)}</span><b>${c.p}%</b><i style="--w:${c.p}%"></i></div>`).join('')}${C.apr||C.ff||C.cx?`<small class="dg-pnota">${[C.apr?'Ajustado com os casos da oficina':'',C.ff?'Considerando o freeze frame':'',C.cx?'Considerando quando a falha acontece':''].filter(Boolean).join(' · ')}</small>`:''}</div>`:''}
+ ${pc.length?`<div class="dg-pct" aria-label="Causas mais prováveis">${pc.slice(0,3).filter((c,i)=>!i||c.p>=10).map(c=>`<div><span>${esc(c.t)}</span><b>${c.p}%</b><i style="--w:${c.p}%"></i></div>`).join('')}${C.apr||C.ff||C.cx?`<small class="dg-pnota">${[C.apr?'Ajustado com os casos da oficina':'',C.ff?'Considerando o freeze frame':'',C.cx?'Considerando quando a falha acontece':''].filter(Boolean).join(' · ')}</small>`:''}</div>`:''}
  ${C.base?`<small class="dg-pres falha">Bateria ou massa fora: as leituras dos sensores valem menos. Resolva isso primeiro.</small>`:''}
  ${cp?cp.ok?`<div class="dg-cp ok">✓ <b>${esc(pc[0].t)}</b> confirmado por: ${esc(TESTS[cp.ok].n)}</div>`:cp.okd&&!cp.falta?`<div class="dg-cp av">⚠ O teste direto (${esc(TESTS[cp.okd].n)}) deu OK. Reveja esta causa antes de trocar a peça.</div>`:cp.falta?`<div class="dg-cp pend">Antes de trocar a peça, confirme <b>${esc(pc[0].t)}</b> com: ${esc(TESTS[cp.falta].n)}</div>`:'':''}
  ${nx?`<small class="dg-gnx">Faça agora · ~${px.min} min · ${reg} de ${can.length} testes feitos</small>${px.why?`<small class="dg-why">${esc(px.why)}</small>`:''}${(()=>{UI.gcard=nx;const h=tcard(o,nx,sug.get(nx),av);UI.gcard=null;return h})().replace('<details><summary>Como fazer','<details open><summary>Como fazer')}`:`<p class="muted" style="margin:8px 0 0">Todos os testes indicados foram feitos. ${C.length?'Se um deles deu fora, toque em “Achei o defeito”.':''} Para outro teste, toque em “Ver lista”.</p>`}
  <div class="dg-feitos">${(()=>{/* 2.41.1: muitos testes feitos viram "+N": os "Fora" e "?" aparecem primeiro */const ord=feitos.slice().sort((a,b)=>(res(d,a)=='ok')-(res(d,b)=='ok')),mx=UI.gfz||ord.length<=5?ord.length:4,mais=ord.length-mx;return ord.slice(0,mx).map(t=>{const r=res(d,t);return`<button type="button" class="dg-fz r-${r}" onclick="DG.ui.glista=1;render()">${r=='ok'?'✓':r=='falha'?'✗':'?'} ${esc(TESTS[t].n)}</button>`}).join('')+(mais>0?`<button type="button" class="dg-fz dg-fzm" onclick="DG.ui.gfz=1;render()">+${mais} feitos</button>`:'')})()}<button type="button" class="dg-fz dg-gout" onclick="DG.ui.glista=1;render();setTimeout(()=>{const i=document.getElementById('dgtb-add');if(i){i.scrollIntoView({block:'center'});i.focus()}},60)">+ Outro teste</button></div></div>`}
 /* ---- 2.52.0: cartão "quando a falha acontece" + combustível + dados ao vivo ---- */
 const VIVO=[['rpm','Rotação (rpm)','numeric'],['ect','Temperatura (°C)','numeric'],['map','MAP (kPa)','decimal'],['maf','MAF (g/s)','decimal'],['tps','TPS (% ou V)','decimal'],['av','Avanço (°)','decimal'],['ti','Tempo de injeção (ms)','decimal'],['st','STFT (%)','decimal'],['lt','LTFT (%)','decimal']];
+/* 2.65.0: valores da tela de dados ao vivo do scanner (mesmos nomes do freeze frame + MAF, TPS, avanço e tempo de injeção) */
+function lerVivo(txt){const f=lerFF(txt),o={};[['rpm','rpm'],['temp','ect'],['map','map'],['stft','st'],['ltft','lt']].forEach(([a,b])=>{if(f[a]!=null)o[b]=f[a]});
+ const t=norm(String(txt||'')).replace(/,/g,'.').replace(/\b(?:b|banco|bank)\s?[12]\b/g,' '),n='[^0-9+\\-\\n]{0,24}?';
+ [['maf','(?:\\bmaf\\b|fluxo de (?:massa de )?ar|mass air ?flow|vazao de ar|massa de ar)'+n+'(\\d{1,3}(?:\\.\\d{1,2})?)'],
+  ['tps','(?:\\btps\\b|posicao (?:da )?borboleta|borboleta|throttle(?: position)?)'+n+'(\\d{1,3}(?:\\.\\d{1,2})?)'],
+  ['av','(?:avanco(?: de ignicao| da ignicao)?|ignition (?:timing|advance)|timing advance|ponto de ignicao)'+n+'(-?\\d{1,2}(?:\\.\\d)?)'],
+  ['ti','(?:tempo de injecao|injection (?:time|pulse(?: width)?)|pulso (?:de |do )?inje\\w*|largura de pulso|\\bti\\b)'+n+'(\\d{1,2}(?:\\.\\d{1,2})?)']]
+  .forEach(([k,rx])=>{const m=t.match(new RegExp(rx));if(m)o[k]=m[1].replace('.',',')});return o}
 function vivoAval(o,v){const n=k=>{const x=parseFloat(String(v[k]==null?'':v[k]).replace(',','.'));return isFinite(x)?x:null},L=[],lt=litros(o);
  const chk=(k,ok,txt,tid,val)=>{if(n(k)==null)return;L.push({k,ok,txt,tid,val})};
  chk('rpm',n('rpm')>=600&&n('rpm')<=1000,'Rotação 600–1.000 rpm','idle',v.rpm);
@@ -1151,7 +1185,8 @@ function ctxResumo(d){const cn=d.cond||[],cb=d.comb||{},a=[];cn.forEach(c=>{cons
  if(d.agora)a.push(d.agora=='sim'?'acontecendo agora':'não está acontecendo agora');if(cb.tq)a.push({gas:'gasolina',eta:'etanol',mist:'mistura'}[cb.tq]);return a.join(' · ')}
 function ctxHTML(o){const d=dgOf(o),cn=d.cond||[],cb=d.comb||{},vv=d.vivo||{},vl=vivoAval(o,vv),fora=vl.filter(x=>!x.ok),cheio=cn.length||d.agora||cb.tq,feitos=Object.values(d.t||{}).some(r=>r&&r.r);
  const ch=(k,lb,on,fn)=>`<button type="button" class="dq-ch${on?' on':''}" aria-pressed="${!!on}" onclick="${fn}">${lb}</button>`;
- return`<details class="card dg-ctx"${!cheio&&!feitos?' open':''}><summary><b>Quando a falha acontece</b><small>${cheio?esc(ctxResumo(d)):'Responder melhora o acerto'}${vl.length?` · dados ao vivo: ${fora.length?plural(fora.length,'fora','fora'):'tudo ok'}`:''}</small></summary>
+ /* 2.65.0: fica recolhido, abaixo do teste da vez (um passo por vez) */
+ return`<details class="card dg-ctx"${UI.ctxOpen?' open':''} ontoggle="DG.ui.ctxOpen=this.open"><summary><b>Quando a falha acontece</b><small>${cheio?esc(ctxResumo(d)):'Toque para responder · melhora o acerto'}${vl.length?` · dados ao vivo: ${fora.length?plural(fora.length,'fora','fora'):'tudo ok'}`:''}</small></summary>
  <div class="dq-chs" role="group" aria-label="Quando acontece">${CONDS.map(([k,l])=>ch(k,l,cn.includes(k),`DG.cond('${k}')`)).join('')}</div>
  <div class="dq-row"><span>Está acontecendo agora?</span>${ch('s','Sim',d.agora=='sim',"DG.ctx('agora','sim')")}${ch('n','Não',d.agora=='nao',"DG.ctx('agora','nao')")}</div>
  <div class="dq-row"><span>No tanque</span>${[['gas','Gasolina'],['eta','Etanol'],['mist','Mistura']].map(([k,l])=>ch(k,l,cb.tq==k,`DG.comb('tq','${k}')`)).join('')}</div>
@@ -1205,6 +1240,7 @@ function Vdiag(){autoConf();if(S.id){const o0=od(S.id);if(o0)return Vtrab(o0)}
  let b='';
  if(k=='and'){const conc=O.filter(o=>o.dg.fim).slice(-10).reverse();
   b=(DONO()&&!taxa()?`<div class="fbar">${svgi('alert')}<span>Defina o valor da <b>cobrança do diagnóstico</b> para ela entrar sozinha na O.S.</span><button class="sm" onclick="DG.tab('eq')">Definir</button></div>`:'')+sech('Em andamento',and.length?plural(and.length,'carro','carros'):'')+(and.slice().reverse().map(dgCard).join('')||empty('diag','Nenhum diagnóstico em andamento. Toque em “+ Diagnosticar” para começar.'))+
+   (E=>E.length?sech('Esperando diagnóstico',plural(E.length,'carro','carros'))+E.slice(0,6).map(espCard).join('')+(E.length>6?`<p class="muted">E mais ${E.length-6} no pátio.</p>`:''):'')(espDg())+
    (O.filter(o=>o.dg.fim&&!(o.dg.conf&&o.dg.conf.r=='ok')).length?sech('Confirmar o reparo',plural(O.filter(o=>o.dg.fim&&!(o.dg.conf&&o.dg.conf.r=='ok')).length,'carro','carros'))+O.filter(o=>o.dg.fim&&!(o.dg.conf&&o.dg.conf.r=='ok')).slice(-10).reverse().map(dgCard).join(''):'')+
    (conc.filter(o=>o.dg.conf&&o.dg.conf.r=='ok').length?sech('Concluídos recentemente','')+conc.filter(o=>o.dg.conf&&o.dg.conf.r=='ok').map(dgCard).join(''):'')+
    `<details class="card dg-how"${(db.dcasos||[]).length||O.length?'':' open'}><summary><b>Como funciona</b></summary><ol><li>Toque em <b>+ Diagnosticar</b> (ou num carro em andamento).</li><li>Informe os <b>códigos de falha</b>: digite ou tire uma <b>foto da tela do scanner</b>. Depois os <b>sintomas</b>.</li><li>Veja o <b>caminho rápido</b> dos casos parecidos, as causas prováveis e faça os testes marcando o resultado.</li><li>Achou o defeito? Salve: ele entra nos <b>Casos resolvidos</b> e preenche o <b>Laudo</b> da O.S. Na O.S. fica só o registro.</li></ol></details>`}
@@ -1218,8 +1254,22 @@ function Vdiag(){autoConf();if(S.id){const o0=od(S.id);if(o0)return Vtrab(o0)}
  return head({ico:'diag',kick:'Motores gasolina, etanol e flex',title:'Diagnóstico',c:DCOL,right:`<button class="pr hb" onclick="DG.novo()">+ Diagnosticar</button>`})+
   `<div class="seg dg-seg4" role="group">${T.map(([x,t])=>`<button type="button" class="${k==x?'on':''}" aria-pressed="${k==x}" onclick="DG.tab('${x}')">${t}</button>`).join('')}<button type="button" class="${xo?'on':''}" aria-pressed="${!!xo}" aria-expanded="${!!UI.tx}" onclick="DG.ui.tx=!DG.ui.tx;render()">${xo?xo[1]:'Mais'} ▾</button></div>${UI.tx?`<div class="dg-txm">${TX.map(([x,t])=>`<button type="button" class="sm${k==x?' on':''}" onclick="DG.ui.tx=0;DG.tab('${x}')">${t}</button>`).join('')}</div>`:''}`+b}
 const srchIn=(ph,v,fn)=>`<div class="srch">${svgi('search')}<input ${fn.includes('cq')?'id="dgcqi"':''} type="search" placeholder="${ph}" value="${esc(v)}" oninput="${fn}"></div>`;
-function dgCard(o){const d=o.dg,v=vh(o.veh),c=cl(o.cli),[s,col]=dgInfo(o);
- return lcard({c:d.fim?KG:KA,n:'O.S. '+esc(o.num),pill:mb(s,col),t:esc(vlabel(v)),m:`${esc(c.nome||'Sem cliente')}${d.def?' · Defeito: '+esc(d.def):''}`,f:(d.cod||[]).map(x=>`<span class="dg-ro sm">${esc(x)}</span>`).join('')+(d.sin||[]).map(x=>SYM[x]?mb(esc(SYM[x].t)):'').join(''),on:`DG.open('${o.id}')`})}
+/* 2.65.0: na lista, o carro em andamento mostra o próximo teste do guiado e há quanto tempo está parado */
+function proxDe(o){try{const d=dgOf(o);if(d.fim||!d.cod.length&&!d.sin.length)return'';const av=eqSet(),M=matchCases(o),sug=suggestions(o,M),C=causesFor(o,M);
+ {const pc0=pctCausas(C),cp=contraProva(o,pc0,av);if(cp&&cp.falta&&!sug.has(cp.falta))sug.set(cp.falta,{from:[],hist:0,ord:sug.size})}
+ const ids=[...sug.keys()].sort((a,b)=>{const A=sug.get(a),B=sug.get(b);return(B.hist-A.hist)||((B.apr||0)-(A.apr||0))||(A.ord-B.ord)}),can=ids.filter(t=>TESTS[t]&&(hasEq(TESTS[t],av)||res(d,t)));
+ const px=proxTeste(o,can,C,av);return px&&px.t&&TESTS[px.t]?TESTS[px.t].n:''}catch(x){return''}}
+const haTxt=ts=>{const m=Math.max(1,Math.round((Date.now()-ts)/60000));return m<60?'há '+m+' min':m<1440?'há '+Math.round(m/60)+' h':'há '+plural(Math.round(m/1440),'dia','dias')};
+const ultAt=o=>Math.max(0,...Object.values((o.dg&&o.dg.t)||{}).map(r=>r&&+r.at||0));
+function dgCard(o){const d=o.dg,v=vh(o.veh),c=cl(o.cli),[s,col]=dgInfo(o),nx=!d.fim?proxDe(o):'',ua=!d.fim?ultAt(o):0;
+ return lcard({c:d.fim?KG:KA,n:'O.S. '+esc(o.num),pill:mb(s,col),t:esc(vlabel(v)),m:`${esc(c.nome||'Sem cliente')}${d.def?' · Defeito: '+esc(d.def):''}`,f:(d.cod||[]).map(x=>`<span class="dg-ro sm">${esc(x)}</span>`).join('')+(d.sin||[]).map(x=>SYM[x]?mb(esc(SYM[x].t)):'').join('')+
+  (x=>x?`<small class="dg-cnx">${x}</small>`:'')(d.fim?'':[nx?'<b>Próximo:</b> '+esc(nx):'',d.tm?'⏱ '+tmTxt(tmMs(d)):'',ua?'último teste '+haTxt(ua):''].filter(Boolean).join(' · ')),on:`DG.open('${o.id}')`})}
+/* 2.65.0: carros no pátio sem diagnóstico começado, com relato de quem precisa de scanner/testes (luz, falha, não pega…), dos últimos 30 dias */
+const RXDG=/\b(luz|injecao|injetor|falh\w*|codigo|scanner|eletric\w*|nao (?:pega|liga|da partida)|morre|apag\w*|marcha lenta|lenta|engasg\w*|tranc\w*|bateria|alternador|sensor|sonda|abs|airbag|consumo|perde (?:forca|potencia)|sem forca|fraco|fumac\w*|esquent\w*|superaquec\w*|partida|ignicao|bobina|vela|check|pisca|painel)\b/;
+const espDg=()=>{const lim=new Date(Date.now()-30*864e5).toISOString().slice(0,10);return db.orders.filter(o=>!started(o)&&!o.dgNao&&['Aberta','Em andamento'].includes(o.status)&&RXDG.test(norm(o.problema||''))&&String(o.aberta||'')>=lim).sort((a,b)=>String(a.aberta||'').localeCompare(String(b.aberta||'')))};
+function espCard(o){const v=vh(o.veh),c=cl(o.cli),dd=o.aberta?Math.round((new Date(today()+'T12:00')-new Date(o.aberta+'T12:00'))/864e5):0;
+ return lcard({c:'var(--mut)',n:'O.S. '+esc(o.num),pill:mb(dd>0?'esperando '+plural(dd,'dia','dias'):'entrou hoje',dd>1?KR:KM),t:esc(vlabel(v)),m:`${esc(c.nome||'Sem cliente')} · ${esc(String(o.problema).slice(0,80))}`,
+  f:`<span class="sp"></span><button type="button" class="sm" onclick="event.stopPropagation();DG.semDg('${o.id}')">Não precisa</button><button type="button" class="sm pr" onclick="event.stopPropagation();DG.open('${o.id}')">Diagnosticar</button>`,on:`DG.open('${o.id}')`})}
 function topCodes(){const m=new Map(),mm=new Map();casos().forEach(c=>{(c.cod||[]).forEach(x=>m.set(x,(m.get(x)||0)+1));const md=modNome(c.veh);if(md)mm.set(md,(mm.get(md)||0)+1)});const t=[...[...mm.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),...[...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6)];
  return t.length?`<div class="dg-chips dg-chrow" style="margin:8px 0 10px">${t.map(([c,n])=>`<button type="button" class="dg-chip" onclick="document.querySelector('.srch input').value='${c}';DG.casoQ('${c}')">${c} · ${n}</button>`).join('')}</div>`:''}
 function casoHTML(c){const v=c.veh||{},o=c.os?od(c.os):null,pc=(c.pecas&&c.pecas.length?c.pecas:o?(o.items||[]).filter(i=>/pe[çc]a/i.test(i.t||'')&&i.d).map(i=>i.d):[]),
@@ -1525,6 +1575,20 @@ DG.TESTS=TESTS;DG.SIS=SISTEMAS;DG.ui=UI;Object.assign(DG,{
 .dg-seg3 button{font-size:13.5px;padding-left:6px;padding-right:6px}
 .dg-acc{border-top:1px solid var(--ln);margin-top:10px;padding-top:10px}.dg-acc>b{display:block;font-size:14px;margin-bottom:6px}.dg-acc>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dg-acc span{font-size:12.5px;color:var(--mut)}.dg-acc span b{display:block;font-size:20px;color:var(--ink)}.dg-acc>small{display:block;margin-top:6px;font-size:12px}
 `;document.head.appendChild(st2)}
+/* 2.65.0: tela mais limpa (caminho rápido e "neste modelo" recolhem), histórico com a última O.S., mais usados, foto dos dados ao vivo, próximo teste na lista */
+{const st3=document.createElement('style');st3.id='dg-css-265';st3.textContent=`
+.dg-fast>summary,.dg-mod>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0}
+.dg-fast>summary::-webkit-details-marker,.dg-mod>summary::-webkit-details-marker{display:none}
+.dg-fast>summary::after,.dg-mod>summary::after{content:'▾';color:var(--mut);margin-left:auto;order:2}
+.dg-fast[open]>summary::after,.dg-mod[open]>summary::after{content:'▴'}
+.dg-fast>summary small,.dg-mod>summary small{order:3;flex-basis:100%;font-size:15px}
+.dg-fast[open]>summary,.dg-mod[open]>summary{margin-bottom:8px}
+.dg-hist summary .dg-hult{display:block;font-size:15px;color:var(--mut);margin:2px 0 0 18px}.dg-hmc{color:#C2412A}
+.dg-mu{margin-top:8px}.dg-mus{margin:4px 0 10px}
+.dg-vfoto{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px}.dg-vfoto .btn{display:inline-flex;align-items:center;gap:6px;margin:0;min-height:48px}.dg-vfoto svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.dg-vfoto small{flex:1 1 180px;font-size:15px}
+.dg-vivo input.dg-lido{outline:2px solid var(--hi);background:color-mix(in srgb,var(--hi) 14%,var(--sf))}
+.dg-cnx{display:block;flex-basis:100%;font-size:15px;color:var(--mut);margin-top:4px;line-height:1.35}.dg-cnx b{color:var(--ink,inherit)}
+`;document.head.appendChild(st3)}
 G.DG=DG;G.DGtab=DGtab;G.DGrec=DGrec;G.dgInfo=dgInfo;G.Vdiag=Vdiag;
 /* "+ Diagnosticar": depois de criar a O.S., abre direto na aba Diagnóstico */
 if(typeof go=='function'){const _go=go;go=function(v,id,tab,f){if(v=='order'&&DG.next){DG.next=null;return _go('diag',id)}return _go(v,id,tab,f)}}
