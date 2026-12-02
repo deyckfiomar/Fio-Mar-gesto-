@@ -30,8 +30,11 @@ G.txKey=(f,parc)=>{parc=parseInt(parc)||1;if(f=='Débito')return'deb';if(f=='Cr�
 G.txPct=k=>{const v=(db.cfg||{})[TXC[k]];return v==null||v===''||isNaN(+v)?null:+v};
 const r2=v=>Math.round(v*100)/100,pctS=v=>String(+(+v).toFixed(2)).replace('.',',');
 const temParc=f=>f=='Crédito'||f=='Parcelado';
+/* 2.63.1: preferência do Receber. O dono guarda na oficina; o mecânico não pode mudar o cfg (gatilho do banco), então guarda neste aparelho */
+const rcPref=(k,d)=>{try{const x=localStorage.getItem('rc_'+k);if(x!=null)return +x}catch(e){}const c=(db.cfg||{})[k];return c==null?d:+c};
+const rcPrefSet=(k,v)=>{v=v?1:0;if(DONO()){db.cfg=db.cfg||{};if(db.cfg[k]!==v){db.cfg[k]=v;save()}try{localStorage.removeItem('rc_'+k)}catch(e){}}else try{localStorage.setItem('rc_'+k,v)}catch(e){}};
 G.recebe=function(id,pre){const o=od(id||S.id);if(!o||!o.id)return;const rest=resto(o);if(rest<=0.005)return toast('A O.S. '+o.num+' já está paga');
- let fm=(pre&&pre.forma)||'PIX';if(fm=='Cartão')fm='Crédito';RC={id:o.id,forma:fm,txEd:0,rep:(db.cfg||{}).txRep?1:0};const c=cl(o.cli),v=pre&&pre.valor!=null?+pre.valor:rest,pc=(pre&&pre.parc)||(fm=='Parcelado'?2:1);
+ let fm=(pre&&pre.forma)||'PIX';if(fm=='Cartão')fm='Crédito';RC={id:o.id,forma:fm,txEd:0,rep:rcPref('txRep',0)?1:0,ent:o.status=='Concluída'};const c=cl(o.cli),v=pre&&pre.valor!=null?+pre.valor:rest,pc=(pre&&pre.parc)||(fm=='Parcelado'?2:1);
  sheet('Receber · O.S. '+e(o.num),`<form id="rcf" onsubmit="event.preventDefault();recebeOk()" oninput="recebeTx()">
  <p class="muted" style="margin:-4px 0 10px">${e(c.nome||'Sem cliente')}${o.veh?' · '+e(vlabel(vh(o.veh))):''} · falta <b style="color:var(--ink)">${R(rest)}</b></p>
  <label>Valor recebido (R$)<input name="valor" inputmode="decimal" data-num="1" autocomplete="off" value="${nShow(v)}"></label>
@@ -41,11 +44,12 @@ G.recebe=function(id,pre){const o=od(id||S.id);if(!o||!o.id)return;const rest=re
  <label id="rcparc" ${temParc(RC.forma)?'':'hidden'}>Parcelas<input name="parc" inputmode="numeric" value="${pc}"></label>
  <div id="rctx" class="rctx" ${ehCartao(RC.forma)?'':'hidden'}><label><span id="rctxl">Taxa da maquininha</span><input name="txp" autocomplete="off" oninput="recebeTxEd()"></label><div class="rcrep" role="group" aria-label="Quem paga a taxa"><button type="button" data-r="0" onclick="recebeRep(0)">Eu pago</button><button type="button" data-r="1" onclick="recebeRep(1)">Cliente paga</button></div><div id="rctxr" class="rctxr"></div></div>
  <label>Data<input type="date" name="data" data-cru="1" value="${(pre&&pre.data)||today()}" max="${today()}"></label>
+ ${RC.ent?`<label class="rcent"><input type="checkbox" name="ent" ${rcPref('rcEnt',1)?'checked':''} onchange="rcPrefSet('rcEnt',this.checked)"><span>Entregar o carro ao quitar<small>A O.S. vai para Entregue quando o valor fechar</small></span></label>`:''}
  <div class="bar" style="margin:12px 0 0"><button class="pr">Registrar pagamento</button>${typeof pixCobra=='function'?`<button type="button" onclick="closeM();pixCobra('${o.id}')">Cobrar com Pix</button>`:''}</div></form>`);recebeTx(1)};
-G.recebeTxEd=()=>{if(RC)RC.txEd=1};
+G.recebeTxEd=()=>{if(RC)RC.txEd=1};G.rcPrefSet=rcPrefSet;
 /* 2.62.2: repassar a taxa ao cliente. O valor digitado é o que abate da O.S. e o que a oficina recebe; no cartão passa o valor com a taxa */
 const cobRep=(v,p)=>r2(v/(1-p/100));
-G.recebeRep=r=>{if(!RC)return;RC.rep=r?1:0;db.cfg=db.cfg||{};if(!!db.cfg.txRep!=!!r){db.cfg.txRep=r?1:0;save()}recebeTx()};
+G.recebeRep=r=>{if(!RC)return;RC.rep=r?1:0;rcPrefSet('txRep',r);recebeTx()};
 /* mostra a taxa e quanto a oficina recebe de verdade */
 G.recebeTx=function(troca){const f=$q('#rcf');if(!f||!RC)return;const fm=f.forma.value,cart=ehCartao(fm),box=$q('#rctx');if(box)box.hidden=!cart;if(!cart)return;
  const k=txKey(fm,f.parc.value),cfg=txPct(k);if(troca||!RC.txEd){f.txp.value=cfg!=null?pctS(cfg):'';RC.txEd=0}
@@ -63,9 +67,11 @@ G.recebeOk=function(){const f=$q('#rcf'),o=RC&&od(RC.id);if(!f||!o)return;const 
  if(!(v>0))return toast('Informe um valor maior que zero');if(v>rest+0.005)return toast('Valor maior que o restante da O.S. ('+R(Math.max(0,rest))+')');
  const fm=f.forma.value,parc=Math.max(1,parseInt(f.parc.value)||1),pg={id:uid(),forma:fm=='Crédito'&&parc>1?'Parcelado':fm,valor:r2(v),parc:String(temParc(fm)?parc:1),data:f.data.value||today()};let msg='';
  if(ehCartao(fm)){const p=nBR(f.txp.value);if(f.txp.value.trim()&&!(isFinite(p)&&p>=0&&p<30))return toast('Taxa inválida. Digite a % da maquininha, por exemplo 3,19');
-  if(p>0){pg.txp=+p.toFixed(2);if(RC.rep){pg.cob=cobRep(v,p);pg.txcli=r2(pg.cob-v)}else pg.taxa=r2(v*p/100);const k=txKey(fm,parc);if(txPct(k)==null){db.cfg=db.cfg||{};db.cfg[TXC[k]]=pg.txp;msg=' · taxa de '+pctS(pg.txp)+'% guardada'}}}
- o.pags.push(pg);save();closeM();render(1);
- const fal=resto(o);toast((pg.cob?'Passe '+R(pg.cob)+' no cartão · ':'')+'Recebido '+R(v)+(pg.taxa?' (fica '+R(v-pg.taxa)+')':'')+' da O.S. '+o.num+(fal>0.005?' · falta '+R(fal):' · O.S. paga')+msg)};
+  if(p>0){pg.txp=+p.toFixed(2);if(RC.rep){pg.cob=cobRep(v,p);pg.txcli=r2(pg.cob-v)}else pg.taxa=r2(v*p/100);const k=txKey(fm,parc);if(txPct(k)==null&&DONO()){db.cfg=db.cfg||{};db.cfg[TXC[k]]=pg.txp;msg=' · taxa de '+pctS(pg.txp)+'% guardada'}}}
+ const ent=RC.ent&&f.ent&&f.ent.checked;o.pags.push(pg);save();closeM();
+ const fal=resto(o),entrega=ent&&fal<=0.005&&o.status=='Concluída'&&typeof stMuda=='function';
+ if(entrega)stMuda(o.id,'Entregue');else render(1);
+ toast((pg.cob?'Passe '+R(pg.cob)+' no cartão · ':'')+'Recebido '+R(v)+(pg.taxa?' (fica '+R(v-pg.taxa)+')':'')+' da O.S. '+o.num+(fal>0.005?' · falta '+R(fal):entrega?' · paga e entregue':' · O.S. paga')+msg)};
 /* configurar as taxas (Configurações) */
 G.editTaxas=function(){const T={};Object.keys(TXC).forEach(k=>{const v=txPct(k);T[TXC[k]]=v==null?'':pctS(v)});
  modal('Taxas da maquininha',[['txDeb','Débito (%)'],['txCred','Crédito à vista (%)'],['txP6','Crédito parcelado 2x a 6x (%)'],['txP12','Crédito parcelado 7x a 12x (%)']],T,o=>{
@@ -228,9 +234,11 @@ try{V.receber=Vreceber}catch(x){}
 G.editHorario=function(){const H=typeof agHor=='function'?agHor():{i:8,f:17,sab:12,dom:0},hs=(a,b)=>{const L=[];for(let h=a;h<=b;h++)L.push(pad(h)+':00');return L},n=v=>v=='Fechado'?0:parseInt(v);
  modal('Horário da oficina',[['i','Abre às','select',hs(5,12)],['f','Fecha às (segunda a sexta)','select',hs(12,23)],['sab','Sábado até','select',['Fechado',...hs(10,20)]],['dom','Domingo até','select',['Fechado',...hs(10,20)]]],
   {i:pad(H.i)+':00',f:pad(H.f)+':00',sab:H.sab?pad(H.sab)+':00':'Fechado',dom:H.dom?pad(H.dom)+':00':'Fechado'},o=>{db.cfg=db.cfg||{};db.cfg.agIni=n(o.i);db.cfg.agFim=n(o.f);db.cfg.agSab=n(o.sab);db.cfg.agDom=n(o.dom);save();render()})};
+G.revLiga=function(on){if(!DONO())return;db.cfg=db.cfg||{};if(on)delete db.cfg.semRev;else db.cfg.semRev=1;save();render();toast(on?'Lembrete de troca de óleo ligado':'Lembrete de troca de óleo desligado')};
 G.cfgExtra=function(){if(typeof cfgSec!='function')return'';const H=typeof agHor=='function'?agHor():null;
  const TX=Object.keys(TXC).map(k=>[TXN[k],txPct(k)]);
- return(DONO()?cfgSec('tax','Taxas da maquininha',`<div class="card"><p style="margin:0 0 8px">${TX.map(([n,v])=>`${n}: <b>${v==null?'—':pctS(v)+'%'}</b>`).join('<br>')}</p><p class="muted" style="font-size:13px;margin:0 0 10px">No Receber, o cartão já desconta a taxa e mostra quanto fica para a oficina. A taxa entra nas Finanças como despesa “Taxa de cartão”.</p><button class="sm pr" style="margin:0" onclick="editTaxas()">Alterar taxas</button></div>`):'')+(H?cfgSec('hor','Horário da oficina',`<div class="card"><p style="margin:0 0 8px">Segunda a sexta: <b>${pad(H.i)}:00 às ${pad(H.f)}:00</b><br>Sábado: <b>${H.sab?'até '+pad(H.sab)+':00':'fechado'}</b> · Domingo: <b>${H.dom?'até '+pad(H.dom)+':00':'fechado'}</b></p><p class="muted" style="font-size:13px;margin:0 0 10px">A agenda só oferece horários livres dentro deste horário.</p>${DONO()?'<button class="sm pr" style="margin:0" onclick="editHorario()">Alterar horário</button>':''}</div>`):'')+
+ const semRev=!!(db.cfg||{}).semRev;
+ return(DONO()?cfgSec('rev','Lembrete de troca de óleo',`<div class="card"><p style="margin:0 0 10px">${semRev?'<b>Desligado.</b> O Painel não mostra o aviso para chamar o cliente para a troca de óleo ou revisão.':'<b>Ligado.</b> O Painel avisa quando faz '+(+((db.cfg||{}).revMeses)||6)+' meses da última troca de óleo ou revisão do carro.'}</p><div class="rcrep" role="group" aria-label="Lembrete de troca de óleo"><button type="button" class="${semRev?'':'on'}" aria-pressed="${!semRev}" onclick="revLiga(1)">Ligado</button><button type="button" class="${semRev?'on':''}" aria-pressed="${semRev}" onclick="revLiga(0)">Desligado</button></div></div>`):'')+(DONO()?cfgSec('tax','Taxas da maquininha',`<div class="card"><p style="margin:0 0 8px">${TX.map(([n,v])=>`${n}: <b>${v==null?'—':pctS(v)+'%'}</b>`).join('<br>')}</p><p class="muted" style="font-size:13px;margin:0 0 10px">No Receber, o cartão já desconta a taxa e mostra quanto fica para a oficina. A taxa entra nas Finanças como despesa “Taxa de cartão”.</p><button class="sm pr" style="margin:0" onclick="editTaxas()">Alterar taxas</button></div>`):'')+(H?cfgSec('hor','Horário da oficina',`<div class="card"><p style="margin:0 0 8px">Segunda a sexta: <b>${pad(H.i)}:00 às ${pad(H.f)}:00</b><br>Sábado: <b>${H.sab?'até '+pad(H.sab)+':00':'fechado'}</b> · Domingo: <b>${H.dom?'até '+pad(H.dom)+':00':'fechado'}</b></p><p class="muted" style="font-size:13px;margin:0 0 10px">A agenda só oferece horários livres dentro deste horário.</p>${DONO()?'<button class="sm pr" style="margin:0" onclick="editHorario()">Alterar horário</button>':''}</div>`):'')+
  cfgSec('msg','Mensagens do WhatsApp',`<div class="card"><p class="muted" style="font-size:13px;margin:0 0 10px">${MSG0.map(x=>x[1]).join(' · ')}. Aparecem no botão "Mensagens" da O.S. e do cliente.</p>${DONO()?'<button class="sm pr" style="margin:0" onclick="msgsEdit()">Editar os textos</button>':''}</div>`)};
 
 /* =============== 5) abas da O.S. em uma linha: mantém a aba atual à vista =============== */
@@ -259,6 +267,7 @@ body:has(.qbar) #vzfab{transform:translateY(-70px)}
 .rcq{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
 .rcfp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
 .rctx{margin:10px 0 2px;padding:10px 12px 12px;border:1px solid var(--ln);border-radius:12px;background:color-mix(in srgb,var(--hi) 6%,transparent)}.rctx label{margin:0}.rctxr{font-size:14px;margin-top:8px;line-height:1.45}.rctxv{color:#2E8B57;font-size:16px}.rctxc{font-size:22px;color:var(--ink)}
+.rcent{display:flex;gap:12px;align-items:flex-start;margin:12px 0 0;padding:12px;border:1px solid var(--ln);border-radius:10px;cursor:pointer}.rcent input{width:24px;height:24px;margin:2px 0 0;flex:none;accent-color:#F5B700}.rcent span{display:block;font-weight:600}.rcent small{display:block;font-weight:400;color:var(--mut,#888);font-size:14px;margin-top:2px}
 .rcrep{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.rcrep button{min-height:48px;margin:0;font-size:15px;border-radius:10px;border:1px solid var(--ln);background:transparent;color:var(--ink)}.rcrep button.on{background:var(--hi,#F5B700);color:#17181A;border-color:transparent;font-weight:700}
 .rcf{margin:0;min-height:48px;border-radius:12px;font-weight:700;border:1px solid var(--ln);background:transparent;color:var(--ink)}.rcf.on{background:var(--hi);border-color:var(--hi);color:#1a1a1a}
 /* arrastar */
