@@ -42,13 +42,16 @@ addEventListener('popstate',ev=>{if(IGN>0){IGN--;return}
 function reabre(ov,md0,tela){if(!ov||S.v+'|'+S.id!=tela)return;const pai=md.firstElementChild,paiMD=typeof MD!='undefined'?MD:null;
  if(pai&&pai!==ov&&typeof RETS!='undefined')RETS.push(()=>{md.innerHTML='';md.appendChild(pai);MD=paiMD});
  if(pai)SUJO=true;else VOLTA=true;/* com janela por baixo o observador não roda de novo */md.innerHTML='';md.appendChild(ov);if(typeof MD!='undefined')MD=md0;const f=ov.querySelector('form');if(f)delete f.dataset.sent}
+/* 2.64.0: atalho do ícone (./?a=os|patio|receber|diag): abre no lugar da última tela, depois de montar o histórico */
+let ATL=null;try{const q=new URLSearchParams(location.search);ATL=q.get('a');if(ATL){q.delete('a');history.replaceState(history.state,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}}catch(x){}
+const atl=()=>{if(!ATL||typeof atalho!='function')return;const a=ATL;ATL=null;setTimeout(()=>{try{atalho(a)}catch(x){}},0)};
 /* chamado quando o app abre já logado: volta para a última tela e monta o histórico Painel → tela */
 G.navRestaura=function(){let t=null;try{t=JSON.parse(localStorage.getItem(K)||'null')}catch(x){}
- if(t&&t.v&&V[t.v]&&Date.now()-(t.em||0)<MAXH*36e5&&!['dash'].includes(t.v)){if(t.id&&t.v=='order'&&!od(t.id))t=null;if(t){S.v=t.v;S.id=t.id||null;S.tab=t.tab||'resumo';S.f=t.f||{};if(t.v=='quote'){const q=db.quotes.find(x=>x.id==t.q);if(q)S.q=q;else S.v='quotes'}}}
+ if(!ATL&&t&&t.v&&V[t.v]&&Date.now()-(t.em||0)<MAXH*36e5&&!['dash'].includes(t.v)){if(t.id&&t.v=='order'&&!od(t.id))t=null;if(t){S.v=t.v;S.id=t.id||null;S.tab=t.tab||'resumo';S.f=t.f||{};if(t.v=='quote'){const q=db.quotes.find(x=>x.id==t.q);if(q)S.q=q;else S.v='quotes'}}}
  seguro();
- try{history.replaceState({fm:1,s:{v:'dash',id:null,tab:'resumo',f:{}},y:0},'');if(S.v!='dash')history.pushState({fm:1,s:snap(),y:0},'')}catch(x){}PRONTO=true};
+ try{history.replaceState({fm:1,s:{v:'dash',id:null,tab:'resumo',f:{}},y:0},'');if(S.v!='dash')history.pushState({fm:1,s:snap(),y:0},'')}catch(x){}PRONTO=true;atl()};
 /* se a tela guardada não abre (registro apagado), cai no Painel em vez de ficar em branco */
 function seguro(){try{const h=V[S.v]&&V[S.v]();if(typeof h!='string')throw 0}catch(x){S.v='dash';S.id=null}}
-G.navLogin=function(){try{history.replaceState({fm:1,s:snap(),y:0},'')}catch(x){}PRONTO=true;guarda()};
+G.navLogin=function(){try{history.replaceState({fm:1,s:snap(),y:0},'')}catch(x){}PRONTO=true;guarda();atl()};
 if(typeof SES!='undefined'&&SES&&!PRONTO){navRestaura();render()}
 })(window);

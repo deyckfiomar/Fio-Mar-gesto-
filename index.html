@@ -14,7 +14,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" href="icon-192.png?v=2">
-<script defer src="jspdf.umd.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{--bg:#E6E7E9;--sf:#fff;--ink:#191B1E;--mut:#5C6269;--ln:#D0D3D7;--ac:#1E2124;--on:#FFC81A;--hi:#F5B700;--gr:#17181A;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -717,6 +716,7 @@ function editItem(w,n,os){const i=w.items[n];if(!i)return;const lk=!!i.pid;
   w.items[n]=it;save();render();toast('Item atualizado')},0,()=>{if(os)rmOS(n);else{w.items.splice(n,1);save();render()}})}
 function addItem(w,pre){modal('Adicionar item',[['t','Tipo','select',['Serviço','Peça','Mão de obra']],['d','Descrição','text',0,1],['det','Detalhes (opcional)'],['q','Quantidade','number',0,1],['v','Valor unitário (R$)','number',0,1],['custo','Custo unitário (R$, opcional - usado no lucro)','number'],['ncm','NCM da peça (opcional, 8 dígitos)'],['ctrib','Cód. tributação nacional do serviço (opcional)']],{q:1,t:'Serviço',...(pre||{})},o=>{if(!(+o.q>0))return toast('Quantidade inválida');if(!(+o.v>=0))return toast('Valor inválido');if(o.custo!==''&&o.custo!=null&&!(+o.custo>=0))return toast('Custo inválido');const it={...o,q:+o.q,v:+o.v};if(o.custo===''||o.custo==null)delete it.custo;else it.custo=+o.custo;w.items.push(it);save();render()})}
 function saveQuote(quiet){const q=S.q;if(!q.cli){if(!quiet)toast('Escolha ou cadastre o cliente');return}if(!q.veh)q.veh='';
+ if(!q.data)q.data=today();/* 2.64.0: data de criação (aviso de rascunho parado) */
  if(q.novo){delete q.novo;db.qseq++;db.quotes.push(q)}else db.quotes[db.quotes.findIndex(x=>x.id==q.id)]=q;save();if(!quiet){const o=q.os&&od(q.os);if(o&&o.id&&q.status=='Aprovado'&&qDif(q,o).tem)return qSync();toast('Orçamento salvo')}}
 /* orçamento que já virou O.S.: levar as mudanças para a O.S. */
 const qKey=i=>i.iid||('d:'+(i.t||'')+'|'+String(i.d||'').trim().toLowerCase());
@@ -755,7 +755,7 @@ let WD=null;
 const empNome=()=>(db.cfg&&db.cfg.nome)||'Fio-Mar';
 const copiaTxt=t=>{try{return navigator.clipboard.writeText(t).then(()=>1,()=>0)}catch(x){return Promise.resolve(0)}};
 async function waDoc(gen,arg,phone,txt){
- if(noLib())return false;
+ if(await noLib())return false;
  toast(waNum(phone)?'Gerando o PDF...':'Cliente sem telefone no cadastro: você escolhe o contato na hora de enviar');CAP={};
  try{await gen(arg)}catch(er){CAP=null;toast('Não foi possível gerar o PDF');return false}
  const r=CAP;CAP=null;if(!r.blob)return false;
@@ -1003,13 +1003,15 @@ function mkDoc(title,num,meta,opt){
   d.setDrawColor(...PC.ln);d.line(M,285,W-M,285);tx([c.nome,c.cnpj&&'CNPJ '+c.cnpj,c.tel1].filter(Boolean).join('  ·  '),M,290,{g:1,s:8});tx(`Página ${i} de ${N}`,W-M,290,{a:'right',s:8,g:1})}
   return savePDF(d,name+'.pdf')};
  return Z}
-const noLib=()=>window.jspdf?0:(toast('A biblioteca de PDF não carregou. Verifique a conexão.'),1);
+/* 2.64.0: o jsPDF (355 KB) só carrega na hora de gerar o primeiro PDF; o app abre mais leve */
+let PDFL=null;const pdfLib=()=>window.jspdf?Promise.resolve(1):PDFL||(PDFL=new Promise(ok=>{const s=document.createElement('script');s.src='jspdf.umd.min.js';s.onload=()=>ok(window.jspdf?1:0);s.onerror=()=>{PDFL=null;s.remove();ok(0)};document.head.appendChild(s)}));
+const noLib=async()=>(await pdfLib())?0:(toast('A biblioteca de PDF não carregou. Verifique a conexão.'),1);
 const itemTab=(Z,items)=>{const cols=[{h:'Descrição',w:.52},{h:'Qtd',w:.1,a:'c'},{h:'Valor unit.',w:.19,a:'r'},{h:'Total',w:.19,a:'r'}],row=i=>[[i.d,i.det],i.q,R(i.v),R(i.q*i.v)],
  sv=items.filter(i=>i.t!='Peça'),pc=items.filter(i=>i.t=='Peça'),S1=sv.reduce((a,i)=>a+i.q*i.v,0),S2=pc.reduce((a,i)=>a+i.q*i.v,0);
  if(sv.length){Z.sec('Serviços (mão de obra)');Z.table(cols,sv.map(row))}if(pc.length){Z.sec('Peças e materiais');Z.table(cols,pc.map(row))}
  return[sv.length&&['Serviços',R(S1)],pc.length&&['Peças',R(S2)]].filter(Boolean)};
 async function genPDF(q){
- if(noLib())return;await fpre(q);if(!q.items.length)return toast('Adicione ao menos um item');saveQuote(1);render();
+ if(await noLib())return;await fpre(q);if(!q.items.length)return toast('Adicione ao menos um item');saveQuote(1);render();
  const cli=cl(q.cli),v=vh(q.veh),qv=Math.max(1,+(db.cfg&&db.cfg.qval)||7),Z=mkDoc('ORÇAMENTO',`Nº ${q.n}-${new Date().getFullYear()}`,['Emissão: '+D(today()),`Válido por ${qv} dias (até ${D(new Date(Date.now()+qv*864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10))})`,q.prazo&&'Prazo: '+q.prazo]);
  Z.parties(cli,v);const rows=itemTab(Z,q.items);if(+q.desc)rows.push(['Desconto','-'+R(q.desc)]);Z.totals(rows,'TOTAL',R(sum(q.items,q.desc)));
  Z.sec('Condições');Z.pay(q.prazo);Z.note('Observações',q.obs);
@@ -1018,7 +1020,7 @@ async function genPDF(q){
  const F=q.fotos||[];if(F.length){Z.sec('Fotos');Z.photos(F)}
  await Z.end(`Orcamento-${q.n}-${(cli.nome||'cliente').replace(/[^\w]+/g,'_')}`)}
 async function genOS(o){
- if(noLib())return;await fpre(o);const cli=cl(o.cli),v=vh(o.veh),Z=mkDoc('ORDEM DE SERVIÇO','Nº '+o.num,[o.aberta&&'Entrada: '+D(o.aberta),'Situação: '+o.status,o.mec&&'Mecânico: '+o.mec]);
+ if(await noLib())return;await fpre(o);const cli=cl(o.cli),v=vh(o.veh),Z=mkDoc('ORDEM DE SERVIÇO','Nº '+o.num,[o.aberta&&'Entrada: '+D(o.aberta),'Situação: '+o.status,o.mec&&'Mecânico: '+o.mec]);
  Z.parties(cli,v);Z.note('Problema relatado pelo cliente',o.problema);
  if(!o.items.length)Z.note('Serviços','Nenhum item lançado.');
  const rows=itemTab(Z,o.items);if(+o.desc)rows.push(['Desconto','-'+R(o.desc)]);
@@ -1029,7 +1031,7 @@ async function genOS(o){
  if(ass.sai)Z.sign({n:cli.nome,r:'Recebi o veículo em '+D(ass.sai.data),img:ass.sai.src});
  await Z.end(fname('OS',o))}
 async function genChecklist(o){
- if(noLib())return;await fpre(o);const cli=cl(o.cli),v=vh(o.veh),Z=mkDoc('CHECKLIST DO VEÍCULO','O.S. '+o.num,['Data: '+D(today()),o.mec&&'Vistoriador: '+o.mec]),{d,tx,W,M,CW}=Z;
+ if(await noLib())return;await fpre(o);const cli=cl(o.cli),v=vh(o.veh),Z=mkDoc('CHECKLIST DO VEÍCULO','O.S. '+o.num,['Data: '+D(today()),o.mec&&'Vistoriador: '+o.mec]),{d,tx,W,M,CW}=Z;
  const SCo={OK:[30,130,80],'Atenção':[217,119,6],Defeito:[180,60,40]},V3=['OK','Atenção','Defeito'],k=s=>CK.filter(n=>(o.ck[n]||{}).s==s).length,n0=CK.filter(n=>V3.includes((o.ck[n]||{}).s)).length;
  Z.parties(cli,v);
  const st=[['VERIFICADOS',n0+'/'+CK.length,PC.dk],['OK',k('OK'),SCo.OK],['ATENÇÃO',k('Atenção'),SCo['Atenção']],['DEFEITO',k('Defeito'),SCo.Defeito]],bw=(CW-9)/4;Z.need(26);
@@ -1053,7 +1055,7 @@ function richP(Z,parts,x,y,w,sz,lh,dry){const d=Z.d;let cx=x,cy=y;
   if(/^\s+$/.test(wd)){if(cx>x)cx+=ww;continue}if(cx+ww>x+w+.01&&cx>x){cx=x;cy+=lh}if(!dry)Z.tx(wd,cx,cy,{b,s:sz});cx+=ww}}
  return cy+lh}
 async function genRecibo(o){
- if(noLib())return;await fpre(o);if(!o.pags.length)return toast('Registre um pagamento antes de gerar o recibo');
+ if(await noLib())return;await fpre(o);if(!o.pags.length)return toast('Registre um pagamento antes de gerar o recibo');
  const cli=cl(o.cli),v=vh(o.veh),val=paid(o),rest=oTot(o)-val,last=o.pags[o.pags.length-1].data||today();
  let c0=null;const Z=mkDoc('RECIBO','O.S. '+o.num,[],{custom:1,foot:(i,N)=>{const c=Z.c,d=Z.d,fy=268;d.setDrawColor(...PC.ln);d.setLineWidth(.2);d.line(M,fy,W-M,fy);
    [c.razao,c.cnpj&&'CNPJ: '+c.cnpj,c.end,c.cidade].filter(Boolean).forEach((t,k)=>tx(t,M+2,fy+5+k*4,{s:7.5,g:1}));
@@ -1389,7 +1391,7 @@ function waNota(id){const n=nota(id),c=cl(n.cli),txt=`Olá, ${c.nome}! Segue a $
 function limparSim(){const k=NF().filter(n=>n.modo=='sim').length;if(!k)return toast('Nenhuma nota de simulação');db.notas=NF().filter(n=>n.modo!='sim');const c=db.cfg=db.cfg||{};c.fiscal={...(c.fiscal||{}),sim:{nfe:1,nfse:1}};save();render();toast(k+' nota(s) de simulação removida(s)')}
 
 /* ---- PDF de conferência (simulação) ---- */
-async function genNotaPDF(n){if(noLib())return;await fpre({});const D0=n.dados||{},nfe=n.tipo=='nfe',cli=cl(n.cli);
+async function genNotaPDF(n){if(await noLib())return;await fpre({});const D0=n.dados||{},nfe=n.tipo=='nfe',cli=cl(n.cli);
  const Z=mkDoc(nfe?'DANFE (SIMULAÇÃO)':'NFS-e (SIMULAÇÃO)',`Nº ${n.numero||'-'}${nfe?' · Série '+(n.serie||''):''}`,['Emissão: '+D(n.dt.slice(0,10)),'O.S. '+n.osn,'Situação: '+NST[n.status][0]]),{d,W}=Z;
  Z.cards({t:nfe?'DESTINATÁRIO':'TOMADOR',rows:[['Nome',cli.nome,1],['CPF/CNPJ',cli.doc],['Endereço',[cli.end,cli.num,cli.bairro].filter(Boolean).join(', ')],['Cidade',[cli.cidade,cli.uf].filter(Boolean).join(' / ')]]},
   {t:nfe?'NOTA FISCAL ELETRÔNICA':'NOTA FISCAL DE SERVIÇO',rows:[['Chave',fmtChave(n.chave)],[nfe?'Protocolo':'Cód. verif.',nfe?n.protocolo:n.codigo_verificacao],['Ambiente',n.modo=='sim'?'Simulação':n.amb=='1'?'Produção':'Homologação']]});
@@ -1672,7 +1674,7 @@ function Vlaudo(o){const L=lOf(o);if(!L.rec&&o.problema){L.rec=o.problema;save()
 
 /* PDF */
 async function genLaudo(o){
- if(noLib())return;await fpre(o);const L=lOf(o),cli=cl(o.cli),v=vh(o.veh),cd=lOpt(LCOND,L.cond),ur=lOpt(LURG,L.urg),tec=L.tec||o.mec||'';
+ if(await noLib())return;await fpre(o);const L=lOf(o),cli=cl(o.cli),v=vh(o.veh),cd=lOpt(LCOND,L.cond),ur=lOpt(LURG,L.urg),tec=L.tec||o.mec||'';
  const F=[...L.fotos.map((f,i)=>({src:f.src,t:'Foto '+(i+1),obs:f.obs}))];if(L.osFotos!==0&&L.osFotos!=='0')(o.fotos||[]).forEach(f=>F.push({src:f.src,t:'Foto '+(F.length+1)+' · '+(f.t||''),obs:f.obs}));
  const Z=mkDoc('LAUDO TÉCNICO','O.S. '+o.num,['Inspeção: '+D(L.data||today()),tec&&'Técnico: '+tec,v.km&&'Km: '+v.km]),{d,W,M,CW}=Z;
  Z.parties(cli,v);
@@ -1931,7 +1933,7 @@ addEventListener('appinstalled',()=>{INST=null;toast('App instalado');if(typeof 
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const SWW=navigator.serviceWorker,tinha=!!SWW.controller;let RL=false;
  SWW.addEventListener('controllerchange',()=>{if(!tinha||RL)return;RL=true;try{if(DIRTY){clearTimeout(TS);push()}}catch(x){}try{toast('Atualizando para a nova versão...')}catch(x){}setTimeout(()=>location.reload(),600)});
  addEventListener('load',()=>SWW.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>r.update().catch(()=>{});setInterval(up,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')up()})}).catch(()=>{}))}
-const APP_VER='2.63.2';
+const APP_VER='2.64.0';
 (function(){const f=document.getElementById('ver');if(f)f.textContent='Fio-Mar Gestor · versão '+APP_VER;document.title=document.title})();
 boot();
 </script>

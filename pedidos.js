@@ -165,7 +165,7 @@ G.pdProd=function(id){const x=prod(id);if(!x.id)return;const p=montando()||pdNov
 G.pdDaOS=function(oid){const p=montando()||pdNovo(0);const o=od(oid);pdItem(p.id,null,{os:oid,carro:o?carroOS(o):''});if(PI)PI.volta=1};
 
 /* ---------- PDF com fotos para o fornecedor ---------- */
-async function genPed(p){if(noLib())return;await fpre(p);const Z=mkDoc('PEDIDO DE PEÇAS','Nº '+p.n,['Data: '+D(p.data),p.forn&&'Fornecedor: '+p.forn,plural(p.itens.length,'peça','peças')]),d=Z.d,M=Z.M,CW=Z.CW,tx=Z.tx,c=Z.c;
+async function genPed(p){if(await noLib())return;await fpre(p);const Z=mkDoc('PEDIDO DE PEÇAS','Nº '+p.n,['Data: '+D(p.data),p.forn&&'Fornecedor: '+p.forn,plural(p.itens.length,'peça','peças')]),d=Z.d,M=Z.M,CW=Z.CW,tx=Z.tx,c=Z.c;
  Z.cards({t:'FORNECEDOR',rows:[['Nome',p.forn||'—',1],['Telefone',p.ftel]]},{t:'QUEM PEDE',rows:[['Oficina',c.nome,1],['Contato',[c.tel1,c.resp].filter(Boolean).join('  ·  ')]]});
  Z.sec('Peças solicitadas');
  p.itens.forEach((i,k)=>{const F=(i.fotos||[]).filter(s=>fdata(s)),tw=F.length?CW-74:CW-10,x0=F.length?M+70:M+6,

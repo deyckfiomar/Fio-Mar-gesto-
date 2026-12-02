@@ -1442,7 +1442,7 @@ DG.iaCtx=function(o){const d=dgOf(o),v=vh(o.veh)||{},V=vOf(o),L=[],R={ok:'OK',fa
  if(H.length)L.push('Serviços anteriores neste carro:\n'+H.map(x=>'- '+D(x.aberta)+(x.km?' · '+x.km+' km':'')+': '+((x.items||[]).slice(0,4).map(i=>i.d).join(', ')||'sem itens')+(x.dg&&x.dg.def?' · defeito: '+x.dg.def:'')).join('\n'));
  return L.join('\n')};
 /* PDF do diagnóstico (quando o defeito ainda não foi achado): carro, códigos, sintomas, freeze frame, testes com fotos */
-async function genDgPDF(o){if(noLib())return;await fpre(o);const d=dgOf(o),v=vh(o.veh)||{},V=vOf(o),R={ok:['OK',[46,139,87]],falha:['FALHA',[194,65,42]],inc:['INCONCLUSIVO',[201,130,0]]};
+async function genDgPDF(o){if(await noLib())return;await fpre(o);const d=dgOf(o),v=vh(o.veh)||{},V=vOf(o),R={ok:['OK',[46,139,87]],falha:['FALHA',[194,65,42]],inc:['INCONCLUSIVO',[201,130,0]]};
  const Z=mkDoc('DIAGNÓSTICO','O.S. '+o.num,['Data: '+D(today()),d.fim?'Defeito: '+(d.def||'—'):'Defeito ainda não encontrado',d.tm?'Tempo: '+tmTxt(tmMs(d)):'']),M=Z.M,CW=Z.CW,doc=Z.d,tx=Z.tx;
  Z.cards({t:'VEÍCULO',rows:[['Modelo',v.modelo,1],['Placa',v.placa,1],['Ano',v.ano],['Motor',v.motor],['Combustível',v.comb||o.combTipo],['Km',(o.km||v.km)&&(o.km||v.km)+' km']]},
   {t:'CASO',rows:[['Queixa',o.problema||'—',1],['Entrada',D(o.aberta)],['Mecânico',o.mec],['Hipótese',!d.fim&&d.def?d.def+(d.sis?' ('+d.sis+')':''):'']]});

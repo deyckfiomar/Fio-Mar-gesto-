@@ -165,9 +165,18 @@ function fazer(){const F=[],h=today();
  db.quotes.filter(q=>q.status=='Aguardando'&&(!q.env||dias(q.env,h)>=2)).forEach(q=>F.push([2,'Orçamento sem resposta'+(q.env?' há '+dias(q.env,h)+' dias':''),`Nº ${e(q.n)} · ${e(cl(q.cli).nome||'')} · ${R(sum(q.items,q.desc))}`,`<button class="sm" onclick="cobraOrc('${q.id}')">Perguntar</button>`]));
  db.orders.filter(o=>o.status=='Aguardando peças'&&dias(o.stAt||o.aberta,h)>=3).forEach(o=>F.push([3,'Aguardando peças há '+dias(o.stAt||o.aberta,h)+' dias',`${e(vlabel(vh(o.veh)))} · O.S. ${e(o.num)}`,`<button class="sm" onclick="go('order','${o.id}')">Abrir</button>`]));
  db.orders.filter(o=>o.status=='Entregue'&&oTot(o)-paid(o)>0.005).forEach(o=>F.push([4,'A receber: '+R(oTot(o)-paid(o)),`${e(cl(o.cli).nome||'')} · O.S. ${e(o.num)} · entregue ${D(o.conc||o.aberta)}`,`<button class="sm" onclick="cobraOS('${o.id}')">Cobrar</button>`]));
+ /* 2.64.0: O.S. concluída/entregue sem valor (esqueceu de lançar os itens) e rascunho de orçamento parado; só o dono vê */
+ if(DONO()){db.orders.filter(o=>osSemValor(o)).forEach(o=>F.push([4,(o.items||[]).length?'O.S. '+o.status.toLowerCase()+' com valor zero':'O.S. '+o.status.toLowerCase()+' sem nenhum item',`${e(vlabel(vh(o.veh)))} · ${e(cl(o.cli).nome||'')} · O.S. ${e(o.num)}`,`<button class="sm" onclick="go('order','${o.id}')">Lançar</button><button class="sm" aria-label="Dispensar: foi sem cobrança" onclick="osZeroOk('${o.id}')">×</button>`]));
+  const sd=db.quotes.filter(q=>q.status=='Rascunho'&&!q.os&&!q.data);if(sd.length){sd.forEach(q=>q.data=h);setTimeout(save,0)}/* rascunhos antigos sem data: contam a partir de hoje */
+  db.quotes.filter(q=>rascParado(q,h)).forEach(q=>F.push([6,'Rascunho de orçamento parado há '+dias(q.data,h)+' dias',`Nº ${e(q.n)} · ${e(cl(q.cli).nome||'sem cliente')} · ${(q.items||[]).length?R(sum(q.items,q.desc)):'sem itens'}`,`<button class="sm" onclick="editQuote('${q.id}')">Abrir</button><button class="sm" onclick="rascApaga('${q.id}')">Apagar</button>`]))}
  if(typeof bkpAviso=='function'){const bk=bkpAviso();if(bk)F.push(bk)}
  revisoes().forEach(r=>F.push([5,'Lembrar revisão'+(dias(r.due,h)>0?' (venceu '+D(r.due)+')':' ('+D(r.due)+')'),`${e(vlabel(r.v))} · ${e(cl(r.v.cli).nome||'')} · última em ${D(r.base)}`,`<button class="wa sm" onclick="lembra('${r.v.id}')">Lembrar</button><button class="sm" aria-label="Dispensar" onclick="lembraOk('${r.v.id}')">×</button>`]));
  return F.sort((a,b)=>a[0]-b[0])}
+/* 2.64.0: avisos novos do "O que fazer agora" (só dos últimos 60 dias, para não lembrar coisa antiga) */
+const osSemValor=o=>['Concluída','Entregue'].includes(o.status)&&!o.zeroOk&&oTot(o)<=0.005&&dias(o.conc||o.aberta||today())<=60;
+const rascParado=(q,h)=>q.status=='Rascunho'&&!q.os&&q.data&&dias(q.data,h)>=3&&dias(q.data,h)<=60;
+G.osZeroOk=function(id){const o=od(id);if(!o||!o.id)return;desfazivel(()=>{o.zeroOk=1;save();render()},'O.S. '+o.num+' fica sem cobrança')};
+G.rascApaga=function(id){const q=db.quotes.find(x=>x.id==id);if(!q||!DONO())return;desfazivel(()=>{db.quotes=db.quotes.filter(x=>x.id!=id);save();render()},'Rascunho Nº '+q.n+' apagado')};
 G.cobraOrc=function(id){const q=db.quotes.find(x=>x.id==id);if(!q)return;const c=cl(q.cli);wa(c.tel,`Olá, ${c.nome||''}! Tudo bem?\n\nConseguiu ver o orçamento Nº ${q.n}${q.veh?' do seu '+vlabel(vh(q.veh)):''} (${R(sum(q.items,q.desc))})? Se quiser, posso tirar alguma dúvida ou ajustar alguma coisa.\n\n${typeof empNome=='function'?empNome():''}`);q.env=today();save();render()};
 G.cobraOS=function(id){const o=od(id);if(!o||!o.id)return;const c=cl(o.cli);wa(c.tel,`Olá, ${c.nome||''}! Tudo bem?\n\nPassando para lembrar do saldo de ${R(oTot(o)-paid(o))} do serviço no seu ${vlabel(vh(o.veh))} (O.S. ${o.num}). Pode ser por PIX, se preferir.\n\n${typeof empNome=='function'?empNome():''}`);o.cobrado=today();save()};
 G.fazerHTML=function(){const F=fazer();if(!F.length)return'';return sech('O que fazer agora',plural(F.length,'item','itens'))+`<div class="card pfaz">${F.slice(0,12).map(([,t,s,b])=>`<div class="pf"><div><b>${t}</b><small>${s}</small></div>${b}</div>`).join('')}</div>`};
@@ -313,4 +322,7 @@ G.itFoto=function(i){if(!i||i.t!='Peça')return'';let p=i.pid&&prod(i.pid);
  const f=p&&p.id&&(p.fotos||[])[0];return f?`<img class="itft" ${fimg(f)} alt="" onclick="event.stopPropagation();verFoto(this.src)">`:''};
 const _cssIt=document.createElement('style');_cssIt.textContent=`td:has(>.itft){position:relative;padding-left:62px!important;min-height:52px}.itft{position:absolute;left:6px;top:10px;width:46px;height:46px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--ln)}`;document.head.appendChild(_cssIt);
 
+/* 2.64.0: atalhos do ícone do app (segurar o ícone no celular): ./?a=os | patio | receber | diag (o nav.js chama depois de abrir) */
+G.atalho=function(a){if(a=='os')return typeof checkin=='function'?checkin():newOS();if(a=='patio')return go('patio');if(a=='diag')return go('diag');
+ if(a=='receber')return go(V.receber?'receber':'orders',0,0,V.receber?{}:{st:'receber'})};
 })(window);
