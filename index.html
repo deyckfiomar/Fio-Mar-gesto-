@@ -278,6 +278,23 @@ const PRIVK=['desp','notas','entradas','pess','pcats','fechs'];/* fechs: fechame
 const J=x=>JSON.stringify(x===undefined?null:x),cp=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
 /* comparação que não depende da ordem das chaves */
 const JS=x=>JSON.stringify(x===undefined?null:x,(k,v)=>v&&typeof v=='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,k2)=>(o[k2]=v[k2],o),{}):v);
+let PATCH=null;/* null = ainda não sabe; false = o banco não tem o fm_patch (manda inteiro) */
+/* 2.63.0: salvar só o que mudou. Compara com a última versão da nuvem (RS[k].b) e monta o pedaço para o fm_patch.
+   Devolve null quando não compensa (aí manda inteiro, como antes). */
+const idsOk=a=>{const s=new Set();for(const e of a){if(!e||typeof e!='object'||Array.isArray(e)||e.id==null||e.id==='')return false;const i=String(e.id);if(s.has(i))return false;s.add(i)}return true};
+const objOk=x=>x&&typeof x=='object'&&!Array.isArray(x);
+function difS(b,n){if(!objOk(b)||!objOk(n))return null;
+ const set={},del=[],obj={},arr={};let mud=0;
+ Object.keys(b).forEach(k=>{if(!(k in n)||n[k]===undefined){del.push(k);mud=1}});
+ Object.keys(n).forEach(k=>{const x=n[k],y=b[k];if(x===undefined||JS(x)===JS(y))return;mud=1;
+  if(Array.isArray(x)&&Array.isArray(y)&&idsOk(x)&&idsOk(y)){const bm=new Map(y.map(e=>[String(e.id),e])),nid=x.map(e=>String(e.id)),tem=new Set(nid),up=[];
+   x.forEach(e=>{const o=bm.get(String(e.id));if(!o||JS(o)!==JS(e))up.push(e)});
+   const dl=y.map(e=>String(e.id)).filter(i=>!tem.has(i)),esp=y.map(e=>String(e.id)).filter(i=>tem.has(i)).concat(nid.filter(i=>!bm.has(i)));
+   arr[k]={up,del:dl,ord:esp.join('\u0001')===nid.join('\u0001')?null:nid}}
+  else if(objOk(x)&&objOk(y)){const up={},dl=Object.keys(y).filter(i=>!(i in x)||x[i]===undefined);Object.keys(x).forEach(i=>{if(x[i]!==undefined&&JS(x[i])!==JS(y[i]))up[i]=x[i]});obj[k]={up,del:dl}}
+  else set[k]=x});
+ if(!mud)return null;
+ const P={p_set:set,p_del:del,p_obj:obj,p_arr:arr};return J(P).length>J(n).length*0.6?null:P}
 function iids(d){[...(d.orders||[]),...(d.quotes||[])].forEach(x=>(x.items||[]).forEach(i=>{if(i&&typeof i=='object'&&!i.iid)i.iid=uid()}));return d}
 function splitDb(d){const s=cp(iids(d)),p={desp:[],notas:[],entradas:[],pess:[],pcats:[],fechs:[],pc:{},ic:{},mc:{}};
  PRIVK.forEach(k=>{if(Array.isArray(s[k]))p[k]=s[k];delete s[k]});
@@ -345,7 +362,7 @@ async function pull(quieto){if(!OF)return;const{data,error}=await SB.from('wab_d
  const g=id=>(data||[]).find(x=>x.id==id),s=g(OF),p=g(OF+':dono');SEMOF=false;CONF=false;
  if(!s&&!DONO()){SEMOF=true;db=load();return}
  const raw=s&&s.data&&typeof s.data=='object'&&s.data.clients?s.data:load(),leg=DONO()&&temPriv(raw);
- RS.s={v:s?s.updated_at:null,b:s&&!leg?normS(raw):null};RS.p={v:p?p.updated_at:null,b:p?normP(p.data):null};
+ RS.s={v:s?s.updated_at:null,b:s&&!leg?normS(raw):null,r:s&&!leg&&raw===s.data?cp(s.data):null};RS.p={v:p?p.updated_at:null,b:p?normP(p.data):null,r:p&&p.data&&typeof p.data=='object'?cp(p.data):null};
  db=montaDb(raw,p?normP(p.data):null);DIRTY=false;
  /* dono: cria as linhas que faltam e tira da linha da equipe o que é só do dono (versões antigas) */
  if(DONO()&&(!s||!p||leg)){DIRTY=true;await push();if(leg&&!DIRTY)toast('Custos, despesas e notas agora ficam visíveis só para o dono')}
@@ -358,22 +375,26 @@ let JUNTOU=0;
 async function junta(k,tent){if(tent>=3)return conflito();let r=null;try{r=await SB.from('wab_data').select('data,updated_at').eq('id',RID(k)).maybeSingle()}catch(x){}
  if(!r||!r.data){reagenda();return}
  const sp=splitDb(db),rem=k=='s'?normS(r.data.data&&r.data.data.clients?r.data.data:load()):normP(r.data.data);
- sp[k]=mergeDb(RS[k].b||{},sp[k],cp(rem));RS[k].b=rem;RS[k].v=r.data.updated_at;db=montaDb(sp.s,sp.p);DIRTY=true;
+ sp[k]=mergeDb(RS[k].b||{},sp[k],cp(rem));RS[k].b=rem;RS[k].v=r.data.updated_at;RS[k].r=r.data.data&&typeof r.data.data=='object'&&(k!='s'||r.data.data.clients)?cp(r.data.data):null;db=montaDb(sp.s,sp.p);DIRTY=true;
  if(k=='s'){if(Date.now()-JUNTOU>60000)toast('Alterações de outra pessoa da equipe foram juntadas às suas');JUNTOU=Date.now()}
  if(!$('#modal').innerHTML&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))render(1);return push0(tent+1)}
 async function push0(tent){tent=tent||0;if(!SB||!SES||!OF||PEND||BLOQ||CONF||SEMOF||SEMDADOS)return;clearTimeout(TS);DIRTY=false;const sp=splitDb(db);
  for(const k of RKS()){const st=RS[k],part=sp[k];if(st.b&&JS(part)===JS(st.b))continue;
-  const row={data:part,updated_at:new Date().toISOString()};let data,error;
-  try{const q=st.v?SB.from('wab_data').update(row).eq('id',RID(k)).eq('updated_at',st.v):SB.from('wab_data').insert({id:RID(k),...row});({data,error}=await q.select('updated_at'))}catch(x){error={message:x&&x.message||'sem conexão'}}
+  const row={data:part,updated_at:new Date().toISOString()};let data,error,P=st.v&&st.r&&PATCH!==false?difS(st.r,part):null;
+  try{if(P){const r=await SB.rpc('fm_patch',{p_id:RID(k),p_v:st.v,p_ts:row.updated_at,...P});
+    const em=(r.error&&((r.error.code||'')+' '+(r.error.message||'')))||'';
+    if(r.error&&!/FIOMAR_PERM|fetch|network|conex|offline|timeout/i.test(em)){if(/PGRST202|42883|schema cache|Could not find/i.test(em))PATCH=false;P=null}
+    else{error=r.error;data=r.data?[{updated_at:r.data}]:[];if(!error)PATCH=true}}
+   if(!P){const q=st.v?SB.from('wab_data').update(row).eq('id',RID(k)).eq('updated_at',st.v):SB.from('wab_data').insert({id:RID(k),...row});({data,error}=await q.select('updated_at'))}}catch(x){error={message:x&&x.message||'sem conexão'}}
   if(error&&!st.v&&/duplicate|23505|already exists/i.test((error.code||'')+error.message)){DIRTY=true;return junta(k,tent)}
   if(error&&/FIOMAR_PERM/.test(error.message||'')){DIRTY=false;IDB.del(pk());toast((m=>m.charAt(0).toUpperCase()+m.slice(1))(((error.message||'').split('FIOMAR_PERM:')[1]||'apenas o dono pode fazer isso').trim().replace(/\s*\([a-z]+\)$/,''))+'. A tela foi atualizada.');await pull();render();return}
   if(error){DIRTY=true;guardaLocal();if(!RTRY)toast(/fetch|network|conex|offline/i.test(error.message)?'Sem internet: as alterações ficaram guardadas neste aparelho e serão salvas quando a conexão voltar':'Falha ao salvar na nuvem: '+error.message);reagenda();return}
   if(st.v&&!(data&&data.length)){const c=await SB.from('wab_data').select('updated_at').eq('id',RID(k)).maybeSingle();
    if(c.data&&c.data.updated_at!=st.v){DIRTY=true;return junta(k,tent)}DIRTY=true;reagenda();return toast('Não foi possível salvar. Verifique sua conexão e permissões.')}
-  st.v=data&&data[0]?data[0].updated_at:row.updated_at;st.b=part}
+  st.v=data&&data[0]?data[0].updated_at:row.updated_at;st.b=part;st.r=part}
  RTRY=0;clearTimeout(RTT);if(!DIRTY){clearTimeout(TL);IDB.del(pk());snapSalva()}else{guardaLocal();clearTimeout(TS);TS=setTimeout(push,300)}}
 function conflito(){CONF=true;$('#modal').innerHTML=`<div class="ov"><div class="md"><h2 style="margin-top:0">Dados alterados em outro aparelho</h2><p>A oficina foi atualizada por outra pessoa ou aparelho várias vezes seguidas e não foi possível juntar as alterações automaticamente. O salvamento foi pausado para não apagar nada.</p><p class="muted">Recomendado: recarregar os dados mais recentes. O que você alterou aqui desde a última sincronização será descartado.</p><div class="bar"><button type="button" onclick="resolveConf(0)">Manter os dados deste aparelho</button><span class="sp"></span><button type="button" class="pr" onclick="resolveConf(1)">Recarregar dados novos</button></div></div></div>`}
-async function resolveConf(reload){closeM();if(reload){IDB.del(pk());await pull();render();toast('Dados atualizados')}else{const{data}=await SB.from('wab_data').select('id,updated_at').in('id',RKS().map(RID));RKS().forEach(k=>{const x=(data||[]).find(y=>y.id==RID(k));RS[k].v=x?x.updated_at:null;RS[k].b=null});CONF=false;DIRTY=true;await push();toast('Seus dados foram mantidos')}}
+async function resolveConf(reload){closeM();if(reload){IDB.del(pk());await pull();render();toast('Dados atualizados')}else{const{data}=await SB.from('wab_data').select('id,updated_at').in('id',RKS().map(RID));RKS().forEach(k=>{const x=(data||[]).find(y=>y.id==RID(k));RS[k].v=x?x.updated_at:null;RS[k].b=null;RS[k].r=null});CONF=false;DIRTY=true;await push();toast('Seus dados foram mantidos')}}
 const IDB=(()=>{let P;const op=()=>P=P||new Promise((ok,no)=>{try{const r=indexedDB.open('fiomar',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(x){no(x)}});
  const tx=(m,f)=>op().then(d=>new Promise((ok,no)=>{const t=d.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)}));
  return{get:k=>tx('readonly',x=>x.get(k)).catch(()=>null),set:(k,v)=>tx('readwrite',x=>x.put(v,k)).catch(()=>{}),del:k=>tx('readwrite',x=>x.delete(k)).catch(()=>{})}})();
@@ -386,7 +407,7 @@ async function recPend(){if(!SES||PEND||BLOQ||!OF)return;const p=await IDB.get(p
  if(JSON.stringify(p.data)===JSON.stringify(db)){IDB.del(pk());return}
  if(p.base===verAt()){db=cleanDb(p.data);save();render();toast('Alterações feitas sem internet foram recuperadas e salvas');return}
  $('#modal').innerHTML=`<div class="ov"><div class="md"><h2 style="margin-top:0">Alterações não salvas neste aparelho</h2><p>Este aparelho tem alterações feitas sem internet em ${new Date(p.ts).toLocaleString('pt-BR')}, mas a oficina também foi alterada em outro lugar depois disso.</p><p class="muted">Escolha qual versão manter. A outra será descartada.</p>${(p.data.orders||[]).length+(p.data.clients||[]).length<0.8*(db.orders.length+db.clients.length)?`<p style="color:${KR}"><b>Atenção:</b> a versão deste aparelho tem ${(p.data.clients||[]).length} clientes e ${(p.data.orders||[]).length} O.S.; a da nuvem tem ${db.clients.length} clientes e ${db.orders.length} O.S. Usar a deste aparelho apagaria dados.</p>`:''}<div class="bar"><button type="button" onclick="IDB.del(pk());closeM()">Manter a da nuvem</button><span class="sp"></span><button type="button" class="pr" onclick="usaPend()">Usar a deste aparelho</button></div></div></div>`}
-async function usaPend(){const p=await IDB.get(pk());closeM();if(!p)return;db=cleanDb(p.data);RKS().forEach(k=>RS[k].b=null);DIRTY=true;await push();render();toast('Alterações deste aparelho salvas')}
+async function usaPend(){const p=await IDB.get(pk());closeM();if(!p)return;db=cleanDb(p.data);RKS().forEach(k=>{RS[k].b=null;RS[k].r=null});DIRTY=true;await push();render();toast('Alterações deste aparelho salvas')}
 function save(){if(SEMDADOS){toast('Sem internet: conecte uma vez para carregar os dados antes de editar. Nada foi salvo.');return}SAVEN++;DIRTY=true;clearTimeout(TS);TS=setTimeout(push,700);guardaLocal()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden'&&DIRTY){clearTimeout(TS);push()}});
 addEventListener('pagehide',()=>{if(DIRTY){clearTimeout(TS);push()}});
@@ -1910,7 +1931,7 @@ addEventListener('appinstalled',()=>{INST=null;toast('App instalado');if(typeof 
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const SWW=navigator.serviceWorker,tinha=!!SWW.controller;let RL=false;
  SWW.addEventListener('controllerchange',()=>{if(!tinha||RL)return;RL=true;try{if(DIRTY){clearTimeout(TS);push()}}catch(x){}try{toast('Atualizando para a nova versão...')}catch(x){}setTimeout(()=>location.reload(),600)});
  addEventListener('load',()=>SWW.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>r.update().catch(()=>{});setInterval(up,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')up()})}).catch(()=>{}))}
-const APP_VER='2.62.2';
+const APP_VER='2.63.0';
 (function(){const f=document.getElementById('ver');if(f)f.textContent='Fio-Mar Gestor · versão '+APP_VER;document.title=document.title})();
 boot();
 </script>
