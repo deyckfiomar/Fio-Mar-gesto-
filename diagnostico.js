@@ -1470,6 +1470,39 @@ async function genDgPDF(o){if(noLib())return;await fpre(o);const d=dgOf(o),v=vh(
  Z.note('Equipamentos disponíveis',[...eqSet()].map(k=>EQ[k]).filter(Boolean).join(' · '));
  if(!d.fim)Z.note('Situação','Defeito ainda não encontrado. Relatório para análise e apoio técnico.');
  await Z.end(`Diagnostico-OS-${o.num}${v.modelo?'-'+v.modelo.replace(/[^\wÀ-ú]+/g,'_'):''}`)}
+/* 2.63.2: perguntar ao Claude. Monta o caso em texto (carro, relato, códigos, sintomas, testes com valores, medidas do esquema e causas que o app considera) e manda pelo compartilhar do celular */
+function claudeTxt(o){const d=dgOf(o),v=vh(o.veh)||{},V=vOf(o),L=[],cb=d.comb||{},vv=d.vivo||{};
+ L.push('Sou mecânico e ainda não encontrei o defeito deste carro. Analise os dados abaixo e me diga as causas mais prováveis, em ordem, e os próximos testes: como fazer, onde medir e o valor esperado. Considere o que já foi testado e deu OK. Responda em português do Brasil, direto ao ponto.');
+ L.push('','VEÍCULO');[['Modelo',v.modelo],['Ano',v.ano],['Motor',v.motor],['Combustível',v.comb||o.combTipo],['Km',(o.km||v.km)&&(o.km||v.km)+' km']].forEach(([k,x])=>{if(x)L.push(`- ${k}: ${x}`)});
+ if(o.problema)L.push('','RELATO DO CLIENTE',o.problema);
+ if(d.cod.length){L.push('','CÓDIGOS DE FALHA');d.cod.forEach(c=>{const r=lookupV(c,V);L.push(`- ${c}: ${r&&r.t?r.t:'sem descrição'}`)})}
+ if(d.ff&&ffTxt(d.ff))L.push('','MOMENTO DA FALHA (freeze frame)',ffTxt(d.ff));
+ if(d.sin.length)L.push('','SINTOMAS',...d.sin.map(x=>'- '+(SYM[x]?SYM[x].t:x)));
+ if((d.cond||[]).length)L.push('','QUANDO ACONTECE',(d.cond||[]).map(c=>(CONDS.find(x=>x[0]==c)||[])[1]||c).join(' · '));
+ const cbt=[cb.tq&&{gas:'Gasolina',eta:'Etanol',mist:'Mistura'}[cb.tq],cb.ab&&'abasteceu: '+cb.ab,cb.pct!=null&&cb.pct!==''&&'álcool no tanque: '+cb.pct+'%'].filter(Boolean);if(cbt.length)L.push('','COMBUSTÍVEL',cbt.join(' · '));
+ const vt=VIVO.filter(([k])=>vv[k]!=null&&String(vv[k]).trim()!=='').map(([k,l])=>`${l}: ${vv[k]}`);if(vt.length)L.push('','DADOS AO VIVO (scanner)',vt.join(' · '));
+ if(inspTxt(o))L.push('','INSPEÇÃO INICIAL',inspTxt(o,' · '));
+ const T=Object.entries(d.t||{}).filter(([k,x])=>x&&(x.r||x.v||x.o)&&TESTS[k]).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
+ L.push('','TESTES FEITOS ('+T.length+')');if(!T.length)L.push('Nenhum teste registrado ainda.');
+ T.forEach(([k,x],n)=>{const tt=TESTS[k];L.push(`${n+1}. ${tt.n}: ${x.r?{ok:'OK (dentro do esperado)',falha:'FORA do esperado',inc:'inconclusivo'}[x.r]:'sem resultado'}`);if(x.v)L.push('   Medido: '+x.v);if(x.o)L.push('   Obs.: '+x.o);if(tt.esp)L.push('   Esperado: '+tt.esp);
+  (Array.isArray(x.med)?x.med:[]).forEach(m=>L.push(`   No esquema: ${m.i}${m.fio?' (fio '+m.fio+')':''}: ${m.v}, esperado ${m.ref}${m.scan!=null?' · scanner '+String(m.scan).replace('.',',')+' V':''}`));
+  const c=window.ESQ&&ESQ.dgConcl&&ESQ.dgConcl(o,k);if(c)L.push('   Conclusão do circuito: '+c)});
+ const fus=window.ESQ&&ESQ.dgFusTxt?ESQ.dgFusTxt(o):[];if(fus.length)L.push('','FUSÍVEIS E RELÉS CONFERIDOS',...fus.map(f=>'- '+f));
+ const pend=(d.ext||[]).filter(k=>TESTS[k]&&!(d.t[k]&&d.t[k].r));if(pend.length)L.push('','TESTES PLANEJADOS E AINDA NÃO FEITOS',pend.map(k=>TESTS[k].n).join(' · '));
+ try{const C=pctCausas(causesFor(o,matchCases(o)));if(C.length)L.push('','CAUSAS QUE O APP CONSIDERA AGORA',...C.map(c=>`- ${c.t} (${c.p}%)`))}catch(x){}
+ if(d.def)L.push('','HIPÓTESE DO MECÂNICO',d.def+(d.sis?' ('+d.sis+')':''));
+ if(d.obs)L.push('','OBSERVAÇÕES',d.obs);
+ const H=db.orders.filter(x=>x.veh&&x.veh==o.veh&&x.id!=o.id).sort((a,b)=>(b.aberta||'').localeCompare(a.aberta||'')).slice(0,5);
+ if(H.length)L.push('','SERVIÇOS ANTERIORES NESTE CARRO',...H.map(x=>`- ${D(x.aberta)}: ${(x.items||[]).slice(0,5).map(i=>i.d).join(', ')||'sem itens'}${x.dg&&x.dg.def?' · defeito: '+x.dg.def:''}`));
+ L.push('','EQUIPAMENTOS QUE TENHO',[...eqSet()].map(k=>EQ[k]).filter(Boolean).join(' · '));
+ return L.join('\n')}
+DG.claudeTxt=claudeTxt;
+DG.claude=async function(oid){const o=od(oid)||cur();if(!o)return;const t=claudeTxt(o);
+ if(navigator.share){try{await navigator.share({title:'Diagnóstico · O.S. '+o.num,text:t});return}catch(x){if(x&&x.name=='AbortError')return}}
+ DG.claudeCopia(o.id,1)};
+DG.claudeCopia=async function(oid,abre){const o=od(oid)||cur();if(!o)return;const t=claudeTxt(o);let ok=0;try{await navigator.clipboard.writeText(t);ok=1}catch(x){}
+ if(ok){toast(abre?'Texto copiado. Cole no chat do Claude':'Texto do diagnóstico copiado');if(abre)window.open('https://claude.ai/new','_blank','noopener');return}
+ $('#modal').innerHTML=`<div class="ov"><div class="md dg-msg" role="dialog" aria-modal="true" aria-label="Texto para o Claude"><h2 style="margin-top:0">Texto para o Claude</h2><p class="muted" style="margin:-4px 0 8px">Toque em Copiar e cole no chat do Claude.</p><textarea id="dgclt" readonly rows="12" style="width:100%;font-size:14px">${esc(t)}</textarea><div class="bar" style="margin:10px 0 0"><button type="button" onclick="$('#modal').innerHTML=''">Fechar</button><span class="sp"></span><a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener">Abrir o Claude</a><button type="button" class="pr" onclick="const x=document.getElementById('dgclt');x.select();document.execCommand('copy');toast('Copiado')">Copiar</button></div></div></div>`};
 DG.pdf=async function(oid){const o=od(oid)||cur();if(!o)return;toast('Gerando o PDF do diagnóstico...');try{await genDgPDF(o)}catch(x){toast('Não consegui gerar o PDF')}};
 DG.pdfEnvia=async function(oid){const o=od(oid)||cur();if(!o)return;toast('Gerando o PDF do diagnóstico...');CAP={};try{await genDgPDF(o)}catch(x){CAP=null;return toast('Não consegui gerar o PDF')}
  const r=CAP;CAP=null;if(!r||!r.blob)return;const f=new File([r.blob],r.name,{type:'application/pdf'});
