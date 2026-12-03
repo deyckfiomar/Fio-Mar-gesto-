@@ -148,7 +148,7 @@ G.ciSalva=function(){const p=normPl(($q('#cipl')||{}).value||'');if(p.length<5&&
 /* ---------- 6) aviso de carro pronto ---------- */
 function msgPronto(o){const c=cl(o.cli),t=oTot(o),pg=paid(o),rs=Math.max(0,t-pg);
  return`Olá, ${c.nome||''}! Tudo bem?\n\nSeu ${vlabel(vh(o.veh))} está pronto para retirada (O.S. ${o.num}).\n\nTotal: ${R(t)}${pg>0.005?`\nJá pago: ${R(pg)}\nFalta pagar: ${R(rs)}`:''}\n\nQualquer dúvida, estou à disposição.\n\n${typeof empNome=='function'?empNome():''}`}
-G.avisaPronto=function(id){const o=od(id||S.id);if(!o||!o.id)return;wa(cl(o.cli).tel,msgPronto(o));o.avisado=today();save();if(S.v=='dash'||S.id==o.id)render()};
+G.avisaPronto=function(id){const o=od(id||S.id);if(!o||!o.id)return;wa(cl(o.cli).tel,msgPronto(o));o.avisado=today();save();render(1);toast('Cliente avisado ✓')};
 const _setSt=setSt;G.setSt=setSt=function(v){const o=od(S.id),antes=o&&o.status;_setSt(v);if(!o||!o.id||antes==v)return;o.stAt=today();save();
  if(v=='Entregue'&&typeof recebe=='function'&&oTot(o)-paid(o)>0.005)setTimeout(()=>{if(!$('#modal').innerHTML&&oTot(o)-paid(o)>0.005)recebe(o.id)},450);
  if(v=='Concluída'&&!o.avisado)setTimeout(()=>{sheet('Carro pronto!',`<p style="margin:0 0 10px">Avisar ${e(cl(o.cli).nome||'o cliente')} pelo WhatsApp que o ${e(vlabel(vh(o.veh)))} está pronto?</p><pre class="pmsg" style="white-space:pre-wrap;background:var(--bg);padding:10px;border-radius:8px;font:13px/1.4 Barlow,sans-serif;max-height:40vh;overflow:auto">${e(msgPronto(o))}</pre><div class="bar" style="margin:12px 0 0"><button type="button" onclick="closeM()">Agora não</button><span class="sp"></span><button type="button" class="wa" onclick="closeM();avisaPronto('${o.id}')">Avisar pelo WhatsApp</button></div>`)},700)};
