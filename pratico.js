@@ -49,6 +49,11 @@ nav .nbtn.pbus span{display:inline}
 .pci .psug{display:flex;flex-direction:column;gap:4px;margin:-6px 0 10px}.pci .psug button{text-align:left;padding:8px 10px}
 .pfaz{padding:4px 16px}.pfaz .pf{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--ln)}.pfaz .pf:first-of-type{border-top:0}
 .pfaz .pf div{flex:1;min-width:0}.pfaz .pf small{display:block;color:var(--mut)}.pfaz .pf button{flex:none}
+.pfaz>.pfg{border-top:1px solid var(--ln)}.pfaz>.pfg:first-child{border-top:0}.pfaz>.pf+.pfg,.pfaz>.pfg+.pf{border-top:1px solid var(--ln)}
+.pfg>summary{list-style:none;cursor:pointer;min-height:48px}.pfg>summary::-webkit-details-marker{display:none}.pfaz .pfg>summary.pf{border-top:0}
+.pfv{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:36px;padding:0 12px;border:1px solid var(--ln);border-radius:8px;font-weight:700;font-size:15px;background:var(--sf,#fff)}
+.pfv::after{content:'Ver ▾'}.pfg[open]>summary .pfv::after{content:'Fechar ▴'}
+.pfaz .pfl{display:flex!important;flex-direction:column;width:auto}.pfl{margin:0 0 8px 6px;padding-left:12px;border-left:3px solid var(--hi,#F5B700)}.pfl .pf{padding:8px 0}.pfl .pf b{font-size:15px}
 .pkit button.pk{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;margin:0 0 6px}
 .pkit button.pk small{display:block;color:var(--mut);font-weight:400}
 .pent{border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin:0 0 12px}.pent b{display:block;margin-bottom:4px}
@@ -161,16 +166,16 @@ G.lembraOk=function(vid){const v=vh(vid);if(!v||!v.id)return;v.lemb=today();save
 
 /* ---------- 5) o que fazer agora ---------- */
 function fazer(){const F=[],h=today();
- if(typeof prontosDash!='function')db.orders.filter(o=>o.status=='Concluída'&&!o.avisado).forEach(o=>F.push([1,'Carro pronto: avisar o cliente',`${e(vlabel(vh(o.veh)))} · ${e(cl(o.cli).nome||'')} · O.S. ${e(o.num)}`,`<button class="wa sm" onclick="avisaPronto('${o.id}')">Avisar</button>`]));
- db.quotes.filter(q=>q.status=='Aguardando'&&(!q.env||dias(q.env,h)>=2)).forEach(q=>F.push([2,'Orçamento sem resposta'+(q.env?' há '+dias(q.env,h)+' dias':''),`Nº ${e(q.n)} · ${e(cl(q.cli).nome||'')} · ${R(sum(q.items,q.desc))}`,`<button class="sm" onclick="cobraOrc('${q.id}')">Perguntar</button>`]));
- db.orders.filter(o=>o.status=='Aguardando peças'&&dias(o.stAt||o.aberta,h)>=3).forEach(o=>F.push([3,'Aguardando peças há '+dias(o.stAt||o.aberta,h)+' dias',`${e(vlabel(vh(o.veh)))} · O.S. ${e(o.num)}`,`<button class="sm" onclick="go('order','${o.id}')">Abrir</button>`]));
- db.orders.filter(o=>o.status=='Entregue'&&oTot(o)-paid(o)>0.005).forEach(o=>F.push([4,'A receber: '+R(oTot(o)-paid(o)),`${e(cl(o.cli).nome||'')} · O.S. ${e(o.num)} · entregue ${D(o.conc||o.aberta)}`,`<button class="sm" onclick="cobraOS('${o.id}')">Cobrar</button>`]));
+ if(typeof prontosDash!='function')db.orders.filter(o=>o.status=='Concluída'&&!o.avisado).forEach(o=>F.push([1,'Carro pronto: avisar o cliente',`${e(vlabel(vh(o.veh)))} · ${e(cl(o.cli).nome||'')} · O.S. ${e(o.num)}`,`<button class="wa sm" onclick="avisaPronto('${o.id}')">Avisar</button>`,{g:'pronto'}]));
+ db.quotes.filter(q=>q.status=='Aguardando'&&(!q.env||dias(q.env,h)>=2)).forEach(q=>F.push([2,'Orçamento sem resposta'+(q.env?' há '+dias(q.env,h)+' dias':''),`Nº ${e(q.n)} · ${e(cl(q.cli).nome||'')} · ${R(sum(q.items,q.desc))}`,`<button class="sm" onclick="cobraOrc('${q.id}')">Perguntar</button>`,{g:'orc',v:sum(q.items,q.desc),d:q.env?dias(q.env,h):0}]));
+ db.orders.filter(o=>o.status=='Aguardando peças'&&dias(o.stAt||o.aberta,h)>=3).forEach(o=>F.push([3,'Aguardando peças há '+dias(o.stAt||o.aberta,h)+' dias',`${e(vlabel(vh(o.veh)))} · O.S. ${e(o.num)}`,`<button class="sm" onclick="go('order','${o.id}')">Abrir</button>`,{g:'pec',d:dias(o.stAt||o.aberta,h)}]));
+ db.orders.filter(o=>o.status=='Entregue'&&oTot(o)-paid(o)>0.005).forEach(o=>F.push([4,'A receber: '+R(oTot(o)-paid(o)),`${e(cl(o.cli).nome||'')} · O.S. ${e(o.num)} · entregue ${D(o.conc||o.aberta)}`,`<button class="sm" onclick="cobraOS('${o.id}')">Cobrar</button>`,{g:'rec',v:oTot(o)-paid(o),d:dias(o.conc||o.aberta,h)}]));
  /* 2.64.0: O.S. concluída/entregue sem valor (esqueceu de lançar os itens) e rascunho de orçamento parado; só o dono vê */
- if(DONO()){db.orders.filter(o=>osSemValor(o)).forEach(o=>F.push([4,(o.items||[]).length?'O.S. '+o.status.toLowerCase()+' com valor zero':'O.S. '+o.status.toLowerCase()+' sem nenhum item',`${e(vlabel(vh(o.veh)))} · ${e(cl(o.cli).nome||'')} · O.S. ${e(o.num)}`,`<button class="sm" onclick="go('order','${o.id}')">Lançar</button><button class="sm" aria-label="Dispensar: foi sem cobrança" onclick="osZeroOk('${o.id}')">×</button>`]));
+ if(DONO()){db.orders.filter(o=>osSemValor(o)).forEach(o=>F.push([4,(o.items||[]).length?'O.S. '+o.status.toLowerCase()+' com valor zero':'O.S. '+o.status.toLowerCase()+' sem nenhum item',`${e(vlabel(vh(o.veh)))} · ${e(cl(o.cli).nome||'')} · O.S. ${e(o.num)}`,`<button class="sm" onclick="go('order','${o.id}')">Lançar</button><button class="sm" aria-label="Dispensar: foi sem cobrança" onclick="osZeroOk('${o.id}')">×</button>`,{g:'zero'}]));
   const sd=db.quotes.filter(q=>q.status=='Rascunho'&&!q.os&&!q.data);if(sd.length){sd.forEach(q=>q.data=h);setTimeout(save,0)}/* rascunhos antigos sem data: contam a partir de hoje */
-  db.quotes.filter(q=>rascParado(q,h)).forEach(q=>F.push([6,'Rascunho de orçamento parado há '+dias(q.data,h)+' dias',`Nº ${e(q.n)} · ${e(cl(q.cli).nome||'sem cliente')} · ${(q.items||[]).length?R(sum(q.items,q.desc)):'sem itens'}`,`<button class="sm" onclick="editQuote('${q.id}')">Abrir</button><button class="sm" onclick="rascApaga('${q.id}')">Apagar</button>`]))}
+  db.quotes.filter(q=>rascParado(q,h)).forEach(q=>F.push([6,'Rascunho de orçamento parado há '+dias(q.data,h)+' dias',`Nº ${e(q.n)} · ${e(cl(q.cli).nome||'sem cliente')} · ${(q.items||[]).length?R(sum(q.items,q.desc)):'sem itens'}`,`<button class="sm" onclick="editQuote('${q.id}')">Abrir</button><button class="sm" onclick="rascApaga('${q.id}')">Apagar</button>`,{g:'rasc',d:dias(q.data,h)}]))}
  if(typeof bkpAviso=='function'){const bk=bkpAviso();if(bk)F.push(bk)}
- revisoes().forEach(r=>F.push([5,'Lembrar revisão'+(dias(r.due,h)>0?' (venceu '+D(r.due)+')':' ('+D(r.due)+')'),`${e(vlabel(r.v))} · ${e(cl(r.v.cli).nome||'')} · última em ${D(r.base)}`,`<button class="wa sm" onclick="lembra('${r.v.id}')">Lembrar</button><button class="sm" aria-label="Dispensar" onclick="lembraOk('${r.v.id}')">×</button>`]));
+ revisoes().forEach(r=>F.push([5,'Lembrar revisão'+(dias(r.due,h)>0?' (venceu '+D(r.due)+')':' ('+D(r.due)+')'),`${e(vlabel(r.v))} · ${e(cl(r.v.cli).nome||'')} · última em ${D(r.base)}`,`<button class="wa sm" onclick="lembra('${r.v.id}')">Lembrar</button><button class="sm" aria-label="Dispensar" onclick="lembraOk('${r.v.id}')">×</button>`,{g:'rev'}]));
  return F.sort((a,b)=>a[0]-b[0])}
 /* 2.64.0: avisos novos do "O que fazer agora" (só dos últimos 60 dias, para não lembrar coisa antiga) */
 const osSemValor=o=>['Concluída','Entregue'].includes(o.status)&&!o.zeroOk&&oTot(o)<=0.005&&dias(o.conc||o.aberta||today())<=60;
@@ -179,7 +184,16 @@ G.osZeroOk=function(id){const o=od(id);if(!o||!o.id)return;desfazivel(()=>{o.zer
 G.rascApaga=function(id){const q=db.quotes.find(x=>x.id==id);if(!q||!DONO())return;desfazivel(()=>{db.quotes=db.quotes.filter(x=>x.id!=id);save();render()},'Rascunho Nº '+q.n+' apagado')};
 G.cobraOrc=function(id){const q=db.quotes.find(x=>x.id==id);if(!q)return;const c=cl(q.cli);wa(c.tel,`Olá, ${c.nome||''}! Tudo bem?\n\nConseguiu ver o orçamento Nº ${q.n}${q.veh?' do seu '+vlabel(vh(q.veh)):''} (${R(sum(q.items,q.desc))})? Se quiser, posso tirar alguma dúvida ou ajustar alguma coisa.\n\n${typeof empNome=='function'?empNome():''}`);q.env=today();save();render()};
 G.cobraOS=function(id){const o=od(id);if(!o||!o.id)return;const c=cl(o.cli);wa(c.tel,`Olá, ${c.nome||''}! Tudo bem?\n\nPassando para lembrar do saldo de ${R(oTot(o)-paid(o))} do serviço no seu ${vlabel(vh(o.veh))} (O.S. ${o.num}). Pode ser por PIX, se preferir.\n\n${typeof empNome=='function'?empNome():''}`);o.cobrado=today();save()};
-G.fazerHTML=function(){const F=fazer();if(!F.length)return'';return sech('O que fazer agora',plural(F.length,'item','itens'))+`<div class="card pfaz">${F.slice(0,12).map(([,t,s,b])=>`<div class="pf"><div><b>${t}</b><small>${s}</small></div>${b}</div>`).join('')}</div>`};
+/* 2.66.0: "O que fazer agora" agrupado por tipo. Grupo com 1 item mostra o item; com 2 ou mais vira uma linha com o total, que abre ao tocar */
+const FZG={orc:['orçamento sem resposta','orçamentos sem resposta'],rec:['carro entregue com saldo','carros entregues com saldo'],pec:['carro aguardando peças','carros aguardando peças'],
+ zero:['O.S. sem valor','O.S. sem valor'],rasc:['rascunho de orçamento parado','rascunhos de orçamento parados'],rev:['revisão para lembrar','revisões para lembrar'],pronto:['carro pronto para avisar','carros prontos para avisar']};
+const FZO=new Set();G.fzTog=function(g,ab){if(ab)FZO.add(g);else FZO.delete(g)};
+G.fazerHTML=function(){const F=fazer();if(!F.length)return'';const row=([,t,s,b])=>`<div class="pf"><div><b>${t}</b><small>${s}</small></div>${b}</div>`;
+ const G2=[];F.forEach(x=>{const g=x[4]&&x[4].g;const k=g&&FZG[g]?g:'_'+G2.length;let gr=G2.find(y=>y.k==k);if(!gr){gr={k,p:x[0],L:[]};G2.push(gr)}gr.L.push(x)});
+ const grp=gr=>{if(gr.L.length==1)return row(gr.L[0]);const n=gr.L.length,[a,b]=FZG[gr.k],tot=gr.L.reduce((t,x)=>t+(+(x[4].v)||0),0),dmx=Math.max(0,...gr.L.map(x=>+(x[4].d)||0));
+  const sub=[tot>0.005?(gr.k=='rec'?'falta receber ':'total ')+R(tot):'',dmx>0?(gr.k=='rec'?'o mais antigo entregue há ':'o mais antigo há ')+plural(dmx,'dia','dias'):''].filter(Boolean).join(' · ');
+  return`<details class="pfg" data-g="${gr.k}"${FZO.has(gr.k)?' open':''} ontoggle="fzTog('${gr.k}',this.open)"><summary class="pf"><div><b>${n} ${n==1?a:b}</b><small>${sub||'toque para ver'}</small></div><span class="pfv" aria-hidden="true"></span></summary><div class="pfl">${gr.L.map(row).join('')}</div></details>`};
+ return sech('O que fazer agora',plural(F.length,'item','itens'))+`<div class="card pfaz">${G2.map(grp).join('')}</div>`};
 
 /* ---------- 8) kits e serviços com preço ---------- */
 const KT=()=>db.kits=db.kits||[];
