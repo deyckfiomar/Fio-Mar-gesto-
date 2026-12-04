@@ -300,7 +300,12 @@ const _cssVh=document.createElement('style');_cssVh.textContent=`.osvhi{width:20
 
 try{Object.assign(ICO,{pix:ICO.pix||'<path d="M12 2.8 21.2 12 12 21.2 2.8 12z"/><path d="M8.2 12h7.6M12 8.2v7.6"/>',copia:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',banco:'<path d="M3 10 12 4l9 6M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 21h18"/>',ok:'<path d="M5 12.5 10 17 19 7"/>'})}catch(x){}
 /* ---------- Cobrar com Pix: cada dado numa linha, com botão de copiar ---------- */
-const pixCfg=()=>{const c=db.cfg||{};return{ch:String(c.pix||'').trim(),tp:c.pixtipo||'Telefone',nome:String(c.pixnome||c.razao||c.nome||'').trim(),banco:String(c.pixbanco||'').trim()}};
+/* 2.67.1: chave limpa para copiar e colar no banco: telefone, CPF e CNPJ só com números
+   (sem parênteses, traço, ponto, barra ou espaço; o "+" do começo fica); e-mail sem espaços; aleatória como está */
+const pixLimpa=(ch,tp)=>{const s=String(ch||'').trim();if(!s)return'';if(/@/.test(s))return s.replace(/\s+/g,'');
+ if(/telefone|celular|cpf|cnpj/i.test(tp||'')||/^[\d\s().\/+-]+$/.test(s)){const d=s.replace(/\D/g,'');return d?(/^\+/.test(s)?'+':'')+d:s}return s};
+G.pixLimpa=pixLimpa;
+const pixCfg=()=>{const c=db.cfg||{};return{ch:pixLimpa(c.pix,c.pixtipo||'Telefone'),tp:c.pixtipo||'Telefone',nome:String(c.pixnome||c.razao||c.nome||'').trim(),banco:String(c.pixbanco||'').trim()}};
 G.pixCopia=function(b,t){const ok=()=>{const o=b.innerHTML;b.classList.add('ok');b.innerHTML=svgi('ok')+' Copiado';setTimeout(()=>{b.classList.remove('ok');b.innerHTML=o},1600)};
  try{navigator.clipboard.writeText(t).then(ok,()=>{pixSel(t);toast('Segure o texto para copiar')})}catch(x){pixSel(t)}};
 function pixSel(t){try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}catch(x){}}
