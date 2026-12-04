@@ -65,6 +65,14 @@ Só criações; nenhuma tabela existente foi alterada. O SQL fica no kit de test
   - **O.S.:** "Ver esquemas elétricos" no ⋯. O esquema pode ser anexado à O.S. (`o.esqs`), e aparece no Resumo.
 - **Apagar:** acontece na hora, com Desfazer (regra da 2.53). O arquivo só sai do servidor depois do tempo do Desfazer.
 
+## Oscilogramas (2.67)
+- **Pacote:** um .zip com as folhas em SVG (e a PNG de mesmo nome, para a miniatura). Outros arquivos (ex.: o script do gerador) são ignorados. Não precisa de LEIA-ME.
+- **O app reconhece** a folha pela faixa `OSCILOGRAMA` e lê do cabeçalho: `MODELO DO VEÍCULO` (ex.: "GM – 1.0 / 1.4 / 1.8 / 2.4 8V"), o detalhe do comando, `SISTEMA ELETRÔNICO` (sensores), `PÁGINA n/N`, os títulos dos painéis e os sinais ("Sinal do sensor de fase ▾").
+- **No catálogo:** marca do cabeçalho (GM = Chevrolet), modelo **Oscilogramas**, motor "1.0 / 1.4 / 1.8 / 2.4 8V"; cada folha vira um esquema SVG "Oscilograma 1/2 · Fase e rotação (sincronismo)" no sistema **Oscilogramas** (padrão do banco desde a 2.67; se faltar, o importador cria na oficina).
+- **Nos carros:** a página do carro mostra "Oscilogramas deste motor" quando a marca é a mesma, a cilindrada do carro está na lista do oscilograma e as válvulas batem (Celta 1.0 8V sim; Onix 1.0 turbo e Gol 1.0 8V não).
+- **Etiquetas:** oscilograma, sinais (rotacao, fase, compressao…), tipo do sensor (hall), sincronismo e "4 dentes", para a busca.
+- **Reimportar** o mesmo pacote atualiza as mesmas folhas (chave `osc-<modelo e detalhe>`).
+
 ## Dados técnicos dos componentes (2.58)
 - Tabela `esq_componentes` (migration `esquemas_componentes`, só cria): um componente por linha, ligado ao carro.
   - Campos: `nome`, `sigla`, `tabelas` (jsonb: `[{titulo, colunas, linhas}]`), `notas`, `folha` e `pacote`.

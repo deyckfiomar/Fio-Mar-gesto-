@@ -48,6 +48,8 @@ let BK=null;
 const refs=()=>[...new Set((JSON.stringify(db).match(/"sb:[^"]+"/g)||[]).map(x=>x.slice(4,-1)))];
 function prog(t,f){const b=$q('#bkp');if(!b)return;b.querySelector('span').textContent=t;b.querySelector('i').style.width=Math.round(f*100)+'%'}
 G.bkpFull=async function(){if(!DONO())return;if(typeof SEMDADOS!='undefined'&&SEMDADOS)return toast('Conecte na internet uma vez para carregar os dados antes do backup');
+ /* 2.67.0: o backup leva também as O.S. do arquivo */
+ if(typeof arqPronto=='function'&&!(await arqPronto()))return toast('As O.S. antigas (arquivo) não carregaram. Conecte na internet e tente de novo.');
  const L=refs(),tk=BK=Date.now();
  md(`<h2 style="margin-top:0">Fazendo o backup completo</h2><div id="bkp" class="bkp"><span>Juntando os dados…</span><div><i></i></div></div><p class="muted" style="font-size:13px">Clientes, veículos, O.S., orçamentos, estoque, finanças, agenda e ${L.length?plural(L.length,'foto','fotos'):'configurações'}. Deixe o app aberto até terminar.</p><div class="bar" style="margin:12px 0 0"><span class="sp"></span><button type="button" onclick="bkpCancela()">Cancelar</button></div>`);
  const arq=[],falta=[];let i=0;
@@ -79,7 +81,7 @@ G.restore=restore=function(){if(!DONO())return;const i=document.createElement('i
   md(`<h2 style="margin-top:0">Restaurar backup${e(info)}?</h2><p>O arquivo tem <b>${d.clients.length}</b> clientes, <b>${d.vehicles.length}</b> veículos, <b>${d.orders.length}</b> O.S.${nf?` e <b>${plural(nf,'foto','fotos')}</b>`:''}.</p>
   ${outra?`<p style="color:${KA}"><b>Atenção:</b> este backup é de outra oficina.</p>`:''}<p class="muted">Isto <b>substitui todos os dados atuais</b> da oficina, em todos os aparelhos. Antes de restaurar, vou baixar um backup dos dados de agora.</p>
   <div class="bar" style="margin:12px 0 0"><button type="button" onclick="closeM()">Cancelar</button><span class="sp"></span><button type="button" class="dg" id="rsok" onclick="bkpRestOk()">Restaurar</button></div>`)};i.click()};
-G.bkpRestOk=async function(){if(!BK||!BK.rd)return;const{rd,rf}=BK;BK=null;backup();
+G.bkpRestOk=async function(){if(!BK||!BK.rd)return;const{rd,rf}=BK;BK=null;await backup();
  const L=Object.keys(rf);if(L.length){md(`<h2 style="margin-top:0">Restaurando</h2><div id="bkp" class="bkp"><span>Guardando as fotos…</span><div><i></i></div></div>`);let i=0;
   for(const p of L){const ext=(p.split('.').pop()||'').toLowerCase(),d=u2d(rf[p],ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg');FD[p]=d;delete FU[p];try{await IDB.set('f:'+p,d);await fqAdd(p)}catch(x){}prog(`Guardando as fotos: ${++i} de ${L.length}`,i/L.length)}}
  db=cleanDb(rd);save();closeM();render();if(L.length)fqRun();toast('Backup restaurado'+(L.length?' · '+plural(L.length,'foto','fotos')+' enviando para a nuvem':''))};

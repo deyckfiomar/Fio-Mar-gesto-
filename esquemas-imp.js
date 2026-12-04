@@ -43,7 +43,7 @@
   ESQ.lerZip = lerZip;
 
   /* ---------- entender o pacote ---------- */
-  const SIS = [[/igni[cç][aã]o|bobina|vela/i, 'Ignição'], [/ar[- ]condicionado|\bA\/C\b|climatiza|ventila[cç][aã]o interna/i, 'Ar-condicionado'], [/fus[ií]ve|^rel[eé]s?\b/i, 'Outros'],
+  const SIS = [[/oscilograma/i, 'Oscilogramas'], [/igni[cç][aã]o|bobina|vela/i, 'Ignição'], [/ar[- ]condicionado|\bA\/C\b|climatiza|ventila[cç][aã]o interna/i, 'Ar-condicionado'], [/fus[ií]ve|^rel[eé]s?\b/i, 'Outros'],
     [/\bpartida\b(?! a frio)|motor de partida|alternador|carga da bateria/i, 'Partida e carga'], [/ilumina|farol|lanterna|luz /i, 'Iluminação'], [/painel|instrumento|quadro/i, 'Painel'],
     [/trava|vidro/i, 'Travas e vidros'], [/multim[ií]dia|r[aá]dio|som\b/i, 'Multimídia'], [/\bABS\b|airbag/i, 'ABS e airbag']];
   const sisDe = (t) => { const s = String(t || ''); for (const [re, n] of SIS) if (re.test(s)) return n; return 'Injeção' };
@@ -116,9 +116,53 @@
     }).filter((c) => c.nome && (c.tabelas.length || c.notas.length));
   }
   ESQ.compJson = compJson;
+  /* ---------- 2.67.0: pacote de oscilogramas (folhas SVG + PNG, sem LEIA-ME) ----------
+     Cada SVG com a faixa "OSCILOGRAMA" vira um esquema do sistema "Oscilogramas". O cabeçalho da folha diz o carro/motor:
+     "MODELO DO VEÍCULO" → "GM – 1.0 / 1.4 / 1.8 / 2.4 8V" e o detalhe (ex.: "Comando de válvulas de 4 dentes");
+     "SISTEMA ELETRÔNICO" → "Sensor de rotação = Hall"…; "PÁGINA n/N"; os títulos dos painéis e os rótulos dos sinais ("… ▾").
+     O .py do gerador e outros arquivos são ignorados. */
+  const txSvg = (svg) => [...String(svg).matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#?\w+;/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const SINAL = [[/rota[cç][aã]o|ckp/i, 'Rotação'], [/fase|cmp|comando/i, 'Fase'], [/compress[aã]o/i, 'Compressão'], [/bico|injetor/i, 'Bico injetor'], [/bobina|igni[cç][aã]o|centelha/i, 'Ignição'], [/sonda|lambda|o2/i, 'Sonda lambda'], [/\bmap\b|press[aã]o do coletor/i, 'MAP'], [/tps|borboleta/i, 'Borboleta (TPS)'], [/corrente/i, 'Corrente']];
+  function oscFolha(svg) {
+    const T = txSvg(svg), at = (re) => { const i = T.findIndex((t) => re.test(t)); return i < 0 ? -1 : i };
+    const im = at(/^MODELO DO VE[IÍ]CULO$/i), is = at(/^SISTEMA ELETR[OÔ]NICO$/i), ip = T.find((t) => /^P[AÁ]GINA\s+\d+\s*\/\s*\d+$/i.test(t)) || '';
+    const modeloTx = im >= 0 ? T[im + 1] || '' : '', detalhe = im >= 0 && !/^SISTEMA/i.test(T[im + 2] || '') ? T[im + 2] || '' : '';
+    const sensores = []; if (is >= 0) for (let i = is + 1; i < T.length && /=/.test(T[i]) && sensores.length < 4; i++) sensores.push(T[i].replace(/\s*=\s*/, ' = '));
+    const sinais = []; T.filter((t) => /▾\s*$/.test(t)).forEach((t) => { const k = (SINAL.find(([re]) => re.test(t)) || [])[1] || t.replace(/^Sinal d[oa]s?\s+/i, '').replace(/\s*▾\s*$/, ''); if (k && !sinais.includes(k)) sinais.push(k) });
+    const paineis = T.filter((t) => /^Imagem original|ms\/div/i.test(t) && !/^Tempo/i.test(t));
+    const pg = ip.match(/(\d+)\s*\/\s*(\d+)/) || [];
+    return { modeloTx, detalhe, sensores, sinais, paineis, pag: +pg[1] || 0, de: +pg[2] || 0, sync: T.some((t) => /sincronismo/i.test(t)) };
+  }
+  ESQ.oscFolha = oscFolha;
+  const eOsc = (svg) => /<text\b[^>]*>\s*OSCILOGRAMA\s*<\/text>/i.test(svg);
+  async function pacoteOsc(file, Z, nomes, svgs) {
+    const ach = (re) => nomes.filter((n) => re.test(n)).sort(natural);
+    const F = [];
+    for (const n of svgs) { const tx = await texto(Z[n]); if (!eOsc(tx)) continue; const d = oscFolha(tx); const base = n.replace(/\.svg$/i, ''); F.push({ n: d.pag || F.length + 1, arq: n, png: ach(/\.png$/i).find((x) => x.replace(/\.png$/i, '') == base) || null, d }) }
+    if (!F.length) throw new Error('Não achei folhas de oscilograma (SVG) dentro do pacote.');
+    F.sort((a, b) => a.n - b.n || natural(a.arq, b.arq));
+    const d0 = F[0].d, mt = d0.modeloTx.split(/\s+[–—-]\s+/), mk = mt.length > 1 ? mt[0].trim() : '', resto = (mt.length > 1 ? mt.slice(1).join(' – ') : d0.modeloTx).trim();
+    /* modelo "Oscilogramas": no catálogo fica Fabricante → Oscilogramas → motor */
+    const modelo = !resto || /^\d/.test(resto) ? 'Oscilogramas' : resto;
+    const motor = /^\d/.test(resto) ? resto : (resto.match(/\d[.,]\d.*$/) || [''])[0];
+    const raiz = file.name.replace(/\.zip$/i, '');
+    const rev = String((raiz.match(/rev\.?\s*([a-z0-9]+)$/i) || [])[1] || 'A').toUpperCase();
+    const chave = 'osc-' + (nrm(d0.modeloTx + ' ' + d0.detalhe).replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'oscilograma');
+    const tot = Math.max(F.length, d0.de || 0), cab = [d0.detalhe, ...d0.sensores].filter(Boolean).join(' · ');
+    const folhas = F.map((f, i) => { const sin = f.d.sinais.length ? f.d.sinais : ['Sinais'];
+      const mi = sin.map((x, j) => j && !/^[A-Z]{2,}/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x), nome = mi.length > 1 ? mi.slice(0, -1).join(', ') + ' e ' + mi[mi.length - 1] : mi[0];
+      const titulo = nome.charAt(0).toUpperCase() + nome.slice(1) + (f.d.sync ? ' (sincronismo)' : '');
+      return { n: f.n, k: 'p' + String(f.n).padStart(2, '0'), rot: 'Oscilograma ' + f.n + (tot > 1 ? '/' + tot : ''), titulo, nomeEsq: 'Oscilograma ' + f.n + (tot > 1 ? '/' + tot : '') + ' · ' + titulo, sistema: 'Oscilogramas', usar: true, svg: f.arq, png: f.png,
+        desc: ['Oscilograma ' + (d0.modeloTx || '').trim(), cab, f.d.paineis.length ? 'Painéis: ' + f.d.paineis.join('; ') : ''].filter(Boolean).join('.\n') + '.',
+        tags: [...new Set(['oscilograma', 'osc', ...sin.map((x) => nrm(x)), ...f.d.sensores.map((x) => nrm(x.split('=').pop().trim())), f.d.sync ? 'sincronismo' : '', /(\d+)\s*dentes/i.test(d0.detalhe) ? d0.detalhe.match(/(\d+)\s*dentes/i)[0].toLowerCase() : ''].filter(Boolean))].slice(0, 20) } });
+    return { Z, file, chave, rev, osc: true, carro: { marca: mk, modelo, motor, ano_inicio: null, ano_fim: null, combustivel: '', versao: d0.detalhe || '' }, folhas, pdf: null, png1: folhas[0].png, paginas: null,
+      con: [], fus: [], sistemaInj: '', comp: [], compDe: '', obs: '', conferir: '', completo: { titulo: '', sistema: 'Oscilogramas' } };
+  }
   async function pacote(file) {
     const Z = await lerZip(file), nomes = Object.keys(Z);
     const ach = (re) => nomes.filter((n) => re.test(n)).sort(natural);
+    /* sem LEIA-ME e sem "folhaNN.svg", mas com folhas de oscilograma */
+    if (!ach(/(^|\/)LEIA-?ME[^/]*\.txt$/i).length && !ach(/folha\s*0*(\d+)\.svg$/i).length && ach(/\.svg$/i).length) return pacoteOsc(file, Z, nomes, ach(/\.svg$/i));
     const leia = await texto(Z[ach(/(^|\/)LEIA-?ME[^/]*\.txt$/i)[0]]);
     let man = null; const mf = ach(/(^|\/)fiomar\.json$/i)[0]; if (mf) { try { man = JSON.parse(await texto(Z[mf])) } catch (z) { throw new Error('O fiomar.json do pacote está com erro.') } }
     let dados = null;
@@ -198,20 +242,21 @@
     if (EST.fase == 'erro' && !PK) return h + `<div class="esq-msg erro" role="alert">${e(EST.erro)}<div class="bar"><button type="button" class="pr esq-bt" onclick="esqImpEscolhe()">Escolher outro .zip</button></div></div>`;
     const P = PK, c = P.carro, ant = ANT.find((x) => (x.tags || []).includes('item:completo')) || ANT[0];
     const SS = cat().sistemas.slice().sort((a, b) => (a.ordem || 100) - (b.ordem || 100) || natural(a.nome, b.nome));
-    const opS = (v) => SS.map((s) => `<option ${s.nome == v ? 'selected' : ''}>${e(s.nome)}</option>`).join('');
+    const opS = (v) => (v && !SS.some((s) => s.nome == v) ? `<option selected>${e(v)}</option>` : '') + SS.map((s) => `<option ${s.nome == v ? 'selected' : ''}>${e(s.nome)}</option>`).join('');
     const rodando = EST.fase == 'indo';
     const ok = EST.fase == 'pronto';
     return h + `<div class="esq-box"><form class="esq-form esq-af" id="esq-imp" onsubmit="event.preventDefault();esqImpVai(this)">
-      ${ant ? `<div class="esq-msg" style="margin:0 0 12px;border-style:solid;border-color:#E67E22">Este pacote já foi importado${revDe(ant.tags) ? ' (Rev. ' + e(revDe(ant.tags)) + ')' : ''}. Importar agora <b>atualiza</b> para a Rev. ${e(P.rev)}: favoritos e anotações continuam; conectores, pinos, fusíveis e dados dos componentes deste carro são trocados pelos do pacote.</div>` : ''}
+      ${ant ? `<div class="esq-msg" style="margin:0 0 12px;border-style:solid;border-color:#E67E22">Este pacote já foi importado${revDe(ant.tags) ? ' (Rev. ' + e(revDe(ant.tags)) + ')' : ''}. Importar agora <b>atualiza</b> para a Rev. ${e(P.rev)}: favoritos e anotações continuam${P.osc ? ' e as folhas são trocadas pelas do pacote.' : '; conectores, pinos, fusíveis e dados dos componentes deste carro são trocados pelos do pacote.'}</div>` : ''}
       <div class="esq-h" style="margin-top:0"><h2>Carro</h2><small>Rev. ${e(P.rev)}</small></div>
       <div class="dois"><label>Marca<input name="ma" value="${e(c.marca)}" required></label><label>Modelo<input name="mo" value="${e(c.modelo)}" required></label></div>
       <div class="dois"><label>Ano inicial<input name="a1" inputmode="numeric" maxlength="4" value="${e(c.ano_inicio || '')}"></label><label>Ano final<input name="a2" inputmode="numeric" maxlength="4" value="${e(c.ano_fim || '')}"></label></div>
       <div class="dois"><label>Motor<input name="mt" value="${e(c.motor)}"></label><label>Combustível<select name="cb">${['', 'Flex', 'Gasolina', 'Etanol', 'Diesel', 'GNV', 'Híbrido', 'Elétrico'].map((x) => `<option value="${x}" ${x == c.combustivel ? 'selected' : ''}>${x || '—'}</option>`).join('')}</select></label></div>
       <div class="esq-h"><h2>O que vai entrar</h2></div>
       ${P.pdf ? `<div class="esq-row"><span class="tx"><b>${e(P.completo.titulo)} (Rev. ${e(P.rev)})</b><small>PDF completo · ${P.paginas ? plural(P.paginas, 'folha', 'folhas') + ' · ' : ''}${plural(new Set(P.con.map((x) => x.conector)).size, 'conector', 'conectores')} e ${plural(P.con.length, 'pino', 'pinos')}</small></span><select name="sc" aria-label="Sistema do esquema completo" style="max-width:44%">${opS(P.completo.sistema)}</select></div>` : ''}
-      ${P.folhas.map((f, i) => `<div class="esq-row"><label style="flex-direction:row;align-items:center;gap:10px;margin:0;flex:1;min-width:0;font-weight:400"><input type="checkbox" name="u${i}" ${f.usar ? 'checked' : ''} style="width:24px;min-height:24px;flex:none"><span class="tx"><b>Folha ${f.n}</b> · ${e(f.titulo)}</span></label><select name="s${i}" aria-label="Sistema da folha ${f.n}" style="max-width:44%">${opS(f.sistema)}</select></div>`).join('')}
+      ${P.folhas.map((f, i) => `<div class="esq-row"><label style="flex-direction:row;align-items:center;gap:10px;margin:0;flex:1;min-width:0;font-weight:400"><input type="checkbox" name="u${i}" ${f.usar ? 'checked' : ''} style="width:24px;min-height:24px;flex:none"><span class="tx"><b>${e(f.rot || 'Folha ' + f.n)}</b> · ${e(f.titulo)}</span></label><select name="s${i}" aria-label="Sistema da folha ${f.n}" style="max-width:44%">${opS(f.sistema)}</select></div>`).join('')}
       ${P.comp.length ? `<div class="esq-row"><span class="tx"><b>Dados dos componentes</b><small>${plural(P.comp.length, 'componente', 'componentes')} · ${plural(P.comp.reduce((a, c) => a + c.tabelas.reduce((b, t) => b + t.linhas.length, 0), 0), 'valor', 'valores')}${P.compDe == 'folhas' ? ' · lidos das folhas ' + [...new Set(P.comp.map((c) => c.folha).filter(Boolean))].join(', ') : ''}</small></span></div>` : ''}
-      <div class="esq-row"><span class="tx"><b>Fusíveis e relés</b><small>${plural(P.fus.filter((x) => !/rel/i.test(x.tipo || '')).length, 'fusível', 'fusíveis')} e ${plural(P.fus.filter((x) => /rel/i.test(x.tipo || '')).length, 'relé', 'relés')}</small></span></div>
+      ${P.osc ? `<p class="muted" style="font-size:15px;margin:8px 0 0">Oscilogramas ficam no sistema <b>Oscilogramas</b> e aparecem também nos carros da mesma marca com o mesmo motor (ex.: 1.0 8V).</p>` : ''}
+      <div class="esq-row"${P.osc ? ' style="display:none"' : ''}><span class="tx"><b>Fusíveis e relés</b><small>${plural(P.fus.filter((x) => !/rel/i.test(x.tipo || '')).length, 'fusível', 'fusíveis')} e ${plural(P.fus.filter((x) => /rel/i.test(x.tipo || '')).length, 'relé', 'relés')}</small></span></div>
       ${P.conferir ? `<details style="margin-top:8px"><summary style="min-height:44px;display:flex;align-items:center">Pontos a conferir no carro (do pacote)</summary><p style="white-space:pre-wrap;font-size:15px">${e(P.conferir)}</p></details>` : ''}
       ${rodando || ok || EST.erro ? `<div class="esq-msg${EST.erro ? ' erro' : ''}" role="status" aria-live="polite" style="margin-top:12px">${EST.erro ? e(EST.erro) : e(EST.msg)}<div class="esq-prog"${rodando ? '' : ' hidden'}><i style="width:${Math.round(EST.p * 100)}%"></i></div></div>` : ''}
       <div class="bar" style="margin-top:14px">${FILA && !rodando ? `<button type="button" class="esq-bt" onclick="esqFilaLista()">← Lista de pacotes</button>` : ''}${ok ? `<button type="button" class="pr esq-bt" onclick="go('esq',null,null,{vv:'${EST.vv}'})">Ver os esquemas do carro</button>` : FILA ? `<span class="sp"></span><button class="pr esq-bt" ${rodando ? 'disabled' : ''}>${rodando ? 'Importando…' : EST.erro ? 'Tentar de novo' : ant ? 'Atualizar' : 'Importar'}</button>` : `<button type="button" class="esq-bt" onclick="esqImpEscolhe()" ${rodando ? 'disabled' : ''}>Outro .zip</button><span class="sp"></span><button class="pr esq-bt" ${rodando ? 'disabled' : ''}>${rodando ? 'Importando…' : EST.erro ? 'Tentar de novo' : ant ? 'Atualizar' : 'Importar'}</button>`}</div>
@@ -246,7 +291,7 @@
   };
   const antDe = (k) => res(SB.from('esq_esquemas').select('id,veiculo_id,tags,arquivo_path,miniatura_path,titulo').eq('oficina_id', OF).contains('tags', ['pacote:' + k]));
   const erroImp = (z) => { const m = String((z && z.message) || z || ''); return /row-level|42501/.test(m) ? 'só o dono pode importar.' : /exceeded|size/i.test(m) ? 'arquivo maior que 25 MB.' : m && !/fetch/i.test(m) ? m : msgErro(z) };
-  const resumo = (r, P, carro) => `Pronto: ${plural(r.n, 'esquema', 'esquemas')}, ${plural(P.con.length, 'pino', 'pinos')}${P.comp.length && !r.compOk ? ', ' + plural(P.fus.length, 'fusível/relé', 'fusíveis/relés') + ' e ' + plural(P.comp.length, 'componente', 'componentes') : ' e ' + plural(P.fus.length, 'fusível/relé', 'fusíveis/relés')} do ${carro.marca} ${carro.modelo} (Rev. ${P.rev}).${r.compOk}`;
+  const resumo = (r, P, carro) => P.osc ? `Pronto: ${plural(r.n, 'oscilograma', 'oscilogramas')} (${carro.marca} ${carro.motor || carro.modelo}). Aparecem também nos carros com esse motor.` : `Pronto: ${plural(r.n, 'esquema', 'esquemas')}, ${plural(P.con.length, 'pino', 'pinos')}${P.comp.length && !r.compOk ? ', ' + plural(P.fus.length, 'fusível/relé', 'fusíveis/relés') + ' e ' + plural(P.comp.length, 'componente', 'componentes') : ' e ' + plural(P.fus.length, 'fusível/relé', 'fusíveis/relés')} do ${carro.marca} ${carro.modelo} (Rev. ${P.rev}).${r.compOk}`;
   /* grava um pacote: carro, esquemas, conectores e pinos, fusíveis e componentes. Pode repetir sem duplicar. */
   async function grava(P, ANT, carro, passo) {
     const sisId = (n) => (cat().sistemas.find((s) => s.nome == n && !s.oficina_id) || cat().sistemas.find((s) => s.nome == n) || {}).id;
@@ -264,12 +309,15 @@
       if (P.pdf) itens.push({ k: 'completo', titulo: P.completo.titulo + ' (Rev. ' + P.rev + ')', sistema: P.completo.sistema, tipo: 'pdf', arq: P.pdf, png: P.png1, mime: 'application/pdf', ext: 'pdf',
         desc: [P.sistemaInj, 'Revisão ' + P.rev, P.paginas ? plural(P.paginas, 'folha', 'folhas') : ''].filter(Boolean).join(' · ') + '.' + (P.obs ? ' ' + P.obs : '') + (P.conferir ? '\n\nConferir no carro:\n' + P.conferir : ''),
         tags: ['completo', P.sistemaInj, ...new Set(P.con.map((x) => x.conector))].filter(Boolean).slice(0, 24) });
-      P.folhas.filter((x) => x.usar).forEach((x) => itens.push({ k: 'f' + String(x.n).padStart(2, '0'), titulo: 'Folha ' + x.n + ' · ' + x.titulo, sistema: x.sistema, tipo: 'svg', arq: x.svg, png: x.png, mime: 'image/svg+xml', ext: 'svg',
-        desc: 'Folha ' + x.n + (P.paginas ? ' de ' + P.paginas : '') + ' do esquema completo' + (P.sistemaInj ? ' (' + P.sistemaInj + ', Rev. ' + P.rev + ')' : ' (Rev. ' + P.rev + ')') + '.', tags: x.tags || [] }));
+      P.folhas.filter((x) => x.usar).forEach((x) => itens.push({ k: x.k || 'f' + String(x.n).padStart(2, '0'), titulo: x.nomeEsq || 'Folha ' + x.n + ' · ' + x.titulo, sistema: x.sistema, tipo: 'svg', arq: x.svg, png: x.png, mime: 'image/svg+xml', ext: 'svg',
+        desc: x.desc || 'Folha ' + x.n + (P.paginas ? ' de ' + P.paginas : '') + ' do esquema completo' + (P.sistemaInj ? ' (' + P.sistemaInj + ', Rev. ' + P.rev + ')' : ' (Rev. ' + P.rev + ')') + '.', tags: x.tags || [] }));
       let feito = 0, idCompleto = null;
       for (const it of itens) {
         const pa = 0.08 + (feito / itens.length) * 0.62; passo(pa, (it.k == 'completo' ? 'Enviando o PDF completo' : 'Enviando a ' + it.titulo.split(' · ')[0].toLowerCase()) + ` (${feito + 1} de ${itens.length})…`);
-        const sid = sisId(it.sistema); if (!sid) throw new Error('Sistema não encontrado: ' + it.sistema);
+        let sid = sisId(it.sistema);
+        /* 2.67.0: o sistema "Oscilogramas" é criado na oficina se o banco ainda não tiver o padrão */
+        if (!sid && it.sistema == 'Oscilogramas') { const ns = await res(SB.from('esq_sistemas').insert({ oficina_id: OF, nome: 'Oscilogramas', ordem: 95 }).select().single()); cat().sistemas.push(ns); sid = ns.id }
+        if (!sid) throw new Error('Sistema não encontrado: ' + it.sistema);
         const tags = [...new Set([...(it.tags || []), 'pacote:' + P.chave, 'item:' + it.k, 'rev ' + P.rev])];
         const row = { oficina_id: OF, veiculo_id: vid, sistema_id: sid, titulo: it.titulo, descricao: it.desc, tags };
         const ja = ANT.find((x) => (x.tags || []).includes('item:' + it.k));

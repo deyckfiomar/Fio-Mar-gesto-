@@ -365,7 +365,7 @@ async function pull(quieto){if(!OF)return;const{data,error}=await SB.from('wab_d
  db=montaDb(raw,p?normP(p.data):null);DIRTY=false;
  /* dono: cria as linhas que faltam e tira da linha da equipe o que é só do dono (versões antigas) */
  if(DONO()&&(!s||!p||leg)){DIRTY=true;await push();if(leg&&!DIRTY)toast('Custos, despesas e notas agora ficam visíveis só para o dono')}
- SEMDADOS=false;fixEstoque();snapSalva()}
+ SEMDADOS=false;fixEstoque();if(typeof arqPos=='function')arqPos();snapSalva()}
 function semOfView(){$('#nav').style.display='none';$('#main').innerHTML=`<div class="card" style="max-width:440px;margin:8vh auto"><h1>Oficina sendo preparada</h1><p>Você faz parte da equipe de <b>${e(OFS&&OFS.nome||'uma oficina')}</b>, mas o dono ainda não abriu o app para preparar os dados.</p><p class="muted">Peça ao dono para entrar no app uma vez. Depois toque em “Verificar novamente”.</p><div class="bar"><button class="pr" onclick="pull().then(render)">Verificar novamente</button><span class="sp"></span><button onclick="doOut()">Sair</button></div></div>`}
 let PUSHING=null;
 async function push(){if(PUSHING){await PUSHING.catch(()=>{});if(!DIRTY)return}PUSHING=push0();try{return await PUSHING}finally{PUSHING=null}}
@@ -373,11 +373,13 @@ let JUNTOU=0;
 /* outra pessoa salvou antes: junta as duas versões daquela linha e tenta de novo */
 async function junta(k,tent){if(tent>=3)return conflito();let r=null;try{r=await SB.from('wab_data').select('data,updated_at').eq('id',RID(k)).maybeSingle()}catch(x){}
  if(!r||!r.data){reagenda();return}
- const sp=splitDb(db),rem=k=='s'?normS(r.data.data&&r.data.data.clients?r.data.data:load()):normP(r.data.data);
- sp[k]=mergeDb(RS[k].b||{},sp[k],cp(rem));RS[k].b=rem;RS[k].v=r.data.updated_at;RS[k].r=r.data.data&&typeof r.data.data=='object'&&(k!='s'||r.data.data.clients)?cp(r.data.data):null;db=montaDb(sp.s,sp.p);DIRTY=true;
+ if(typeof arqMescla=='function')arqMescla();const sp=splitDb(db);if(typeof arqTira=='function')arqTira(sp.s);const rem=k=='s'?normS(r.data.data&&r.data.data.clients?r.data.data:load()):normP(r.data.data);
+ sp[k]=mergeDb(RS[k].b||{},sp[k],cp(rem));RS[k].b=rem;RS[k].v=r.data.updated_at;RS[k].r=r.data.data&&typeof r.data.data=='object'&&(k!='s'||r.data.data.clients)?cp(r.data.data):null;db=montaDb(sp.s,sp.p);if(typeof arqMescla=='function')arqMescla();DIRTY=true;
  if(k=='s'){if(Date.now()-JUNTOU>60000)toast('Alterações de outra pessoa da equipe foram juntadas às suas');JUNTOU=Date.now()}
  if(!$('#modal').innerHTML&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))render(1);return push0(tent+1)}
-async function push0(tent){tent=tent||0;if(!SB||!SES||!OF||PEND||BLOQ||CONF||SEMOF||SEMDADOS)return;clearTimeout(TS);DIRTY=false;const sp=splitDb(db);
+async function push0(tent){tent=tent||0;if(!SB||!SES||!OF||PEND||BLOQ||CONF||SEMOF||SEMDADOS)return;clearTimeout(TS);DIRTY=false;if(typeof arqMescla=='function')arqMescla();const sp=splitDb(db);
+ /* 2.67.0: O.S. arquivadas não vão para a linha principal; o arquivo grava antes (só acrescenta) e depois (tira o que voltou) */
+ const AQ=typeof arqSepara=='function'?arqSepara(sp.s):null;if(AQ&&AQ.antes&&!(await arqGrava(AQ.antes))){DIRTY=true;guardaLocal();reagenda();return}
  for(const k of RKS()){const st=RS[k],part=sp[k];if(st.b&&JS(part)===JS(st.b))continue;
   const row={data:part,updated_at:new Date().toISOString()};let data,error,P=st.v&&st.r&&PATCH!==false?difS(st.r,part):null;
   try{if(P){const r=await SB.rpc('fm_patch',{p_id:RID(k),p_v:st.v,p_ts:row.updated_at,...P});
@@ -391,6 +393,7 @@ async function push0(tent){tent=tent||0;if(!SB||!SES||!OF||PEND||BLOQ||CONF||SEM
   if(st.v&&!(data&&data.length)){const c=await SB.from('wab_data').select('updated_at').eq('id',RID(k)).maybeSingle();
    if(c.data&&c.data.updated_at!=st.v){DIRTY=true;return junta(k,tent)}DIRTY=true;reagenda();return toast('Não foi possível salvar. Verifique sua conexão e permissões.')}
   st.v=data&&data[0]?data[0].updated_at:row.updated_at;st.b=part;st.r=part}
+ if(AQ&&AQ.depois&&!(await arqGrava(AQ.depois)))DIRTY=true;
  RTRY=0;clearTimeout(RTT);if(!DIRTY){clearTimeout(TL);IDB.del(pk());snapSalva()}else{guardaLocal();clearTimeout(TS);TS=setTimeout(push,300)}}
 function conflito(){CONF=true;$('#modal').innerHTML=`<div class="ov"><div class="md"><h2 style="margin-top:0">Dados alterados em outro aparelho</h2><p>A oficina foi atualizada por outra pessoa ou aparelho várias vezes seguidas e não foi possível juntar as alterações automaticamente. O salvamento foi pausado para não apagar nada.</p><p class="muted">Recomendado: recarregar os dados mais recentes. O que você alterou aqui desde a última sincronização será descartado.</p><div class="bar"><button type="button" onclick="resolveConf(0)">Manter os dados deste aparelho</button><span class="sp"></span><button type="button" class="pr" onclick="resolveConf(1)">Recarregar dados novos</button></div></div></div>`}
 async function resolveConf(reload){closeM();if(reload){IDB.del(pk());await pull();render();toast('Dados atualizados')}else{const{data}=await SB.from('wab_data').select('id,updated_at').in('id',RKS().map(RID));RKS().forEach(k=>{const x=(data||[]).find(y=>y.id==RID(k));RS[k].v=x?x.updated_at:null;RS[k].b=null;RS[k].r=null});CONF=false;DIRTY=true;await push();toast('Seus dados foram mantidos')}}
@@ -857,9 +860,9 @@ function Vrecibo(){if(!od(S.id))return Vorders();const o=od(S.id),v=vh(o.veh),c=
 /* ---------- Painel ---------- */
 function delClient(id){if(!DONO())return toast('Apenas o dono da oficina pode excluir');if(db.orders.some(o=>o.cli==id)||db.quotes.some(q=>q.cli==id))return toast('Este cliente tem orçamentos ou O.S. Exclua-os antes');db.appts=AG().filter(a=>a.cli!=id);db.vehicles=db.vehicles.filter(v=>v.cli!=id);db.clients=db.clients.filter(c=>c.id!=id);save();render();toast('Cliente excluído')}
 function delVeh(id){if(!DONO())return toast('Apenas o dono da oficina pode excluir');if(db.orders.some(o=>o.veh==id)||db.quotes.some(q=>q.veh==id))return toast('Este veículo tem orçamentos ou O.S. Exclua-os antes');db.appts=AG().filter(a=>a.veh!=id);db.vehicles=db.vehicles.filter(v=>v.id!=id);save();render();toast('Veículo excluído')}
-function delQuote(){if(!DONO())return toast('Apenas o dono da oficina pode excluir');db.quotes=db.quotes.filter(x=>x.id!=S.q.id);save();toast('Orçamento excluído');go('quotes')}
-function delOS(){if(!DONO())return toast('Apenas o dono da oficina pode excluir');const id=S.id;if(NF().some(n=>n.os==id&&n.modo=='api'&&['autorizado','processando','pendente','enviando'].includes(n.status)))return toast('Esta O.S. tem nota fiscal emitida. Cancele a nota antes de excluir.');(od(id).items||[]).forEach(i=>{if(i.baixa&&i.pid)MV().push({id:uid(),pid:i.pid,tipo:'E',q:+i.q||0,data:today(),obs:'Estorno O.S. '+od(id).num+' excluída'})});db.orders=db.orders.filter(o=>o.id!=id);db.quotes.forEach(q=>{if(q.os==id)delete q.os});save();toast('O.S. excluída');go('orders')}
-function backup(){if(!DONO())return;const em=new Date(),pac={app:'Fio-Mar Gestor',versao:APP_VER,em:em.toISOString(),oficina:OF||'',db},t=JSON.stringify(pac),nome='fiomar-backup-'+today()+'.json';
+function delQuote(){if(!DONO())return toast('Apenas o dono da oficina pode excluir');if(S.q.arq&&typeof arqExclui=='function')arqExclui('quotes',S.q.id);db.quotes=db.quotes.filter(x=>x.id!=S.q.id);save();toast('Orçamento excluído');go('quotes')}
+function delOS(){if(!DONO())return toast('Apenas o dono da oficina pode excluir');const id=S.id;if(od(id).arq&&typeof arqExclui=='function')arqExclui('orders',id);if(NF().some(n=>n.os==id&&n.modo=='api'&&['autorizado','processando','pendente','enviando'].includes(n.status)))return toast('Esta O.S. tem nota fiscal emitida. Cancele a nota antes de excluir.');(od(id).items||[]).forEach(i=>{if(i.baixa&&i.pid)MV().push({id:uid(),pid:i.pid,tipo:'E',q:+i.q||0,data:today(),obs:'Estorno O.S. '+od(id).num+' excluída'})});db.orders=db.orders.filter(o=>o.id!=id);db.quotes.forEach(q=>{if(q.os==id)delete q.os});save();toast('O.S. excluída');go('orders')}
+async function backup(){if(!DONO())return;if(typeof arqPronto=='function'&&!(await arqPronto()))toast('Aviso: as O.S. antigas (arquivo) não carregaram e ficaram fora deste backup');const em=new Date(),pac={app:'Fio-Mar Gestor',versao:APP_VER,em:em.toISOString(),oficina:OF||'',db},t=JSON.stringify(pac),nome='fiomar-backup-'+today()+'.json';
  try{const b=new Blob([t],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
   try{localStorage.setItem('fm_bkp',today())}catch(x){}toast('Backup salvo em Downloads: '+nome+' ('+(t.length>1e6?(t.length/1e6).toFixed(1)+' MB':Math.round(t.length/1024)+' KB')+'). Guarde também no Google Drive.');render(1)}
  catch(x){toast('Não consegui gerar o arquivo de backup')}}
@@ -867,7 +870,7 @@ function bkpData(){try{return localStorage.getItem('fm_bkp')||''}catch(x){return
 function restore(){if(!DONO())return;const i=document.createElement('input');i.type='file';i.accept='.json,application/json,.txt,text/plain';
  i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{let d,info='';try{const j=JSON.parse(rd.result);d=j&&j.db?j.db:j;if(j&&j.em)info=' de '+new Date(j.em).toLocaleString('pt-BR');if(!d||!Array.isArray(d.clients)||!Array.isArray(d.orders)||!Array.isArray(d.vehicles))throw 0}catch(x){return toast('Arquivo de backup inválido')}
   $('#modal').innerHTML=`<div class="ov"><div class="md" role="dialog" aria-modal="true"><h2 style="margin-top:0">Restaurar backup${e(info)}?</h2><p>O arquivo tem <b>${d.clients.length}</b> clientes, <b>${d.vehicles.length}</b> veículos e <b>${d.orders.length}</b> O.S.</p><p class="muted">Isto <b>substitui todos os dados atuais</b> da oficina, em todos os aparelhos. Antes de restaurar, vou baixar um backup dos dados de agora.</p><div class="bar" style="margin:12px 0 0"><button onclick="closeM()">Cancelar</button><span class="sp"></span><button class="dg" id="rsok">Restaurar</button></div></div></div>`;
-  $('#rsok').onclick=()=>{backup();db=cleanDb(d);save();closeM();render();toast('Backup restaurado')}};rd.readAsText(f)};i.click()}
+  $('#rsok').onclick=async()=>{await backup();db=cleanDb(d);save();closeM();render();toast('Backup restaurado')}};rd.readAsText(f)};i.click()}
 const CFG0={pagto:'Dinheiro, cartão de crédito, cartão de débito, pix ou link de pagamento.',garantia:'3 meses de garantia.'};
 function qFotos(fs){S.q.fotos=S.q.fotos||[];[...fs].forEach(f=>picRef(f,d=>{S.q.fotos.push({src:d,obs:''});render()}))}
 function editCfg(){const c=db.cfg||{};modal('Dados da oficina',[['nome','Nome fantasia','text',0,1],['razao','Razão social'],['cnpj','CNPJ'],['end','Endereço'],['cidade','Cidade, UF e CEP'],['email','E-mail','email'],['tel1','Telefone 1','tel'],['tel2','Telefone 2','tel'],['pixtipo','Tipo da chave PIX','select',['Telefone','CPF/CNPJ','E-mail','Chave aleatória']],['pix','Chave PIX'],['pixnome','Nome do favorecido do PIX'],['pixbanco','Banco do PIX (ex.: Nubank, Inter, Caixa)'],['pagto','Meios de pagamento','area'],['garantia','Condições da garantia','area'],['resp','Responsável (assinatura)'],...((db.cfg||{}).semRev?[]:[['revMeses','Lembrar troca de óleo/revisão a cada (meses)','number']])],{revMeses:6,...CFG0,...c},o=>{db.cfg={...c,...o};save();render()})}
@@ -1734,21 +1737,26 @@ function osCard(o){const v=vh(o.veh),c=cl(o.cli),tot=oTot(o),rest=tot-paid(o),[i
 function osCardAntigo(o){const v=vh(o.veh),c=cl(o.cli),tot=oTot(o),rest=tot-paid(o),nfs=nfCount(o.id),ni=o.items.length;
  return lcard({c:SC[o.status],n:'O.S. '+e(o.num),pill:pill(o.status),v:tot>0.004?R(tot):'',t:typeof vtit=='function'?vtit(v):e(vlabel(v)),m:`${e(c.nome||'Sem cliente')} · entrada ${D(o.aberta)}${o.mec?' · '+e(o.mec):''}`,
   f:[typeof osDiasMb=='function'?osDiasMb(o):'',ni?mb(plural(ni,'item','itens')):'',tot>0?(rest<=0.005?mb('Pago',KG):mb(paid(o)>0?'Falta '+R(rest):'A receber',KA)):'',nfs?mb(plural(nfs,'nota emitida','notas emitidas'),KG):'',typeof osAtalhos=='function'?osAtalhos(o):''].join(''),on:`go('order','${o.id}')`})}
-function Vorders(){const f=S.f,q=nrm(f.q||'').trim(),st=f.st!=null?f.st:q||f.cli||f.vei?'':'abertas',O=db.orders.filter(o=>(!f.cli||o.cli==f.cli)&&(!f.vei||o.veh==f.vei));
+function Vorders(){const f=S.f,q=nrm(f.q||'').trim(),st=f.st!=null?f.st:q||f.cli||f.vei?'':'abertas',T0=db.orders.filter(o=>(!f.cli||o.cli==f.cli)&&(!f.vei||o.veh==f.vei));
+ /* 2.67.0: O.S. do arquivo (antigas) só aparecem na busca, no histórico do cliente/carro e em "Ver arquivo" */
+ const O=q||f.cli||f.vei?T0:T0.filter(o=>!o.arq),NA=T0.filter(o=>o.arq).length,AQ=window.ARQ||{};
  const n=k=>O.filter(o=>osF(o,k)).length,rec=O.filter(osDeve).reduce((a,o)=>a+oTot(o)-paid(o),0),np=n('abertas'),na=n('Aguardando peças'),nc=n('Concluída');
  const tl=[['','Todas','osres',plural(n(''),'O.S.','O.S.')],['abertas','No pátio','vehicles',plural(np,'carro','carros'),np?KB:KM],['Aguardando peças','Aguard. peças','stock',String(na),na?KR:KM],
   ['Concluída','Concluídas','oscheck',nc?nc+' p/ entregar':'0',nc?KG:KM],['Entregue','Entregues','orders',String(n('Entregue'))],['receber','A receber','ospag',R(rec),rec>0?KA:KM]];
- let L=O.filter(o=>osF(o,st));if(q)L=L.filter(o=>nrm([o.num,cl(o.cli).nome,vh(o.veh).placa,vh(o.veh).modelo].join(' ')).includes(q));
- const lbl={'':'Todas as O.S.',abertas:'No pátio',receber:'A receber',Concluída:'Concluídas',Entregue:'Entregues'}[st]||st,who=f.cli?cl(f.cli).nome:f.vei?vlabel(vh(f.vei)):'',pat=['abertas','Aberta','Em andamento'].includes(st);
+ let L=st=='arq'?T0.filter(o=>o.arq):O.filter(o=>osF(o,st));if(q)L=L.filter(o=>nrm([o.num,cl(o.cli).nome,vh(o.veh).placa,vh(o.veh).modelo].join(' ')).includes(q));
+ const lbl={'':'Todas as O.S.',abertas:'No pátio',receber:'A receber',Concluída:'Concluídas',Entregue:'Entregues',arq:'Arquivo: O.S. antigas'}[st]||st,who=f.cli?cl(f.cli).nome:f.vei?vlabel(vh(f.vei)):'',pat=['abertas','Aberta','Em andamento'].includes(st);
  return head({ico:'orders',kick:'Atendimento',title:'O.S.',c:PCOL.orders,right:`<button class="pr hb" onclick="typeof checkin=='function'?checkin():newOS()">+ Nova O.S.</button>`})+
  (who?`<div class="fbar">${svgi('osres')}<span>Histórico de <b>${e(who)}</b></span><button class="sm" onclick="go('orders',0,0,{st:''})">Ver todas</button></div>`:'')+
  (typeof ktiles=='function'?ktiles(tl,pat?'abertas':st,'st'):ftiles(tl,pat?'abertas':st,'st'))+
  srch('Buscar por número, cliente ou placa',f.q)+sech(`${e(lbl)} <span class="muted">(${L.length})</span>`,L.length?R(L.reduce((a,o)=>a+oTot(o),0)):'')+
- (lista(L.slice().reverse(),osCard)||empty('orders',q?'Nenhuma O.S. encontrada para esta busca.':'Nenhuma O.S. neste filtro.',st||q?'':`<button class="pr" onclick="newOS()">+ Nova O.S.</button>`))}
+ (st=='arq'?`<div class="fbar arqb">${svgi('orders')}<span>Entregues e pagas há mais de ${window.arqDias||60} dias. A busca acha todas.</span><button class="sm" onclick="go('orders',0,0,{st:'Entregue'})">Voltar</button></div>`:'')+
+ (lista(L.slice().reverse(),osCard)||empty('orders',q?'Nenhuma O.S. encontrada para esta busca.':st=='arq'?(AQ.erro?'O arquivo não carregou. Confira a internet.':AQ.ok?'Nenhuma O.S. no arquivo ainda.':'Carregando o arquivo...'):'Nenhuma O.S. neste filtro.',st=='arq'&&AQ.erro?`<button class="pr" onclick="arqCarrega(1).then(()=>render(1))">Tentar de novo</button>`:st||q?'':`<button class="pr" onclick="newOS()">+ Nova O.S.</button>`))+
+ (!f.cli&&!f.vei&&!q&&['','Entregue'].includes(st)?(NA?`<div class="fbar arqb">${svgi('orders')}<span>Arquivo: <b>${plural(NA,'O.S. antiga','O.S. antigas')}</b></span><button class="sm" onclick="go('orders',0,0,{st:'arq'})">Ver arquivo</button></div>`
+  :AQ.erro?`<div class="fbar arqb">${svgi('orders')}<span>As O.S. antigas não carregaram.</span><button class="sm" onclick="arqCarrega(1).then(()=>render(1))">Tentar de novo</button></div>`:!AQ.ok&&AQ.carregando?`<div class="fbar arqb muted">${svgi('orders')}<span>Carregando O.S. antigas...</span></div>`:''):'')}
 
 /* ---------- Orçamentos ---------- */
 const qF=(x,k)=>!k?true:k=='os'?!!(x.os&&od(x.os)):x.status==k;
-function Vquotes(){const st=S.f.qs||'',q=nrm(S.f.q||'').trim(),Q=db.quotes,n=k=>Q.filter(x=>qF(x,k)).length,ag=Q.filter(x=>x.status=='Aguardando').reduce((a,x)=>a+sum(x.items,x.desc),0);
+function Vquotes(){const st=S.f.qs||'',q=nrm(S.f.q||'').trim(),Q=q?db.quotes:db.quotes.filter(x=>!x.arq),n=k=>Q.filter(x=>qF(x,k)).length,ag=Q.filter(x=>x.status=='Aguardando').reduce((a,x)=>a+sum(x.items,x.desc),0);
  const tl=[['','Todos','quotes',String(n(''))],['Rascunho','Rascunhos','osres',String(n('Rascunho'))],['Aguardando','Aguardando','clock',n('Aguardando')?R(ag):'0',n('Aguardando')?KA:KM],
   ['Aprovado','Aprovados','oscheck',String(n('Aprovado')),n('Aprovado')?KG:KM],['Recusado','Recusados','alert',String(n('Recusado')),n('Recusado')?KR:KM],['os','Viraram O.S.','orders',String(n('os'))]];
  let L=Q.filter(x=>qF(x,st));if(q)L=L.filter(x=>nrm([x.n,cl(x.cli).nome,vh(x.veh).placa,vh(x.veh).modelo].join(' ')).includes(q));
@@ -1933,7 +1941,7 @@ addEventListener('appinstalled',()=>{INST=null;toast('App instalado');if(typeof 
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const SWW=navigator.serviceWorker,tinha=!!SWW.controller;let RL=false;
  SWW.addEventListener('controllerchange',()=>{if(!tinha||RL)return;RL=true;try{if(DIRTY){clearTimeout(TS);push()}}catch(x){}try{toast('Atualizando para a nova versão...')}catch(x){}setTimeout(()=>location.reload(),600)});
  addEventListener('load',()=>SWW.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>r.update().catch(()=>{});setInterval(up,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')up()})}).catch(()=>{}))}
-const APP_VER='2.66.5';
+const APP_VER='2.67.0';
 (function(){const f=document.getElementById('ver');if(f)f.textContent='Fio-Mar Gestor · versão '+APP_VER;document.title=document.title})();
 boot();
 </script>
@@ -1962,6 +1970,7 @@ boot();
 <script src="finmes.js"></script>
 <!-- 2.54.0: Esquemas Elétricos (o esq.js é a entrada; esquemas.js e esquemas-adm.js carregam ao abrir o módulo) -->
 <script src="esq.js"></script>
+<script src="arquivo.js"></script>
 <script src="moderno.js"></script>
 </body>
 </html>

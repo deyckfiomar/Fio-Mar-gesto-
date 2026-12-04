@@ -673,6 +673,18 @@ body.esq-foco #main.vt{animation:none}
     return dup + navega(f) + sec('Recentes', rec) + sec('Favoritos', fav) + sec('Baixados no aparelho', off);
   }
 
+  /* 2.67.0: oscilogramas de um motor (ex.: "GM 1.0/1.4/1.8/2.4 8V") aparecem nos carros da mesma marca com o mesmo motor */
+  const MAL = (n) => { const x = nrm(n || '').trim(); return /^(gm|chevy|chevrolet)$/.test(x) ? 'chevrolet' : /^(vw|volks|volkswagen)$/.test(x) ? 'volkswagen' : /^(mb|mercedes|mercedes-benz)$/.test(x) ? 'mercedes-benz' : x };
+  const cils = (t) => (String(t || '').match(/\d[.,]\d/g) || []).map((x) => x.replace(',', '.'));
+  const valv = (t) => (String(t || '').match(/(\d+)\s*v\b/i) || [])[1] || '';
+  function oscDe(v) {
+    const sO = cat().sistemas.filter((s) => /oscilograma/i.test(s.nome || '')).map((s) => s.id); if (!sO.length || !v) return [];
+    const mk = MAL(marca(modelo(v.modelo_id).marca_id).nome), c = cils(v.motor)[0], vv = valv(v.motor); if (!c) return [];
+    return cat().esquemas.filter((x) => { if (!sO.includes(x.sistema_id) || x.veiculo_id == v.id) return false; const o = veic(x.veiculo_id); if (!o) return false;
+      return MAL(marca(modelo(o.modelo_id).marca_id).nome) == mk && cils(o.motor).includes(c) && (!valv(o.motor) || vv == valv(o.motor)) }).sort((a, b) => natural(a.titulo, b.titulo));
+  }
+  ESQ.oscDe = oscDe;
+  const oscHTML = (v) => { const R = oscDe(v); return R.length ? `<div class="esq-h esq-osch"><h2>Oscilogramas deste motor</h2><small>${plural(R.length, 'folha', 'folhas')}</small></div><div class="esq-lista">${R.map((x) => itEsq(x, null, false)).join('')}</div>` : '' };
   function telaCarro(v, f) {
     const tab = f.tab || 'esq', L = cat().esquemas.filter((x) => x.veiculo_id == v.id);
     const nf = (C.fus[v.id] || []).length, comArq = L.filter((x) => x.arquivo_path), falta = comArq.filter((x) => !C.off[x.id]).length;
@@ -687,13 +699,13 @@ body.esq-foco #main.vt{animation:none}
     if (tab == 'cor') return h + legenda();
     if (tab == 'comp') return h + telaComp(v, f);
     if (!C.fus[v.id]) carregaFus(v.id, true);
-    if (!L.length) return h + `<div class="esq-msg">Este carro ainda não tem esquema.${DONO() ? `<div class="bar"><button type="button" class="pr esq-bt" onclick="go('esqadm',null,null,{novo:1,vv:'${v.id}'})">Enviar esquema deste carro</button></div>` : ''}</div>`;
+    if (!L.length) return h + `<div class="esq-msg">Este carro ainda não tem esquema.${DONO() ? `<div class="bar"><button type="button" class="pr esq-bt" onclick="go('esqadm',null,null,{novo:1,vv:'${v.id}'})">Enviar esquema deste carro</button></div>` : ''}</div>` + oscHTML(v);
     const cs = {}; L.forEach((x) => { cs[x.sistema_id] = (cs[x.sistema_id] || 0) + 1 });
     const SS = cat().sistemas.filter((s) => cs[s.id]).sort(ordS);
     const sf = f.sis && cs[f.sis] ? f.sis : '';
     const LL = L.filter((x) => !sf || x.sistema_id == sf).sort((a, b) => ordS(sist(a.sistema_id), sist(b.sistema_id)) || natural(a.titulo, b.titulo));
     return h + (SS.length > 1 ? `<div class="esq-chips" role="group" aria-label="Sistema"><button type="button" class="${sf ? '' : 'on'}" aria-pressed="${!sf}" onclick="S.f={...S.f,sis:''};render()">Todos<small>${L.length}</small></button>${SS.map((s) => `<button type="button" class="${sf == s.id ? 'on' : ''}" aria-pressed="${sf == s.id}" onclick="S.f={...S.f,sis:'${s.id}'};render()">${e(s.nome)}<small>${cs[s.id]}</small></button>`).join('')}</div>` : '') +
-      `<div class="esq-lista">${LL.map((x) => itEsq(x, null, true)).join('')}</div>`;
+      `<div class="esq-lista">${LL.map((x) => itEsq(x, null, true)).join('')}</div>` + (sf ? '' : oscHTML(v));
   }
 
   /* ---------- fusíveis e relés do carro ---------- */
@@ -1546,7 +1558,7 @@ body.esq-foco #main.vt{animation:none}
           <span class="sp"></span>
           <button type="button" class="esq-ib${VW.noite ? ' on' : ''}" id="esq-bnoite" aria-pressed="${VW.noite}" aria-label="Modo noite: inverter as cores" onclick="esqNoite()">${ICON('esqlua')}</button>
           <button type="button" class="esq-ib" id="esq-bfull" aria-label="Tela cheia" onclick="esqCheia()">${ICON('esqfull')}</button>
-          <button type="button" class="esq-pbt" id="esq-bpainel" aria-expanded="${VW.gav}" aria-controls="esq-gav" aria-label="Conectores, pinos e anotações" onclick="esqGav()">${ICON('esqfio')}<span class="l">${np || !ncp ? 'Pinos' : 'Dados'}</span>${np ? `<small>${np}</small>` : ncp && cr.rel.length ? `<small>${cr.rel.length}</small>` : ''}</button>
+          <button type="button" class="esq-pbt" id="esq-bpainel" aria-expanded="${VW.gav}" aria-controls="esq-gav" aria-label="Conectores, pinos e anotações" onclick="esqGav()">${ICON('esqfio')}<span class="l">${!np && (x.tags || []).includes('oscilograma') ? 'Notas' : np || !ncp ? 'Pinos' : 'Dados'}</span>${np ? `<small>${np}</small>` : ncp && cr.rel.length ? `<small>${cr.rel.length}</small>` : ''}</button>
         </div>
       </div>
       <div class="esq-gav" id="esq-gav">
@@ -1605,7 +1617,7 @@ body.esq-foco #main.vt{animation:none}
     if (!(S.f || {}).vt && C.det[x.id] && !nc && ncp) { S.f = { ...S.f, vt: 'comp' }; render(); return }
     p.innerHTML = painel(x, (S.f || {}).vt || 'pin'); pinta();
     const np = nPinos(x.id), cnt = np || (ncp && !np ? cr.rel.length : 0), b = $q('#esq-bpainel');
-    if (b) { const l = b.querySelector('.l'); if (l) l.textContent = np || !ncp ? 'Pinos' : 'Dados'; let sm = b.querySelector('small'); if (cnt) { if (!sm) { sm = document.createElement('small'); b.appendChild(sm) } sm.textContent = cnt } else if (sm) sm.remove() }
+    if (b) { const l = b.querySelector('.l'); if (l) l.textContent = !np && (x.tags || []).includes('oscilograma') ? 'Notas' : np || !ncp ? 'Pinos' : 'Dados'; let sm = b.querySelector('small'); if (cnt) { if (!sm) { sm = document.createElement('small'); b.appendChild(sm) } sm.textContent = cnt } else if (sm) sm.remove() }
     const N = { pin: nc, not: nn, comp: cr.todos ? ncp : cr.rel.length };
     document.querySelectorAll('#esq-gav .esq-seg button').forEach((t) => { const k = (t.getAttribute('onclick').match(/'(\w+)'/) || [])[1], n = N[k] || 0; let sm = t.querySelector('small'); if (n) { if (!sm) { sm = document.createElement('small'); t.appendChild(sm) } sm.textContent = n } else if (sm) sm.remove() });
     abreHl();
