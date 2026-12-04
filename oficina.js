@@ -236,9 +236,18 @@ G.agLiga=function(a,st,forca){if(!a||!a.id)return;
 /* o que acontece quando a O.S. muda de situação (pátio, O.S., Meus carros, agenda) */
 function osLiga(o,antes,v){let mud=0;const fimA=OSFIM.includes(antes),fimV=OSFIM.includes(v);
  if(fimV&&!fimA){agsDaOS(o).forEach(a=>{if(!['Concluído','Cancelado'].includes(a.status)){a.status='Concluído';a.lig=1;mud=1}});
-  const q=qDaOS(o);if(q&&q.status!='Aprovado'){q.items=(o.items||[]).map(qcp);q.desc=+o.desc||0;q.osk=(o.items||[]).map(qKey);q.status='Aprovado';q.aprov={nome:'Concluído junto com a O.S. '+o.num,data:today()};q.lig=1;mud=1}}
+  /* 2.66.2: nunca apagar os itens do orçamento. Antes, os itens da O.S. eram copiados por cima do orçamento:
+     se a O.S. estava vazia (os itens só estavam no orçamento), o orçamento ficava vazio e a O.S. saía com R$ 0,00. */
+  const q=qDaOS(o);if(q&&q.status!='Aprovado'){const qi=(q.items||[]).length,oi=(o.items||[]).length;
+   if(!qi){q.items=(o.items||[]).map(qcp);q.desc=+o.desc||0}
+   else if(!oi&&typeof qNF=='function'&&!qNF(o)){o.items=q.items.map(qcp);o.items.forEach(i=>{if(!i.iid)i.iid=uid()});if(!(+o.desc||0)&&(+q.desc||0))o.desc=+q.desc;q.ligIt=o.items.map(i=>i.iid);toast('Os itens do orçamento Nº '+q.n+' entraram na O.S. '+o.num+' ('+R(oTot(o))+')')}
+   else{const tem=new Set(q.items.map(qKey));q.items=[...q.items,...(o.items||[]).filter(i=>!tem.has(qKey(i))).map(qcp)]}/* os dois com itens: o orçamento só ganha o que foi lançado na O.S. */
+   q.osk=(o.items||[]).map(qKey);q.status='Aprovado';q.aprov={nome:'Concluído junto com a O.S. '+o.num,data:today()};q.lig=1;mud=1}}
  if(fimA&&!fimV){agsDaOS(o).forEach(a=>{if(a.lig&&a.status=='Concluído'){a.status='Confirmado';delete a.lig;mud=1}});
-  db.quotes.forEach(q=>{if(q.lig&&(q.os==o.id||q.id==o.qid)&&q.status=='Aprovado'){q.status='Rascunho';delete q.aprov;delete q.lig;mud=1}})}
+  db.quotes.forEach(q=>{if(q.lig&&(q.os==o.id||q.id==o.qid)&&q.status=='Aprovado'){q.status='Rascunho';delete q.aprov;delete q.lig;
+   /* reaberta: tira da O.S. só os itens que vieram do orçamento ao concluir e não foram mexidos (o orçamento continua com eles) */
+   if(Array.isArray(q.ligIt)&&!paid(o)){const L=new Set(q.ligIt),qm=new Map((q.items||[]).map(i=>[qKey(i),JSON.stringify(qcp(i))]));o.items=(o.items||[]).filter(i=>!(L.has(i.iid)&&qm.get(qKey(i))===JSON.stringify(qcp(i))))}
+   delete q.ligIt;mud=1}})}
  if(mud){save();render(1)}}
 if(typeof setSt=='function'){const _ss=setSt;G.setSt=setSt=function(v){const o=od(S.id),antes=o&&o.status;const r=_ss.apply(this,arguments);if(o&&o.id&&antes!=v)osLiga(o,antes,v);return r}}
 if(typeof setAg=='function'){const _sa=setAg;G.setAg=setAg=function(id,st){const a=ag(id);if(!a||!a.id||a.status==st||!['Confirmado','Concluído'].includes(st))return _sa(id,st);
