@@ -45,7 +45,8 @@ details.qmore[open]>summary{color:var(--ink)}
   G.qTroca = function () { if (!S.q) return; S.q.cli = ''; S.q.veh = ''; render(); setTimeout(() => { const i = $q('#qbq'); if (i) i.focus() }, 50) };
   /* cadastra o cliente e, em seguida, o carro (com a placa já preenchida se foi digitada) */
   G.qNovoTudo = function () {
-    const v = (($q('#qbq') || {}).value || '').trim(), pl = typeof normPl == 'function' ? normPl(v) : '', tel = v.replace(/\D/g, '').length >= 8 ? v : '';
+    /* 2.66.4: só é placa se tiver formato de placa (ABC1D23). Antes, qualquer texto virava placa: o nome não ia para o cliente e o carro era salvo com o nome no lugar da placa. */
+    const v = (($q('#qbq') || {}).value || '').trim(), pn = typeof normPl == 'function' ? normPl(v) : '', pl = typeof okPl == 'function' && okPl(pn) ? pn : '', tel = !pl && v.replace(/\D/g, '').length >= 8 && !/[A-Za-zÀ-ú]{2}/.test(v) ? v : '';
     editClient(null, (n) => { S.q.cli = n.id; S.q.veh = ''; setTimeout(() => editVeh(null, (x) => { S.q.veh = x.id; render() }, { cli: n.id, ...(pl ? { placa: pl } : {}) }), 350) }, pl || tel ? (tel ? { tel } : {}) : { nome: v })
   };
 
