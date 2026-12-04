@@ -313,7 +313,18 @@ function lerScanner(txt){const L=String(txt||'').replace(/\r/g,'').split('\n').m
    const ini=m.index+m[0].length,fim=k+1<hits.length?hits[k+1].index:ln.length;let desc=limpa(ln.slice(ini,fim));
    if(desc.replace(/[^A-Za-zÀ-ú]/g,'').length<6){const nx=[];for(let j=i+1;j<L.length&&j<=i+2;j++){if(!L[j]||OCR_RX.test(L[j])){OCR_RX.lastIndex=0;break}OCR_RX.lastIndex=0;nx.push(L[j])}desc=limpa((desc+' '+nx.join(' ')).trim())}
    out.push({code,desc:desc.replace(/[^A-Za-zÀ-ú0-9()]+$/,'').slice(0,160)})})});
- return out}
+ /* 2.66.3: códigos de 5 dígitos da VW (scanners nacionais, Marelli/Bosch na VW): 16384 + número do código P.
+    Ex.: 16706 → P0322, 16500 → P0116, 17088 → P0704. A linha começa com o número; a descrição vem nas linhas de baixo. */
+ const VW=/^[^0-9A-Za-zÀ-ú]*([0-9OoIlSs|]{5})(?![0-9A-Za-z.,])\s*(.*)$/,STV=/\b(presente|passado|ativo|ativa|intermitente|memorizad[oa]|hist[oó]rico|permanente)\b/i;
+ L.forEach((ln,i)=>{const m=ln.match(VW);if(!m)return;const n=+m[1].split('').map(c=>ocrFix(c)).join('');if(!(n>=16384&&n<=20383))return;
+  const code='P'+String(n-16384).padStart(4,'0');if(!/^P[0-3][0-9]{3}$/.test(code)||seen.has(code))return;
+  const ds=[m[2]];let st='';for(let j=i+1;j<L.length&&j<=i+5;j++){const x=L[j];if(!x)continue;const mm=x.match(VW);if(mm&&+mm[1].split('').map(c=>ocrFix(c)).join('')>=16384)break;
+   const t=x.match(STV);if(t&&x.replace(STV,'').replace(/[^A-Za-zÀ-ú]/g,'').length<3){st=t[1].toLowerCase();break}ds.push(x)}
+  const t0=(m[2]||'').match(STV);if(!st&&t0)st=t0[1].toLowerCase();
+  const desc=limpa(ds.join(' '));if(desc.replace(/[^A-Za-zÀ-ú]/g,'').length<6)return;/* sem descrição: pode ser só um número na tela */
+  seen.add(code);out.push({code,desc:desc.replace(/[^A-Za-zÀ-ú0-9()]+$/,'').slice(0,160),vw:String(n),st:/presente|ativ|intermit/.test(st)?'presente':st?'passado':''})});
+ /* falha presente primeiro */
+ return out.sort((a,b)=>(b.st=='presente')-(a.st=='presente'))}
 /* as duas descrições falam da mesma coisa? */
 const OCR_SW=new Set('de do da dos das o a os as e em no na nos nas com para por um uma ou the of and to in on with for at circuito circuit sistema system sinal signal'.split(' '));
 function ocrToks(s){return new Set(norm(String(s||'')).replace(/[^a-z0-9 ]/g,' ').split(' ').filter(w=>w.length>2&&!OCR_SW.has(w)))}
@@ -700,8 +711,8 @@ function tfotos(o,tid){const L=(o.fotos||[]).map((f,i)=>[f,i]).filter(([f])=>f.t
 const FF=[['rpm','Rotação','rpm'],['temp','Temp. do motor','°C'],['carga','Carga','%'],['vel','Velocidade','km/h'],['map','MAP','kPa'],['stft','STFT','%'],['ltft','LTFT','%'],['tens','Bateria','V']];
 const ffTxt=ff=>FF.filter(([k])=>ff&&ff[k]!=null&&String(ff[k]).trim()!=='').map(([k,l,u])=>`${l} ${ff[k]}${u?' '+u:''}`).join(' · ');
 function ffHTML(o){const d=dgOf(o),ff=d.ff||{},t=ffTxt(ff);
- return`<details class="card dg-ff"${t?'':''}><summary><b>Dados do momento da falha</b> <span class="muted">${t?esc(t):'freeze frame (opcional)'}</span></summary>
- <p class="muted" style="margin:6px 0 8px">Copie do scanner ou tire a foto da tela do freeze frame: os valores são lidos junto com os códigos.</p>
+ return`<details class="card dg-ff"${UI.ffAb?' open':''} ontoggle="DG.ui.ffAb=this.open?1:0"><summary><b>Dados do momento da falha</b> <span class="muted">${t?esc(t):'freeze frame (opcional)'}</span></summary>
+ <div class="dg-ffoto"><label class="btn sm">${svgi('cam')}<span>Foto da tela do scanner</span><input type="file" accept="image/*" hidden onchange="DG.ffFoto(this)"></label><small id="dgffst" class="muted" aria-live="polite">Leio os valores e preencho. Confira depois.</small></div>
  <div class="dg-ffg">${FF.map(([k,l,u])=>`<label>${l}${u?' ('+u+')':''}<input inputmode="decimal" value="${esc(ff[k]==null?'':ff[k])}" onchange="DG.ffSet('${k}',this.value)"></label>`).join('')}</div></details>`}
 function lerFF(txt){const t=norm(String(txt||'')).replace(/,/g,'.').replace(/\b(?:b|banco|bank)\s?[12]\b/g,' '),o={},n='[^0-9+\\-\\n]{0,24}?';
  const P=[['rpm','(?:rpm|rotacao(?: do motor)?|engine (?:speed|rpm))'+n+'(\\d{3,4})(?![\\d.])'],['temp','(?:temp\\w*\\.? ?(?:do |da )?(?:motor|liquido|arref\\w*|agua)|coolant temp\\w*|ect)'+n+'(-?\\d{1,3}(?:\\.\\d)?)'],
@@ -799,6 +810,13 @@ const DG={
   <small class="muted">Sonda lambda pré-catalisador</small><div class="dq-chs" role="radiogroup" aria-label="Sonda lambda">${[['osc','Oscilando'],['pobre','Parada em pobre'],['rica','Parada em rica']].map(([k,l])=>`<label class="dq-ch"><input type="radio" name="o2" value="${k}" ${v.o2==k?'checked':''}> ${l}</label>`).join('')}</div>
   <div class="bar" style="margin:12px 0 0"><button type="button" onclick="closeM(1)">Cancelar</button><span class="sp"></span><button class="pr">Conferir</button></div></form></div></div>`;
   setTimeout(()=>{const i=document.querySelector('.dg-vivo input');if(i)i.focus()},30)},
+ /* 2.66.3: foto da tela do freeze frame (ou de leituras): preenche os campos de "Dados do momento da falha" */
+ async ffFoto(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;const o=cur();if(!o)return;const msg=t=>{const x=document.getElementById('dgffst');if(x)x.textContent=t};msg('Preparando a foto…');
+  try{const cv=await ocrPrep(f);msg(ocrW?'Lendo os valores…':'Baixando o leitor (só na primeira vez)…');const w=await ocrWorker(m=>{if(m.status=='recognizing text')msg('Lendo os valores… '+Math.round((m.progress||0)*100)+'%')});
+   const r=await w.recognize(cv),ff=lerFF(r.data.text||''),k=Object.keys(ff);
+   if(!k.length)return msg('Não achei valores na foto. Fotografe de frente a tela do freeze frame, sem reflexo, ou digite.');
+   const d=dgOf(o);d.ff=Object.assign({},d.ff||{},ff);UI.ffAb=1;commit(o);render();toast(plural(k.length,'valor lido','valores lidos')+' na foto · confira os campos')}
+  catch(e){msg('Não consegui ler a foto: '+(e&&e.message||e)+'. Digite os valores.')}},
  /* 2.65.0: foto da tela de dados ao vivo: lê os valores e preenche (o mecânico confere antes) */
  async vivoFoto(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;const st=()=>document.getElementById('dgvst'),msg=t=>{const x=st();if(x)x.textContent=t};msg('Preparando a foto…');
   try{const cv=await ocrPrep(f);msg(ocrW?'Lendo os valores…':'Baixando o leitor (só na primeira vez)…');const w=await ocrWorker(m=>{if(m.status=='recognizing text')msg('Lendo os valores… '+Math.round((m.progress||0)*100)+'%')});
@@ -945,7 +963,7 @@ function fotoProg(msg,pct){const b=$('#dgocrp');if(!b)return;b.querySelector('sp
 function fotoRev(){const F=DG._foto,o=cur(),v=o?vOf(o):{};
  const rows=F.itens.map((x,i)=>{const r=lookupV(x.code,v),baseT=r&&r.auto!='fab'?r.t:'',enB=r?(r.en||(XB&&XB[x.code]?XB[x.code][1]:'')):'',dif=x.desc&&baseT&&!parecido(x.desc,baseT)&&!(enB&&parecido(x.desc,enB)),igual=x.desc&&baseT&&!dif;
   x.dif=dif;x.base=baseT;if(x.esc==null)x.esc=dif?'':(x.desc&&!baseT?'scan':'base');
-  return`<div class="dg-ocr${x.on?'':' off'}"><label class="dg-ocrh"><input type="checkbox" ${x.on?'checked':''} onchange="DG.fotoSet(${i},'on',this.checked)"><input class="dg-code sm" value="${esc(x.code)}" aria-label="Código" onchange="DG.fotoSet(${i},'code',this.value)">${dif?mb('Descrições diferentes',KA):igual?mb('Confere com a base',KG):!baseT&&x.desc?mb('Nova: vem do scanner',KB):''}</label>
+  return`<div class="dg-ocr${x.on?'':' off'}"><label class="dg-ocrh"><input type="checkbox" ${x.on?'checked':''} onchange="DG.fotoSet(${i},'on',this.checked)"><input class="dg-code sm" value="${esc(x.code)}" aria-label="Código" onchange="DG.fotoSet(${i},'code',this.value)">${x.vw?`<small class="dg-vw">${x.st=='presente'?'<b>Presente</b> · ':x.st=='passado'?'Passado · ':''}VW ${esc(x.vw)}</small>`:''}${dif?mb('Descrições diferentes',KA):igual?mb('Confere com a base',KG):!baseT&&x.desc?mb('Nova: vem do scanner',KB):''}</label>
   ${dif?`<p class="dg-ocrq"><b>O scanner e a base dizem coisas diferentes. Qual manter?</b></p>
    <label class="dg-opt${x.esc=='scan'?' on':''}"><input type="radio" name="dgo${i}" ${x.esc=='scan'?'checked':''} onchange="DG.fotoSet(${i},'esc','scan')"><span><small>Do scanner</small><textarea rows="2" oninput="DG.fotoSet(${i},'desc',this.value,1)">${esc(x.desc)}</textarea></span></label>
    <label class="dg-opt${x.esc=='base'?' on':''}"><input type="radio" name="dgo${i}" ${x.esc=='base'?'checked':''} onchange="DG.fotoSet(${i},'esc','base')"><span><small>Da base${r&&r.custom?' (da oficina)':''}</small><b>${esc(baseT)}</b></span></label>`
@@ -1437,7 +1455,7 @@ const css=`
 
 .dg-foto{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 10px}.dg-foto button{display:inline-flex;gap:6px;align-items:center}.dg-foto button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.dg-foto small{flex-basis:100%}
 .dg-ocr{border:1px solid var(--ln);border-radius:10px;padding:10px;margin:8px 0}.dg-ocr.off{opacity:.55}.dg-ocrh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0}.dg-ocrh input[type=checkbox]{width:22px;height:22px}
-.dg-ocrh .dg-code.sm{width:96px;font-size:16px;padding:6px 8px;margin:0}.dg-ocrq{margin:8px 0 4px}
+.dg-ocrh .dg-code.sm{width:96px;font-size:16px;padding:6px 8px;margin:0}.dg-ocrq{margin:8px 0 4px}.dg-vw{font-size:14px;color:var(--mut,#9aa0a6)}.dg-vw b{color:#E74C3C}
 .dg-opt{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--ln);border-radius:8px;padding:8px;margin:6px 0;cursor:pointer}.dg-opt.on{border-color:${KB};box-shadow:0 0 0 1px ${KB} inset}
 .dg-opt input[type=radio]{margin-top:4px;width:20px;height:20px}.dg-opt span{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.dg-opt textarea{width:100%;margin:0;min-height:52px}
 .dg-ocrp span{display:block;margin-bottom:8px}.dg-ocrp div{height:8px;border-radius:4px;background:var(--ln);overflow:hidden}.dg-ocrp i{display:block;height:100%;width:3%;background:${KB};transition:width .3s}
@@ -1585,7 +1603,7 @@ DG.TESTS=TESTS;DG.SIS=SISTEMAS;DG.ui=UI;Object.assign(DG,{
 .dg-fast[open]>summary,.dg-mod[open]>summary{margin-bottom:8px}
 .dg-hist summary .dg-hult{display:block;font-size:15px;color:var(--mut);margin:2px 0 0 18px}.dg-hmc{color:#C2412A}
 .dg-mu{margin-top:8px}.dg-mus{margin:4px 0 10px}
-.dg-vfoto{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px}.dg-vfoto .btn{display:inline-flex;align-items:center;gap:6px;margin:0;min-height:48px}.dg-vfoto svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.dg-vfoto small{flex:1 1 180px;font-size:15px}
+.dg-vfoto,.dg-ffoto{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px}.dg-vfoto .btn,.dg-ffoto .btn{display:inline-flex;align-items:center;gap:6px;margin:0;min-height:48px}.dg-vfoto svg,.dg-ffoto svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.dg-vfoto small,.dg-ffoto small{flex:1 1 180px;font-size:15px}
 .dg-vivo input.dg-lido{outline:2px solid var(--hi);background:color-mix(in srgb,var(--hi) 14%,var(--sf))}
 .dg-cnx{display:block;flex-basis:100%;font-size:15px;color:var(--mut);margin-top:4px;line-height:1.35}.dg-cnx b{color:var(--ink,inherit)}
 `;document.head.appendChild(st3)}
