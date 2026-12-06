@@ -1262,7 +1262,7 @@ function Vdiag(){autoConf();if(S.id){const o0=od(S.id);if(o0)return Vtrab(o0)}
    (O.filter(o=>o.dg.fim&&!(o.dg.conf&&o.dg.conf.r=='ok')).length?sech('Confirmar o reparo',plural(O.filter(o=>o.dg.fim&&!(o.dg.conf&&o.dg.conf.r=='ok')).length,'carro','carros'))+O.filter(o=>o.dg.fim&&!(o.dg.conf&&o.dg.conf.r=='ok')).slice(-10).reverse().map(dgCard).join(''):'')+
    (conc.filter(o=>o.dg.conf&&o.dg.conf.r=='ok').length?sech('Concluídos recentemente','')+conc.filter(o=>o.dg.conf&&o.dg.conf.r=='ok').map(dgCard).join(''):'')+
    `<details class="card dg-how"${(db.dcasos||[]).length||O.length?'':' open'}><summary><b>Como funciona</b></summary><ol><li>Toque em <b>+ Diagnosticar</b> (ou num carro em andamento).</li><li>Informe os <b>códigos de falha</b>: digite ou tire uma <b>foto da tela do scanner</b>. Depois os <b>sintomas</b>.</li><li>Veja o <b>caminho rápido</b> dos casos parecidos, as causas prováveis e faça os testes marcando o resultado.</li><li>Achou o defeito? Salve: ele entra nos <b>Casos resolvidos</b> e preenche o <b>Laudo</b> da O.S. Na O.S. fica só o registro.</li></ol></details>`}
- if(k=='casos'){const PZ=parecidos();b=resumoHTML()+PZ.slice(0,3).map(L=>`<div class="fbar dg-pz"><span>Nomes parecidos: ${L.map(x=>'“'+esc(x)+'”').join(' e ')}</span><button class="sm" onclick="DG.juntar(${esc(JSON.stringify(L))})">Juntar</button></div>`).join('')+srchIn('Buscar modelo, código, sintoma, defeito ou peça',UI.casoQ,'DG.casoQ(this.value)')+topCodes()+`<div id="dgcasos">${casosList()}</div>`}
+ if(k=='casos'){const PZ=parecidos();b=resumoHTML()+PZ.slice(0,3).map(L=>`<div class="fbar dg-pz"><span>Nomes parecidos: ${L.map(x=>'“'+esc(x)+'”').join(' e ')}</span><button class="sm" onclick="DG.juntar(${esc(JSON.stringify(L))})">Juntar</button></div>`).join('')+srchIn('Buscar modelo, código, sintoma, defeito ou peça',UI.casoQ,'DG.casoQ(this.value)')+(typeof G.fimaExpHTML=='function'?G.fimaExpHTML():'')+topCodes()+`<div id="dgcasos">${casosList()}</div>`}
  if(k=='cons')b=srchIn('Código (P0301) ou sintoma (falha ao acelerar)',UI.cq,'DG.cq(this.value)')+`<div class="dg-chips" style="margin:8px 0 12px">${['P0171','P0300','P0335','falha ao acelerar','barulho no motor','esquentando','partida a frio'].map(x=>`<button type="button" class="dg-chip" onclick="document.getElementById('dgcqi').value='${x}';DG.cq('${x}')">${x}</button>`).join('')}</div><div id="dgcqo">${consulta()}</div>`;
  if(k=='cod'){const L=codes().slice().sort((a,b)=>String(a.code).localeCompare(b.code));
   b=`<p class="muted">Descrições de códigos cadastradas pela oficina. Elas são criadas quando você edita a descrição de um código ou escolhe a descrição do scanner na foto.</p>`+(L.map(x=>lcard({c:KB,n:`<span class="dg-ro sm">${esc(x.code)}</span>`,pill:mb(x.modelo?'Só '+esc(x.modelo):'Todos os veículos',KB),t:esc(x.t),m:esc((x.ca||[]).slice(0,3).join(' · ')),f:`<span class="sp"></span><button class="sm dg" onclick="confirmDel(this,()=>{const L=db.dcodes,j=L.findIndex(y=>y.id=='${esc(x.id)}');if(j>=0)L.splice(j,1);save();render()})">Apagar</button>`})).join('')||empty('notas','Nenhum código descrito pela oficina ainda.'))}
@@ -1565,6 +1565,18 @@ function claudeTxt(o){const d=dgOf(o),v=vh(o.veh)||{},V=vOf(o),L=[],cb=d.comb||{
  L.push('','EQUIPAMENTOS QUE TENHO',[...eqSet()].map(k=>EQ[k]).filter(Boolean).join(' · '));
  return L.join('\n')}
 DG.claudeTxt=claudeTxt;
+/* Fima (2.68.0): caso resolvido no formato do pacote do Fima. Sem nome, telefone nem placa do cliente. */
+DG.fimaCasos=()=>casos().filter(c=>c&&c.id&&(String(c.def||'').trim()||String(c.sol||'').trim()));
+DG.fimaCaso=function(c){const ve=c.veh||{},V={modelo:ve.modelo||'',motor:ve.motor||'',ano:ve.ano||''},v=vh(c.vid)||{},o=c.os?od(c.os):null,dt=o&&o.dg&&o.dg.t||{},R={ok:'ok',falha:'falha',inc:'inconclusivo'};
+ const obs=[c.conf=='falhou'?'Atenção: o carro voltou e este reparo NÃO resolveu.':'',c.tc&&TESTS[c.tc]?'Defeito confirmado pelo teste: '+TESTS[c.tc].n+(c.tcd?' ('+c.tcd+')':''):(c.tcd?'Como foi confirmado: '+c.tcd:''),c.depois?'Depois do reparo: '+c.depois:'',c.obs||''].filter(Boolean).join('\n');
+ const km=parseInt(String(c.km||'').replace(/\D/g,''),10);
+ return{id:'gestor-caso-'+c.id,os:String(c.num||(o&&o.num)||''),data:c.data||'',
+  veiculo:{modelo:V.modelo,ano:String(V.ano||''),motor:V.motor,combustivel:v.comb||'',...(km>0?{km}:{})},
+  queixa:o&&o.problema||'',sintomas:(c.sin||[]).map(x=>SYM[x]?SYM[x].t:String(x)),
+  codigos:(c.cod||[]).map(k=>{let r=null;try{r=lookupV(k,V)}catch(x){}return{codigo:k,descricao:r&&r.t||''}}),
+  freeze_frame:c.ff?ffTxt(c.ff):'',
+  testes:Object.entries(c.vals||{}).filter(([k,x])=>x&&TESTS[k]).map(([k,x])=>({nome:TESTS[k].n,resultado:R[x.r]||'',valor:String(x.v||''),obs:String(dt[k]&&dt[k].o||'')})),
+  sistema:c.sis||'',defeito:String(c.def||''),solucao:String(c.sol||''),pecas:(c.pecas||[]).slice(),confirmado:c.conf=='ok',tempo_min:c.min||0,observacoes:obs}};
 DG.claude=async function(oid){const o=od(oid)||cur();if(!o)return;const t=claudeTxt(o);
  if(navigator.share){try{await navigator.share({title:'Diagnóstico · O.S. '+o.num,text:t});return}catch(x){if(x&&x.name=='AbortError')return}}
  DG.claudeCopia(o.id,1)};
