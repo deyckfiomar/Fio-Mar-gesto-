@@ -581,7 +581,8 @@ body.esq-foco #main.vt{animation:none}
     sheet('Gerenciar esquemas', `<div class="esq-gm esq-dono">
       <button type="button" class="pr" onclick="closeM();go('esqadm',null,null,${nv})">${ICON('esqup')}<span>+ Adicionar esquema<small>PDF, foto ou SVG de um carro</small></span></button>
       <button type="button" onclick="closeM();esqImpDaqui()">${ICON('esqfio')}<span>Importar pacote (.zip)<small>Manual com folhas, conectores e pinos</small></span></button>
-      <button type="button" onclick="closeM();go('esqadm')">${ICON('esqger')}<span>Cadastro<small>Carros, esquemas, sistemas e fusíveis</small></span></button></div>`);
+      <button type="button" onclick="closeM();go('esqadm')">${ICON('esqger')}<span>Cadastro<small>Carros, esquemas, sistemas e fusíveis</small></span></button>
+      ${typeof fimaEsqAbre == 'function' ? `<button type="button" onclick="closeM();fimaEsqAbre()">${ICON('esqoff')}<span>Exportar para o Fima<small>Esquemas, pinos e fusíveis no celular, sem internet</small></span></button>` : ''}</div>`);
   };
   G.esqImpDaqui = function () { if (typeof esqImp == 'function') return esqImp(); esqCarrega('esqadm').then(() => esqImp()).catch(() => go('esqadm')) };
   function topo(extra) {

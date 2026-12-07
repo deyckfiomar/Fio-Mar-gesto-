@@ -65,6 +65,17 @@ Só criações; nenhuma tabela existente foi alterada. O SQL fica no kit de test
   - **O.S.:** "Ver esquemas elétricos" no ⋯. O esquema pode ser anexado à O.S. (`o.esqs`), e aparece no Resumo.
 - **Apagar:** acontece na hora, com Desfazer (regra da 2.53). O arquivo só sai do servidor depois do tempo do Desfazer.
 
+## Exportar para o Fima (2.69)
+- **Onde:** Gerenciar → **Exportar para o Fima** (só o dono). "Exportar N esquemas novos" ou "Exportar todos".
+- **O que gera:** `fima-esquemas-AAAA-MM-DD.zip` em Downloads, sem compressão, com uma pasta por carro:
+  - os PDFs (da cópia do aparelho quando baixados; senão pelo link assinado);
+  - o texto das folhas SVG (`<titulo>.txt`);
+  - `Conectores, pinos, fusíveis e componentes.txt`;
+  - `fima-esquemas.json` na raiz (o Fima usa para separar por carro e trocar a cópia antiga).
+- Fotos (PNG/JPG) ficam de fora. Nenhum dado de cliente vai junto.
+- Os "novos" ficam guardados no aparelho (`localStorage['fima_esq']`: id → caminho do arquivo, título e sistema).
+- O código fica no `fima.js` (Ponte C). O contrato está no projeto do Fima, `docs/INTEGRACAO-GESTOR.md`.
+
 ## Oscilogramas (2.67)
 - **Pacote:** um .zip com as folhas em SVG (e a PNG de mesmo nome, para a miniatura). Outros arquivos (ex.: o script do gerador) são ignorados. Não precisa de LEIA-ME.
 - **O app reconhece** a folha pela faixa `OSCILOGRAMA` e lê do cabeçalho: `MODELO DO VEÍCULO` (ex.: "GM – 1.0 / 1.4 / 1.8 / 2.4 8V"), o detalhe do comando, `SISTEMA ELETRÔNICO` (sensores), `PÁGINA n/N`, os títulos dos painéis e os sinais ("Sinal do sensor de fase ▾").
