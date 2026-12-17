@@ -345,8 +345,21 @@ async function syncRemoto(force){if(!SB||!SES||!OF||PEND||BLOQ||CONF||SYNCING||D
  SYNCING=true;try{const{data}=await SB.from('wab_data').select('id,updated_at').in('id',RKS().map(RID));
   const mud=(data||[]).some(x=>x.updated_at!==RS[x.id==OF?'s':'p'].v);
   if(mud&&!DIRTY){await pull(1);if(!DIRTY)render(1)}}catch(x){}finally{SYNCING=false}}
-setInterval(()=>syncRemoto(),60000);
+setInterval(()=>{rtLiga();syncRemoto()},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')syncRemoto(1)});
+/* 2.72.0: aviso ao vivo. Quando a linha da oficina muda no banco (outro aparelho ou alteração feita direto no Supabase),
+   o Supabase avisa e o app faz a mesma checagem de sempre (syncRemoto), sem esperar 1 minuto.
+   Se o banco ainda não liberou o aviso ao vivo, nada acontece e continua valendo a checagem de 1 minuto. */
+let RT=null,RTOF=null,RTW=null,RTL=false;
+async function rtLiga(){if(RTL||!SB||!SES||!OF||typeof SB.channel!='function'||(RT&&RTOF===OF))return;RTL=true;
+ try{rtDesliga();const of=OF;
+  /* o aviso respeita as regras de acesso do banco, então vai com o login atual (o mais novo, já renovado) */
+  const{data}=await SB.auth.getSession();const tk=data&&data.session&&data.session.access_token;if(!tk||of!==OF||!SES)return;
+  if(SB.realtime)SB.realtime.setAuth(tk);
+  const ch=SB.channel('wab-'+of),avisa=()=>{clearTimeout(RTW);RTW=setTimeout(()=>syncRemoto(),1500)};
+  (DONO()?[of,of+':dono']:[of]).forEach(id=>ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:'wab_data',filter:'id=eq.'+id},avisa));
+  RT=ch;RTOF=of;ch.subscribe()}catch(x){RT=null;RTOF=null}finally{RTL=false}}
+function rtDesliga(){clearTimeout(RTW);const ch=RT;RT=null;RTOF=null;try{if(ch&&SB)SB.removeChannel(ch)}catch(x){}}
 
 let SEMOF=false,SEMDADOS=false,TSN=null;
 const sk=()=>'snap_'+(SES&&SES.user?SES.user.id:'')+'_'+(OF||'');
@@ -414,7 +427,7 @@ function save(){if(SEMDADOS){toast('Sem internet: conecte uma vez para carregar 
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden'&&DIRTY){clearTimeout(TS);push()}});
 addEventListener('pagehide',()=>{if(DIRTY){clearTimeout(TS);push()}});
 /* entrar: descobre a oficina e o papel, carrega os dados e começa os trabalhos de fundo */
-async function entra(){await gate();if(!PEND&&!BLOQ){await pull();await recPend();setTimeout(()=>{fqRun();fmigra();cfgSlim()},2500)}}
+async function entra(){await gate();if(!PEND&&!BLOQ){await pull();await recPend();rtLiga();setTimeout(()=>{fqRun();fmigra();cfgSlim()},2500)}}
 async function boot(){const c=cfg0();
  try{if(c.url&&c.key&&window.supabase){bootMsg('Conferindo o login...');SB=window.supabase.createClient(c.url,c.key);const{data}=await SB.auth.getSession();if(data.session){SES=data.session;bootMsg('Carregando clientes e O.S....');await entra();if(typeof navRestaura=='function')navRestaura()}}}
  finally{render();bootFim()}setTimeout(entAutoSync,3000)}
@@ -496,7 +509,7 @@ async function login(){const em=$('#le').value.trim(),pw=$('#lp').value;$('#lerr
  const{data,error}=await SB.auth.signInWithPassword({email:em,password:pw});
  if(error){if(/not confirmed/i.test(error.message)){$('#lerr').innerHTML='Confirme o e-mail pelo link enviado antes de entrar. <a href="#" onclick="resend();return false">Reenviar e-mail</a>';return}$('#lerr').textContent=/invalid/i.test(error.message)?'E-mail ou senha incorretos.':'Erro: '+error.message;return}
  SES=data.session;await entra();S.v='dash';if(typeof navLogin=='function')navLogin();render()}
-async function doOut(){clearTimeout(TS);if(DIRTY)await push();if(!DIRTY){clearTimeout(TSN);await IDB.del(sk()).catch(()=>{})}SEMDADOS=false;await SB.auth.signOut();SES=null;ADM=false;OF=null;PAPEL='';OFS=null;BLOQ=false;PEND=false;REQ=null;RS.s={v:null,b:null};RS.p={v:null,b:null};CONF=false;DIRTY=false;document.body.classList.remove('colab');db=load();S.v='dash';render()}
+async function doOut(){clearTimeout(TS);if(DIRTY)await push();if(!DIRTY){clearTimeout(TSN);await IDB.del(sk()).catch(()=>{})}SEMDADOS=false;rtDesliga();await SB.auth.signOut();SES=null;ADM=false;OF=null;PAPEL='';OFS=null;BLOQ=false;PEND=false;REQ=null;RS.s={v:null,b:null};RS.p={v:null,b:null};CONF=false;DIRTY=false;document.body.classList.remove('colab');db=load();S.v='dash';render()}
 function dlBlob(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove();toast('PDF baixado')}
 let SAVEN=0,TOASTN=0,TOT=0;function toast(t,tipo){TOASTN++;const o=$('#toast');t=String(t==null?'':t);if(!tipo)tipo=/^(Erro|Não |Nao |Atenção|Valor maior|Informe|Escolha|Escreva|Quantidade inválida|Falta|Sem )/i.test(t)?'av':/(salv|registrad|adicionad|criad|enviad|copiad|lançad|recebido|guardad|excluíd|atualizad)/i.test(t)?'ok':'';
  const ic={ok:'✓',av:'!',erro:'×'}[tipo]||'i',[a,...b]=t.split('\n');o.className='t-'+(tipo||'in');o.innerHTML=`<span class="tic">${ic}</span><span class="ttx">${e(a)}${b.length?`<small>${e(b.join(' '))}</small>`:''}</span>`;o.style.display='flex';clearTimeout(TOT);TOT=setTimeout(()=>o.style.display='none',Math.min(7000,2600+t.length*30))}
@@ -1941,7 +1954,7 @@ addEventListener('appinstalled',()=>{INST=null;toast('App instalado');if(typeof 
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const SWW=navigator.serviceWorker,tinha=!!SWW.controller;let RL=false;
  SWW.addEventListener('controllerchange',()=>{if(!tinha||RL)return;RL=true;try{if(DIRTY){clearTimeout(TS);push()}}catch(x){}try{toast('Atualizando para a nova versão...')}catch(x){}setTimeout(()=>location.reload(),600)});
  addEventListener('load',()=>SWW.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>r.update().catch(()=>{});setInterval(up,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')up()})}).catch(()=>{}))}
-const APP_VER='2.71.0';
+const APP_VER='2.72.0';
 (function(){const f=document.getElementById('ver');if(f)f.textContent='Fio-Mar Gestor · versão '+APP_VER;document.title=document.title})();
 boot();
 </script>
