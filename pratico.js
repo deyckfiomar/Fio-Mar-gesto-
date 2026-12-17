@@ -282,7 +282,8 @@ G.addItem=addItem=function(w,pre){_addItem(w,pre);const f=$q('#modal form');if(!
  setTimeout(()=>{try{if(!f.d.value.trim())f.d.focus()}catch(x){}},60)};
 
 /* ---------- veículo da O.S.: colocar, editar (placa) ou trocar ---------- */
-/* 2.72.1: na ficha do veículo a placa e o chassi aparecem só em pontinhos, um por caractere; o Copiar continua copiando o valor completo */
+/* 2.72.1: na ficha do veículo o chassi aparece só em pontinhos, um por caractere; o Copiar continua copiando o valor completo.
+   2.72.2: a placa voltou a aparecer inteira (pedido do Deyck); só o chassi fica em pontinhos */
 G.vhPontos=x=>'•'.repeat(String(x==null?'':x).replace(/\s/g,'').length);
 function osPoeVeh(o,v){o.veh=v.id;if(!o.cli&&v.cli)o.cli=v.cli;
  AG().forEach(a=>{if(a.os==o.id){a.veh=v.id;if(o.cli)a.cli=o.cli}});db.quotes.forEach(q=>{if((q.os==o.id||q.id==o.qid)&&q.status!='Recusado'){q.veh=v.id;if(o.cli)q.cli=o.cli}});/* 2.52.1: orçamento e agendamento ficam com o mesmo carro da O.S. */save();render()}
@@ -291,7 +292,7 @@ G.osVeh=function(id){const o=od(id);if(!o||!o.id)return;const v=o.veh?vh(o.veh):
  if(!v&&!vs.length)return novo();
  /* 2.66.5: os dados do carro aparecem aqui (antes era preciso abrir Editar veículo para ver chassi, ano etc.) */
  const vd=v?[['Placa',v.placa,1],['Marca/modelo',v.modelo],['Ano',v.ano],['Motor',v.motor],['Cor',v.cor],['Chassi',v.chassi,1],['Quilometragem',v.km?String(v.km).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' km':''],...(v.obs?[['Observações',v.obs]]:[])]:[];
- sheet(v?e(vlabel(v)):'Veículo da O.S. '+e(o.num),`${v?`<dl class="osvd">${vd.map(([r,x,cp])=>`<div><dt>${r}</dt><dd>${x?`${cp?`<span class="osvm" aria-label="${r} oculta">${vhPontos(x)}</span><button type="button" class="sm" data-t="${e(String(x))}" onclick="osVehCopia(this)">Copiar</button>`:`<span>${e(x)}</span>`}`:`<span class="muted">${r=='Placa'?'<b style="color:var(--hi)">Sem placa</b>':'—'}</span>`}</dd></div>`).join('')}</dl>
+ sheet(v?e(vlabel(v)):'Veículo da O.S. '+e(o.num),`${v?`<dl class="osvd">${vd.map(([r,x,cp])=>`<div><dt>${r}</dt><dd>${x?`${cp?`${r=='Chassi'?`<span class="osvm" aria-label="Chassi oculto">${vhPontos(x)}</span>`:`<span>${e(x)}</span>`}<button type="button" class="sm" data-t="${e(String(x))}" onclick="osVehCopia(this)">Copiar</button>`:`<span>${e(x)}</span>`}`:`<span class="muted">${r=='Placa'?'<b style="color:var(--hi)">Sem placa</b>':'—'}</span>`}</dd></div>`).join('')}</dl>
  <div class="bar" style="margin:0 0 12px"><button type="button" class="pr" onclick="closeM();editVeh('${v.id}')">${v.placa?'Editar veículo':'Colocar a placa e os dados'}</button><button type="button" onclick="closeM();go('veiculo','${v.id}')">Histórico</button></div>`:'<p class="muted" style="margin:-4px 0 10px">Escolha o carro do cliente ou cadastre um novo.</p>'}
  ${vs.length?`<h3 style="font-size:13px;margin:8px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em">${v?'Trocar por outro carro do cliente':'Carros do cliente'}</h3>${vs.map(x=>`<button type="button" class="row" style="width:100%;margin:0 0 6px;text-align:left" onclick="closeM();osVehTroca('${o.id}','${x.id}')"><div>${e(vlabel(x))}<small>${e([x.ano,x.cor].filter(Boolean).join(' · '))}</small></div></button>`).join('')}`:''}
  <div class="bar" style="margin:10px 0 0"><button type="button" onclick="closeM();osVehNovo('${o.id}')">+ Cadastrar ${v?'outro ':''}veículo</button></div>`);
