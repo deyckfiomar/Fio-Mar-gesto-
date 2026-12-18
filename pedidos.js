@@ -1,4 +1,4 @@
-/* Fio-Mar Gestor — pedido de peças (versão 2.10.0; 2.48.0: mais rápido e menos poluído, ✓ por peça e cotação)
+/* Fio-Mar Gestor — pedido de peças (versão 2.10.0; 2.48.0: mais rápido e menos poluído, ✓ por peça e cotação; 2.73.0: alerta de peça já pedida)
    Monta o pedido com foto e nome de cada peça, gera o PDF com as fotos para o fornecedor
    e, quando as peças chegam, lança no estoque. Fotos também nas peças do estoque. */
 (function (G) {
@@ -106,19 +106,19 @@ G.pdItem=function(pid,iid,pre){const p=ped(pid);if(!p)return;const i=iid?p.itens
  const nomes=[...new Set([...PR().map(x=>x.nome),...PD().flatMap(x=>x.itens.map(y=>y.nome))].filter(Boolean))].slice(0,300);
  const abre=!!(i||(pre&&(pre.cod||pre.obs||(pre.fotos||[]).length))),cars=!PI.os;
  sheet(i?'Editar peça':'Adicionar peça',`<form class="pdf" autocomplete="off" onsubmit="event.preventDefault();pdItemOk()">
- ${i?'':'<div class="pdpara" id="pdpara"></div><div class="pdok" id="pdok" aria-live="polite"></div>'}
- <label>Nome da peça<input name="nome" list="pdnomes" required value="${e(v.nome||'')}" placeholder="Ex.: Bomba de combustível" onchange="pdNomeEst(this.value)" onkeydown="if(event.key=='Enter'&&!event.isComposing){event.preventDefault();pdItemOk()}"></label><datalist id="pdnomes">${nomes.map(x=>`<option value="${e(x)}">`).join('')}</datalist>
+ ${i?'':'<div class="pdpara" id="pdpara"></div><div class="pdok" id="pdok" aria-live="polite"></div><div class="pdja" id="pdja" role="alert" hidden></div>'}
+ <label>Nome da peça<input name="nome" list="pdnomes" required value="${e(v.nome||'')}" placeholder="Ex.: Bomba de combustível" onchange="pdNomeEst(this.value);pdJaVer()" onkeydown="if(event.key=='Enter'&&!event.isComposing){event.preventDefault();pdItemOk()}"></label><datalist id="pdnomes">${nomes.map(x=>`<option value="${e(x)}">`).join('')}</datalist>
  <div class="g2 pdg"><label>Quantidade<input name="q" inputmode="decimal" value="${e(nShow(v.q))}" required></label><label>Unidade<select name="un">${UN.map(u=>`<option ${v.un==u?'selected':''}>${u}</option>`).join('')}</select></label></div>
  <details class="pdmais"${abre?' open':''}><summary>+ Foto, código, carro ou observação</summary>
  <small class="muted">Foto da peça (velha, da etiqueta ou do catálogo)</small><div class="pdfa" id="pdfa"></div>
  <div class="fbs" style="margin:0 0 12px">${fotoBtns('pdFoto(this.files)')}</div>
- <label>Código / referência (se souber)<input name="cod" value="${e(v.cod||'')}" placeholder="Ex.: 7086.30.0011"></label>
+ <label>Código / referência (se souber)<input name="cod" onchange="pdJaVer()" value="${e(v.cod||'')}" placeholder="Ex.: 7086.30.0011"></label>
  <label>Para qual carro<select name="os" onchange="pdCarro(this.value)"><option value="">Estoque / outro carro</option>${osAbertas().map(o=>`<option value="${o.id}" ${PI.os==o.id?'selected':''}>O.S. ${e(o.num)} · ${e(vlabel(vh(o.veh)))}</option>`).join('')}</select></label>
  <label class="pdcar"${cars?'':' hidden'}>Carro (modelo, ano, motor)<input name="carro" value="${e(v.carro||'')}" placeholder="Ex.: Onix 2015 1.0"></label>
  <label>Observação<input name="obs" value="${e(v.obs||'')}" placeholder="Ex.: lado esquerdo, com sensor de ABS"></label>
  </details>
  <div class="bar" style="margin:10px 0 0">${i?`<button type="button" class="dg" onclick="pdItemRm()">Tirar do pedido</button>`:`<button type="button" onclick="pdPronto()">Pronto</button>`}<span class="sp"></span><button class="pr">${i?'Salvar':'Adicionar'}</button></div></form>`);
- pdFotos();pdPara()};
+ pdFotos();pdPara();if(!i&&pre&&(pre.nome||pre.cod))pdJaVer()};
 /* linha de cima: pedido e fornecedor (Trocar) e o carro da O.S. */
 function pdPara(){const b=$q('#pdpara');if(!b||!PI)return;const p=ped(PI.pid);if(!p)return;const o=PI.os&&od(PI.os),fs=fornsUsados().filter(x=>nrm(x.forn)!=nrm(p.forn||'')).slice(0,6);
  const abre=PI.troca||(!p.forn&&!p.itens.length);
@@ -138,13 +138,28 @@ G.pdFoto=function(fs){if(!PI)return;const L=[...(fs||[])].slice(0,Math.max(0,4-P
 G.pdFotoDel=k=>{if(PI){PI.fotos.splice(k,1);pdFotos()}};
 G.pdNomeEst=function(n){const f=$q('#modal form.pdf'),x=n&&PR().find(y=>nrm(y.nome)==nrm(n));if(!f||!x)return;if(!f.cod.value.trim()&&(x.cod||x.ean))f.cod.value=x.cod||x.ean;if(x.un&&[...f.un.options].some(o=>o.value==x.un))f.un.value=x.un;if(PI&&!PI.fotos.length&&(x.fotos||[]).length){PI.fotos=x.fotos.slice(0,2);pdFotos()}};
 G.pdCarro=function(oid){const f=$q('#modal form.pdf');if(!f)return;if(PI)PI.os=oid||'';const c=f.querySelector('.pdcar');if(c)c.hidden=!!oid;if(f.os&&f.os.value!=(oid||''))f.os.value=oid||'';pdPara()};
+/* 2.73.0: alerta de peça já pedida. Ao adicionar uma peça, avisa se ela (mesmo cadastro do estoque, mesmo código
+   ou nome muito parecido) já está num pedido em aberto e ainda não chegou. Só avisa: a pessoa decide se adiciona mesmo assim. */
+const JA_SW=new Set('de do da dos das e com para pra p o a os as em no na um uma'.split(' '));
+const jaTk=s=>new Set(nrm(s).replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(t=>t&&!JA_SW.has(t)).map(t=>t.length>3&&t.endsWith('s')?t.slice(0,-1):t));
+const jaCod=c=>nrm(c).replace(/[^a-z0-9]/g,'');
+/* nome parecido: a primeira palavra (o que a peça é: chicote, resistência, cabo...) igual e quase todas as outras também */
+function jaParecido(a,b){const A=jaTk(a),B=jaTk(b);if(!A.size||!B.size||[...A][0]!=[...B][0])return false;let c=0;A.forEach(t=>{if(B.has(t))c++});return c/(A.size+B.size-c)>=.75}
+G.pdJaPedida=function(nome,cod,pid){const N=String(nome||'').trim(),C=jaCod(cod);if(!N&&!C&&!pid)return[];const R=[];
+ PD().forEach(p=>{if(!aberto(p))return;(p.itens||[]).forEach(i=>{if(!falta(i))return;const ic=jaCod(i.cod),mp=pid&&i.pid&&i.pid==pid,mc=C.length>=3&&ic==C;
+  let ok=mp||mc;if(!ok&&N&&!(pid&&i.pid&&i.pid!=pid)&&!(C&&ic&&ic!=C))ok=jaParecido(N,i.nome);if(ok)R.push({p,i})})});return R};
+function jaAviso(f,L,pid){const b=f&&f.querySelector('#pdja');if(!b)return;if(!L.length){b.innerHTML='';b.hidden=true;return}
+ b.hidden=false;b.innerHTML=`<b>Atenção: ${L.length>1?'esta peça já está em '+L.length+' pedidos em aberto':'esta peça já está num pedido em aberto'}</b>${L.slice(0,4).map(({p,i})=>`<span>${p.id==pid?'Neste pedido':'Pedido Nº '+e(p.n)} · ${e(p.forn||'sem fornecedor')} · ${dCurta(p.data)} · ${e(String(p.status).toLowerCase())} · falta ${e(nShow(falta(i)))} ${e(i.un||'un')}${nrm(i.nome)!=nrm(f.nome.value.trim())?' · '+e(i.nome):''}</span>`).join('')}<small>Se for outra peça ou precisar de mais, adicione mesmo assim.</small>`}
+const jaChave=f=>nrm(f.nome.value.trim())+'|'+jaCod(f.cod.value);
+const jaPid=n=>(PR().find(x=>nrm(x.nome)==nrm(n))||{}).id||'';
+G.pdJaVer=function(){try{const f=$q('#modal form.pdf');if(!f||!PI||PI.iid||!f.querySelector('#pdja'))return;const n=f.nome.value.trim();jaAviso(f,n||f.cod.value.trim()?pdJaPedida(n,f.cod.value,jaPid(n)):[],PI.pid)}catch(x){}};
 G.pdItemOk=function(){const f=$q('#modal form.pdf'),p=PI&&ped(PI.pid);if(!f||!p)return false;const q=nBR(f.q.value);
  const nome=f.nome.value.trim();if(!nome){toast('Escreva o nome da peça');try{f.nome.focus()}catch(x){}return false}if(!(q>0)){toast('Quantidade inválida');return false}
  if(f.forn){const fn=f.forn.value.trim();if(fn&&nrm(fn)!=nrm(p.forn||'')){p.forn=fn;const ant=PD().find(x=>x!==p&&x.ftel&&nrm(x.forn||'')==nrm(fn));if(ant)p.ftel=ant.ftel;else if(!p.ftel)p.ftel=''}}
  const os=(f.os&&f.os.value)||'',oo=os&&od(os);
  const o={nome,q,un:f.un.value,cod:f.cod.value.trim(),os,carro:oo?carroOS(oo):f.carro.value.trim(),obs:f.obs.value.trim(),fotos:PI.fotos.slice()};
  if(PI.iid){const i=p.itens.find(x=>x.id==PI.iid);Object.assign(i,o);PI=null;save();closeM();render();toast('Peça salva no pedido');return true}
- const pr=PR().find(x=>nrm(x.nome)==nrm(o.nome));p.itens.push({id:uid(),...o,rec:0,...(pr?{pid:pr.id}:{})});
+ const pr=PR().find(x=>nrm(x.nome)==nrm(o.nome));{let J=[];try{J=pdJaPedida(o.nome,o.cod,pr?pr.id:'')}catch(x){J=[]}const ch=jaChave(f),bt=f.querySelector('.bar button.pr');if(J.length&&f.dataset.ja!==ch){f.dataset.ja=ch;jaAviso(f,J,p.id);if(bt)bt.textContent='Adicionar mesmo assim';toast('Esta peça já está num pedido em aberto. Confira antes de adicionar.');return false}delete f.dataset.ja;if(bt)bt.textContent='Adicionar';jaAviso(f,[],p.id)}p.itens.push({id:uid(),...o,rec:0,...(pr?{pid:pr.id}:{})});
  PI.add.push(o.nome+' · '+nShow(q)+' '+o.un);save();
  if(S.v=='ped'&&S.id!=p.id){limpaVazios(p.id);S.id=p.id}render();
  /* limpa para a próxima peça (mantém o carro e o fornecedor) */
@@ -303,6 +318,7 @@ const st=document.createElement('style');st.textContent=`
 .pdpara{margin:0 0 10px}.pdpl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);margin:0 0 6px}.pdpl span{flex:1;min-width:0}.pdpl b{color:var(--ink)}.pdpl button{margin:0}
 .pdpo{padding:6px 10px;border-radius:8px;background:color-mix(in srgb,#2F6FB0 14%,transparent)}
 .pdfnv{display:flex;gap:6px;width:100%}.pdfnv input{flex:1;margin:0;min-width:0}.pdfnv button{margin:0}
+.pdja{display:flex;flex-direction:column;gap:3px;font-size:13px;margin:0 0 10px;padding:9px 11px;border-radius:9px;border:1.5px solid #C98200;background:color-mix(in srgb,#C98200 13%,transparent);color:var(--ink)}.pdja[hidden]{display:none}.pdja b{color:#A86A00;font-size:14px}.pdja small{color:var(--mut)}
 .pdok{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mut);margin:0 0 6px}.pdok:empty{display:none}.pdok b{color:#2E8B57;font-size:13px}
 .pdcr{border:1px solid var(--ln);border-radius:10px;padding:10px;margin-bottom:10px}.pdcr.best{border-color:#2E8B57}
 .pdcn{display:flex;align-items:center;gap:8px;margin-bottom:6px}.pdcn>div{flex:1;min-width:0}.pdcn small{display:block;color:var(--mut)}.pdcn button{margin:0}

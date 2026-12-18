@@ -1,4 +1,4 @@
-/* Fio-Mar Gestor — backup (versão 2.9.1)
+/* Fio-Mar Gestor — backup (versão 2.9.1; 2.73.0: cópia das fotos e esquemas em .zip)
    Lembrete semanal no Painel, backup completo com fotos (.zip) e restauração do .zip ou do .json. */
 (function (G) {
 'use strict';
@@ -65,6 +65,36 @@ G.bkpFull=async function(){if(!DONO())return;if(typeof SEMDADOS!='undefined'&&SE
  <p style="margin:0 0 12px;font-size:14px">${share?'Toque em <b>Enviar para o Drive</b> e escolha o Google Drive. Ou baixe e guarde no Drive depois.':'Baixe o arquivo e guarde uma cópia no Google Drive.'}</p>
  <div class="bar" style="margin:0"><button type="button" onclick="closeM()">Fechar</button><span class="sp"></span><button type="button" class="${share?'':'pr'}" onclick="bkpBaixa()">Baixar</button>${share?'<button type="button" class="pr" onclick="bkpEnvia()">Enviar para o Drive</button>':''}</div>`,1);render(1)};
 G.bkpCancela=function(){BK=null;closeM()};
+/* ---------- 2.73.0: cópia das fotos e dos esquemas (.zip) ----------
+   Baixa todos os arquivos dos buckets "fotos" e "esquemas" do Supabase Storage para um .zip, mantendo as pastas.
+   Só lê (list e download): não apaga nem muda nada na nuvem. */
+const BKA=['fotos','esquemas'];
+const bkaBuf=b=>typeof b.arrayBuffer=='function'?b.arrayBuffer():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsArrayBuffer(b)});
+async function bkaLista(b,pre,out,tk,n){if(n>6)return;let off=0;
+ for(;;){if(BK!==tk)return;const{data,error}=await SB.storage.from(b).list(pre,{limit:1000,offset:off,sortBy:{column:'name',order:'asc'}});if(error)throw error;const L=data||[];
+  for(const x of L){if(!x||!x.name||x.name=='.emptyFolderPlaceholder')continue;const p=pre?pre+'/'+x.name:x.name;if(x.id==null&&!x.metadata)await bkaLista(b,p,out,tk,n+1);else out.push([b,p,+((x.metadata||{}).size)||0])}
+  if(L.length<1000)break;off+=L.length}}
+G.bkpArqs=async function(){if(!DONO())return;if(!SB||!SES||navigator.onLine===false)return toast('Precisa de internet para baixar as fotos e os esquemas');
+ const tk=BK={arqs:1};
+ md(`<h2 style="margin-top:0">Cópia das fotos e esquemas</h2><div id="bkp" class="bkp"><span>Procurando os arquivos…</span><div><i></i></div></div><p class="muted" style="font-size:13px">Fotos das O.S. e esquemas, com as pastas. Só baixa: nada é apagado ou mudado na nuvem. Deixe o app aberto até terminar.</p><div class="bar" style="margin:12px 0 0"><span class="sp"></span><button type="button" onclick="bkpCancela()">Cancelar</button></div>`);
+ const L=[],erroLista=[];
+ for(const b of BKA){try{await bkaLista(b,'',L,tk,0)}catch(x){erroLista.push(b)}if(BK!==tk)return}
+ if(!L.length){if(BK===tk){BK=null;closeM()}return toast(erroLista.length?'Não consegui ver os arquivos na nuvem. Tente de novo com internet.':'Nenhuma foto ou esquema na nuvem ainda')}
+ const arq=new Array(L.length),falta=[];let feitos=0,prox=0;
+ const um=async()=>{while(prox<L.length&&BK===tk){const k=prox++,[b,p]=L[k];let d=null;
+   for(let t=0;t<2&&!d;t++){try{const{data,error}=await SB.storage.from(b).download(p);if(!error&&data)d=new Uint8Array(await bkaBuf(data))}catch(x){}}
+   if(d)arq[k]=[b+'/'+p,d];else falta.push(b+'/'+p);feitos++;if(BK===tk)prog(`Baixando: ${feitos} de ${L.length}`,feitos/L.length*.95)}};
+ await Promise.all([um(),um(),um(),um()]);if(BK!==tk)return;
+ prog('Montando o arquivo…',.97);const ok=arq.filter(Boolean),nf=ok.filter(a=>a[0].startsWith('fotos/')).length,ne=ok.length-nf;
+ if(falta.length||erroLista.length)ok.push(['faltaram.txt',u8([...erroLista.map(b=>'Pasta '+b+': não consegui ver a lista'),...falta].join('\n'))]);
+ if(!ok.length){BK=null;closeM();return toast('Nenhum arquivo baixou. Tente de novo com internet.')}
+ const blob=zipMonta(ok),nome='fiomar-fotos-esquemas-'+today()+'.zip',file=typeof File=='function'?new File([blob],nome,{type:'application/zip'}):null;
+ BK={blob,nome,file};
+ const share=file&&navigator.canShare&&(()=>{try{return navigator.canShare({files:[file]})}catch(x){return false}})(),nfa=falta.length+erroLista.length;
+ md(`<h2 style="margin-top:0">Cópia pronta</h2><p style="margin:0 0 6px"><b>${e(nome)}</b> · ${tam(blob.size)}</p><p class="muted" style="margin:0 0 10px;font-size:13px">${plural(nf,'foto','fotos')} e ${plural(ne,'esquema','esquemas')}.${nfa?` <b style="color:${KA}">${falta.length?plural(falta.length,'arquivo não baixou','arquivos não baixaram'):'Uma pasta não abriu'}</b> (a lista está em faltaram.txt). Faça de novo com internet para incluir.`:''}</p>
+ <p style="margin:0 0 12px;font-size:14px">${share?'Toque em <b>Enviar para o Drive</b> e escolha o Google Drive. Ou baixe e guarde no Drive depois.':'Baixe o arquivo e guarde uma cópia no Google Drive.'}</p>
+ <div class="bar" style="margin:0"><button type="button" onclick="closeM()">Fechar</button><span class="sp"></span><button type="button" class="${share?'':'pr'}" onclick="bkpBaixa()">Baixar</button>${share?'<button type="button" class="pr" onclick="bkpEnvia()">Enviar para o Drive</button>':''}</div>`,1)};
+
 G.bkpBaixa=function(){if(!BK||!BK.blob)return;const u=URL.createObjectURL(BK.blob),a=document.createElement('a');a.href=u;a.download=BK.nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Salvo em Downloads: '+BK.nome)};
 G.bkpEnvia=async function(){if(!BK||!BK.file)return;try{await navigator.share({files:[BK.file],title:BK.nome});toast('Backup enviado')}catch(x){if(x&&x.name!='AbortError')toast('Não consegui compartilhar. Use o botão Baixar.')}};
 
