@@ -13,7 +13,7 @@ const tel=c=>c&&c.tel;
 
 /* ---------- estilos ---------- */
 const css=`
-.pchip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.pchip{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
 #bnav{display:none}
 @media (max-width:760px){
  nav .nt{display:none}
@@ -33,14 +33,14 @@ nav .nbtn.pbus span{display:inline}
 .psh-ov{align-items:flex-end}
 .psh{max-width:560px;border-radius:16px 16px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:88vh}
 @media (min-width:761px){.psh-ov{align-items:center}.psh{border-radius:12px}}
-.psh-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.psh-h h2{margin:0;font-size:20px}.psh-h .ib{font-size:22px;width:40px;height:40px;padding:0}
-.psec{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:12px 2px 6px}.psec:first-of-type{margin-top:0}
+.psh-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.psh-h h2{margin:0;font-size:21px}.psh-h .ib{font-size:22px;width:40px;height:40px;padding:0}
+.psec{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:12px 2px 6px}.psec:first-of-type{margin-top:0}
 .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pgrid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;font-weight:600;font-size:13px;text-align:center;border-radius:12px}
 .pgrid button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.pgrid button.big{grid-column:1/-1;flex-direction:row;justify-content:center;font-size:16px;padding:16px}
+.pgrid button.big{grid-column:1/-1;flex-direction:row;justify-content:center;font-size:17px;padding:16px}
 .pres{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-.pres h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:10px 0 2px}
+.pres h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:10px 0 2px}
 .pres button{display:flex;justify-content:space-between;gap:10px;text-align:left;width:100%;padding:10px 12px;align-items:center}
 .pres button small{display:block;color:var(--mut);font-weight:400}
 .pci .pfnd{border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin:0 0 10px}
@@ -94,7 +94,7 @@ G.buscaR=function(v){BQ=v;const box=$q('#pbr');if(!box)return;const q=nrm(v).tri
  const QU=db.quotes.filter(x=>(qd&&String(x.n)==String(+qd)&&/^\d+$/.test(String(v).trim()))||has(cl(x.cli).nome)||(qp.length>=3&&normPl(vh(x.veh).placa).includes(qp))).slice().reverse().slice(0,4);
  const it=(t,s,r,f)=>`<button type="button" onclick="closeM();${f}"><span><b>${t}</b><small>${s}</small></span>${r||''}</button>`;
  box.innerHTML=(OS.length?'<h3>O.S.</h3>'+OS.map(o=>it('O.S. '+e(o.num)+' · '+e(vlabel(vh(o.veh))),[e(cl(o.cli).nome||''),D(o.aberta),oTot(o)>0.005?R(oTot(o)):''].filter(Boolean).join(' · '),chip(e(o.status),SC[o.status]),`go('order','${o.id}')`)).join(''):'')+
-  (VE.length?'<h3>Veículos</h3>'+VE.map(x=>{const a=abertaV[x.id];return it(e(vlabel(x)),e(cl(x.cli).nome||'Sem cliente')+(a?' · na O.S. '+e(a.num):''),a?chip('No pátio','#2F80ED'):'',a?`go('order','${a.id}')`:`go('veiculo','${x.id}')`)}).join(''):'')+
+  (VE.length?'<h3>Veículos</h3>'+VE.map(x=>{const a=abertaV[x.id];return it(e(vlabel(x)),e(cl(x.cli).nome||'Sem cliente')+(a?' · na O.S. '+e(a.num):''),a?chip('No pátio','var(--act)'):'',a?`go('order','${a.id}')`:`go('veiculo','${x.id}')`)}).join(''):'')+
   (CL.length?'<h3>Clientes</h3>'+CL.map(c=>it(e(c.nome),e(c.tel||'Sem telefone')+' · '+plural(db.vehicles.filter(x=>x.cli==c.id).length,'veículo','veículos'),'',`go('clients',0,0,{q:'${e(String(c.nome||'').replace(/'/g,''))}'})`)).join(''):'')+
   (QU.length?'<h3>Orçamentos</h3>'+QU.map(x=>it('Orçamento Nº '+e(x.n)+' · '+e(vlabel(vh(x.veh))),[e(cl(x.cli).nome||''),sum(x.items,x.desc)>0.005?R(sum(x.items,x.desc)):'sem itens'].filter(Boolean).join(' · '),chip(e(x.status),'#8E5BD0'),`editQuote('${x.id}')`)).join(''):'')||
   `<p class="muted" style="margin:6px 2px">Nada encontrado para “${e(v)}”.</p><button type="button" class="pr" style="width:100%" onclick="closeM();checkin({placa:'${e(qp.length>=5?qp:'')}'})">Fazer a entrada de um carro</button>`};
@@ -112,18 +112,19 @@ G.checkin=function(pre){pre=pre||{};CI={fotos:[],comb:'',veh:null,cli:null,...pr
   <label>Marca/modelo<input name="modelo" id="cimod" placeholder="Ex.: Fiat Strada 1.4"></label>
   <div class="g2"><label>Cor<input name="cor" id="cicor"></label><label>Ano<input name="ano" id="ciano" inputmode="numeric"></label></div><input type="hidden" name="motor"><input type="hidden" name="chassi">
  </div>
- <div class="g2"><label>Km atual<input id="cikm" inputmode="numeric" placeholder="Ex.: 85000"></label><span></span></div>
+ <p class="essh" id="ciess">Para a O.S. sair completa: <b>km</b>, <b>problema</b> e <b>mecânico</b>.</p>
+ <div class="g2"><label class="ess">Km atual<i class="essb" aria-hidden="true"></i><input id="cikm" inputmode="numeric" placeholder="Ex.: 85000" oninput="essUpd(this)"></label><label class="ess">Mecânico<i class="essb" aria-hidden="true"></i><input id="cimec" list="cimecdl" autocomplete="off" placeholder="Quem vai fazer" oninput="essUpd(this)"><datalist id="cimecdl">${typeof mecLista=='function'?mecLista().map(x=>`<option value="${e(x.n)}"></option>`).join(''):''}</datalist></label></div>
  <small class="muted">Combustível (toque no marcador)</small>${typeof fuelG=='function'?fuelG('','ci'):`<div class="pcomb">${COMB.map(c=>`<button type="button" onclick="ciComb('${c}',this)">${c}</button>`).join('')}</div>`}
- <label>Problema relatado pelo cliente<textarea id="ciprob" placeholder="Ex.: luz da injeção acesa, falhando na lenta"></textarea></label>
+ <label class="ess">Problema relatado pelo cliente<i class="essb" aria-hidden="true"></i><textarea id="ciprob" placeholder="Ex.: luz da injeção acesa, falhando na lenta" oninput="essUpd(this)"></textarea></label>
  <label>Avarias já existentes (riscos, amassados)<input id="ciav" placeholder="Ex.: risco na porta traseira esquerda"></label>
  <small class="muted">Fotos de entrada (protegem a oficina)</small><div class="pthumbs" id="cith"></div>
  <div class="bar" style="margin:-4px 0 12px"><label class="btn sm" style="margin:0">${svgi('cam')} Tirar foto<input type="file" accept="image/*" capture="environment" class="fi" onchange="ciFoto(this.files)"></label><label class="btn sm" style="margin:0">Da galeria<input type="file" accept="image/*" multiple class="fi" onchange="ciFoto(this.files)"></label></div>
  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cidg" style="width:22px;height:22px;margin:0"> Começar o diagnóstico depois</label>
  <div class="bar" style="margin:14px 0 0"><button type="button" onclick="closeM()">Cancelar</button><span class="sp"></span><button class="pr">Abrir O.S.</button></div></form>`,'pci');
- setTimeout(()=>{const p=$q('#cipl');if(p){if(p.value)ciAch();else p.focus()}},40)};
+ setTimeout(()=>{const p=$q('#cipl');if(p){if(p.value)ciAch();else p.focus()}if(typeof essUpd=='function')document.querySelectorAll('.pci .ess input,.pci .ess textarea').forEach(essUpd)},40)};
 G.ciAch=function(){const p=normPl(($q('#cipl')||{}).value||''),f=$q('#cifnd'),nv=$q('#cinovo');if(!f)return;const v=p.length>=5?db.vehicles.find(x=>normPl(x.placa)==p):null;CI.veh=v?v.id:null;
  if(v){const c=cl(v.cli),a=db.orders.filter(o=>o.veh==v.id&&ABERTA(o)).pop();nv.style.display='none';
-  f.innerHTML=`<div class="pfnd"><b>${e(vlabel(v))}</b> ${chip('Já cadastrado','#1E9E55')}<small class="muted" style="display:block">${e(c.nome||'Sem cliente')}${c.tel?' · '+e(c.tel):''}${v.km?' · último km '+e(v.km):''}</small>${a?`<p style="margin:8px 0 0;color:#C98200"><b>Já tem a O.S. ${e(a.num)} aberta.</b> <button type="button" class="sm" onclick="closeM();go('order','${a.id}')">Abrir essa O.S.</button></p>`:''}</div>`;
+  f.innerHTML=`<div class="pfnd"><b>${e(vlabel(v))}</b> ${chip('Já cadastrado','#1E9E55')}<small class="muted" style="display:block">${e(c.nome||'Sem cliente')}${c.tel?' · '+e(c.tel):''}${v.km?' · último km '+e(v.km):''}</small>${a?`<p style="margin:8px 0 0;color:var(--wt)"><b>Já tem a O.S. ${e(a.num)} aberta.</b> <button type="button" class="sm" onclick="closeM();go('order','${a.id}')">Abrir essa O.S.</button></p>`:''}</div>`;
   const km=$q('#cikm');if(km&&!km.value&&v.km)km.placeholder='Último: '+v.km}
  else{f.innerHTML=p.length>=5?`<p class="muted" style="margin:-4px 0 8px">Carro novo: preencha os dados abaixo.</p>`:'';nv.style.display=p.length>=5||CI.semPlaca?'':'none';/* 2.33.0: a consulta de dados pela placa só acontece pelo botão Consultar placa (cada consulta gasta crédito) */}};
 G.ciEstado=()=>CI;/* usado pelo leitor de placa (placa.js) para voltar à entrada sem perder nada */
@@ -140,7 +141,7 @@ G.ciSalva=function(){const p=normPl(($q('#cipl')||{}).value||'');if(p.length<5&&
   v={id:uid(),cli:cid,placa:p,modelo:mod,cor:($q('#cicor').value||'').trim(),ano:($q('#ciano').value||'').trim(),km:''};
   const fm=$q('form.pci');['motor','chassi'].forEach(k=>{if(fm&&fm.elements[k]&&fm.elements[k].value)v[k]=fm.elements[k].value});db.vehicles.push(v)}
  const km=($q('#cikm').value||'').replace(/\D/g,'');if(km)v.km=km;
- const o={id:uid(),num:String(db.seq++).padStart(4,'0'),cli:v.cli,veh:v.id,problema:($q('#ciprob').value||'').trim(),mec:'',status:'Aberta',items:[],desc:0,ck:{},laudo:{data:today()},fotos:[],pags:[],horas:'',pecas:'',aberta:today(),km:km||'',comb:CI.comb||'',avarias:($q('#ciav').value||'').trim()};
+ const o={id:uid(),num:String(db.seq++).padStart(4,'0'),cli:v.cli,veh:v.id,problema:($q('#ciprob').value||'').trim(),mec:(($q('#cimec')||{}).value||'').trim(),status:'Aberta',items:[],desc:0,ck:{},laudo:{data:today()},fotos:[],pags:[],horas:'',pecas:'',aberta:today(),km:km||'',comb:CI.comb||'',avarias:($q('#ciav').value||'').trim()};
  db.orders.push(o);const dg=$q('#cidg')&&$q('#cidg').checked,fs=CI.fotos.slice();save();closeM();
  fs.forEach(f=>picRef(f,ref=>{const x=od(o.id);if(!x||!x.id)return;x.fotos.push({id:uid(),t:'Entrada do veículo',src:ref,obs:o.avarias||''});save();if(S.id==o.id)render()}));
  toast('O.S. '+o.num+' aberta'+(fs.length?' · '+plural(fs.length,'foto','fotos'):''));if(dg&&G.DG)DG.open(o.id);else go('order',o.id)};
@@ -302,7 +303,7 @@ G.osVeh=function(id){const o=od(id);if(!o||!o.id)return;const v=o.veh?vh(o.veh):
   try{navigator.clipboard.writeText(t).then(ok,rsv)}catch(x){rsv()}};
  G.osVehNovo=oid=>{const oo=od(oid);editVeh(null,n=>{osPoeVeh(oo,n);toast('Veículo colocado na O.S. '+oo.num)},{cli:oo.cli||''})};
  G.osVehTroca=(oid,vid)=>{const oo=od(oid);osPoeVeh(oo,vh(vid));toast('Veículo da O.S. '+oo.num+': '+vlabel(vh(vid)))}};
-const _cssVh=document.createElement('style');_cssVh.textContent=`.osvhi{width:20px;height:20px;margin-left:8px;vertical-align:-3px;color:var(--mut);flex:none}.osvd{margin:-2px 0 14px;display:grid;gap:0}.osvd>div{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--ln);min-height:48px}.osvd dt{flex:0 0 120px;font-size:15px;color:var(--mut)}.osvd dd{margin:0;flex:1;display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600;word-break:break-all;min-width:0}.osvd dd span{flex:1}.osvd dd .osvm{letter-spacing:.12em;font-size:18px;line-height:1.3;user-select:none;-webkit-user-select:none}.osvd dd .sm{flex:none;min-height:48px;margin:0}.osvh{cursor:pointer;border-radius:8px;margin:-4px -6px;padding:4px 6px;min-width:0}.osvh:active{background:color-mix(in srgb,var(--hi) 14%,transparent)}.osvhe{display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 8px;border-radius:99px;font:600 12px/1.6 'Barlow',sans-serif;letter-spacing:0;text-transform:none;background:color-mix(in srgb,var(--hi) 20%,transparent);color:var(--hi);border:1px dashed color-mix(in srgb,var(--hi) 60%,transparent)}`;document.head.appendChild(_cssVh);
+const _cssVh=document.createElement('style');_cssVh.textContent=`.osvhi{width:20px;height:20px;margin-left:8px;vertical-align:-3px;color:var(--mut);flex:none}.osvd{margin:-2px 0 14px;display:grid;gap:0}.osvd>div{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--ln);min-height:48px}.osvd dt{flex:0 0 120px;font-size:15px;color:var(--mut)}.osvd dd{margin:0;flex:1;display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;word-break:break-all;min-width:0}.osvd dd span{flex:1}.osvd dd .osvm{letter-spacing:.12em;font-size:17px;line-height:1.3;user-select:none;-webkit-user-select:none}.osvd dd .sm{flex:none;min-height:48px;margin:0}.osvh{cursor:pointer;border-radius:8px;margin:-4px -6px;padding:4px 6px;min-width:0}.osvh:active{background:color-mix(in srgb,var(--hi) 14%,transparent)}.osvhe{display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 8px;border-radius:99px;font:600 13px/1.6 'Barlow',sans-serif;letter-spacing:0;text-transform:none;background:color-mix(in srgb,var(--hi) 20%,transparent);color:var(--hi);border:1px dashed color-mix(in srgb,var(--hi) 60%,transparent)}`;document.head.appendChild(_cssVh);
 
 try{Object.assign(ICO,{pix:ICO.pix||'<path d="M12 2.8 21.2 12 12 21.2 2.8 12z"/><path d="M8.2 12h7.6M12 8.2v7.6"/>',copia:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',banco:'<path d="M3 10 12 4l9 6M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 21h18"/>',ok:'<path d="M5 12.5 10 17 19 7"/>'})}catch(x){}
 /* ---------- Cobrar com Pix: cada dado numa linha, com botão de copiar ---------- */
@@ -340,8 +341,8 @@ button.pix{background:color-mix(in srgb,#32BCAD 18%,transparent);color:#32BCAD;b
 .pxl{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--ln)}.pxl:first-child{border-top:0;background:color-mix(in srgb,#32BCAD 10%,transparent)}
 .pxi{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--hi) 14%,transparent);color:var(--hi)}.pxl:first-child .pxi{background:color-mix(in srgb,#32BCAD 20%,transparent);color:#32BCAD}
 .pxi svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
-.pxt{flex:1;min-width:0}.pxt small{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.pxt b{display:block;font-size:16px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
-.pxc{flex:none;margin:0}.pxc svg{width:15px;height:15px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2}.pxc.ok{background:#2E8B57;color:#fff;border-color:#2E8B57}
+.pxt{flex:1;min-width:0}.pxt small{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.pxt b{display:block;font-size:17px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.pxc{flex:none;margin:0}.pxc svg{width:15px;height:15px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2}.pxc.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
 .pxh{font-size:13px;margin:16px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}`;document.head.appendChild(_cssPx);
 
 /* ---------- foto pequena da peça nas linhas do orçamento e da O.S. ---------- */

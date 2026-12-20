@@ -95,20 +95,20 @@
 
   const css = document.createElement('style');
   css.textContent = `
-.fmnav{display:flex;align-items:center;gap:8px;margin:12px 0 10px}.fmnav>div{flex:1;text-align:center}.fmnav>div b{display:block;font-size:19px}.fmnav>div small{display:block;color:var(--mut);font-size:12.5px}
+.fmnav{display:flex;align-items:center;gap:8px;margin:12px 0 10px}.fmnav>div{flex:1;text-align:center}.fmnav>div b{display:block;font-size:21px}.fmnav>div small{display:block;color:var(--mut);font-size:13px}
 .fmnav .ib{font-size:24px;line-height:1;width:44px;height:44px;margin:0}.fmnav .ib:disabled{opacity:.3}
-.fpos{color:#3FA56C}
-.fmprev{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--ln)}.fmprev small{display:block;color:var(--mut);font-size:12px}.fmprev b{font-size:15px;font-variant-numeric:tabular-nums}
+.fpos{color:var(--ok)}
+.fmprev{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--ln)}.fmprev small{display:block;color:var(--mut);font-size:13px}.fmprev b{font-size:15px;font-variant-numeric:tabular-nums}
 .fmhj{width:100%;margin:10px 0 0}
 .fmfr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--ln)}.fmfr:first-child{border-top:0}.fmfr>div{flex:1;min-width:0}.fmfr b{display:block;overflow-wrap:anywhere}.fmfr small{display:block;color:var(--mut);font-size:13px}
 .fmfr .fmv{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.fmfr button{margin:0;min-width:84px}.fmfr.ok>div,.fmfr.ok .fmv{opacity:.6}
-.fmok{background:color-mix(in srgb,#2E8B57 22%,transparent)!important;color:#3FA56C!important;border-color:color-mix(in srgb,#2E8B57 60%,transparent)!important}
-.fmcb{margin:0 0 10px}.fmct{display:flex;gap:8px;font-size:14px;margin-bottom:4px}.fmct span{flex:1}.fmct b{font-variant-numeric:tabular-nums}.fmcb i{display:block;height:7px;border-radius:4px;background:color-mix(in srgb,var(--ink) 10%,transparent);position:relative;overflow:hidden}.fmcb i::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--c);border-radius:4px}
+.fmok{background:color-mix(in srgb,var(--ok) 22%,transparent)!important;color:var(--ok)!important;border-color:color-mix(in srgb,var(--ok) 60%,transparent)!important}
+.fmcb{margin:0 0 10px}.fmct{display:flex;gap:8px;font-size:15px;margin-bottom:4px}.fmct span{flex:1}.fmct b{font-variant-numeric:tabular-nums}.fmcb i{display:block;height:7px;border-radius:4px;background:color-mix(in srgb,var(--ink) 10%,transparent);position:relative;overflow:hidden}.fmcb i::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--c);border-radius:4px}
 .fmdh{display:flex;justify-content:space-between;align-items:center;margin:12px 0 4px;font-size:13px;color:var(--mut);font-weight:600;text-transform:capitalize}.fmdh:first-child{margin-top:0}.fmdh b{font-size:13px}
 .fml{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--ln)}.fml[role=button]{cursor:pointer}.fml>i{flex:none;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800}
-.fml.en>i{background:color-mix(in srgb,#2E8B57 18%,transparent);color:#3FA56C}.fml.sa>i{background:color-mix(in srgb,#B4472E 18%,transparent);color:#D0553A}
-.fml>div{flex:1;min-width:0}.fml b{display:block;font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fml small{display:block;color:var(--mut);font-size:12.5px}
-.fml>span{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.fml.en>span{color:#3FA56C}.fml.sa>span{color:#D0553A}
+.fml.en>i{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}.fml.sa>i{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.fml>div{flex:1;min-width:0}.fml b{display:block;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fml small{display:block;color:var(--mut);font-size:13px}
+.fml>span{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.fml.en>span{color:var(--ok)}.fml.sa>span{color:var(--bad)}
 .fmvz{text-align:center;margin:12px 0}.fmex .mais{margin:8px 0 0;width:100%}
 `;
   document.head.appendChild(css);

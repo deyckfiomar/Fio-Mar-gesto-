@@ -17,17 +17,17 @@
 /* 1) botão "+ Novo" redondo no meio da barra */
 #bnav a.pl span.c{box-shadow:0 0 0 5px #17181A,0 6px 16px rgba(0,0,0,.45)}#bnav a.pl>span:last-child{color:var(--hi);font-weight:700}
 .nvg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}
-.nvg button{display:grid;justify-items:center;align-content:center;gap:8px;min-height:96px;margin:0;padding:12px 6px;border-radius:14px;font-size:14px;font-weight:600;line-height:1.15;text-align:center}
+.nvg button{display:grid;justify-items:center;align-content:center;gap:8px;min-height:96px;margin:0;padding:12px 6px;border-radius:14px;font-size:15px;font-weight:600;line-height:1.15;text-align:center}
 .nvg button svg{width:30px;height:30px;fill:none;stroke:var(--hi);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .nvg button.pr{background:var(--hi);border-color:var(--hi);color:#17181A}.nvg button.pr svg{stroke:#17181A}
-.nvs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.nvs button{margin:0;min-height:40px;padding:6px 12px;font-size:14px}
+.nvs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.nvs button{margin:0;min-height:40px;padding:6px 12px;font-size:15px}
 /* ☰ Mais no topo */
 nav .nbtn.pmenu{display:none}
 /* 7) cartão do pátio: um botão + ⋯ */
-.kca .kcm{flex:none;width:48px;min-width:48px;padding:0;font-size:20px;font-weight:800;letter-spacing:1px}
-.kcml{display:grid;gap:8px}.kcml button{margin:0;min-height:48px;justify-content:flex-start;text-align:left;font-size:16px}
+.kca .kcm{flex:none;width:48px;min-width:48px;padding:0;font-size:21px;font-weight:800;letter-spacing:1px}
+.kcml{display:grid;gap:8px}.kcml button{margin:0;min-height:48px;justify-content:flex-start;text-align:left;font-size:17px}
 /* 8) Painel: contadores numa linha fina */
-.dshl{display:block!important;margin:-4px 0 12px!important;font-size:14px;color:var(--mut);white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.dshl{display:block!important;margin:-4px 0 12px!important;font-size:15px;color:var(--mut);white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .dshl::-webkit-scrollbar{display:none}
 .dshl a{display:inline!important;min-height:0!important;padding:0!important;border:0!important;background:none!important;color:var(--ink)!important;font-weight:600!important;text-decoration:underline;text-decoration-color:var(--ln);text-underline-offset:3px;cursor:pointer}
 .dshl i{display:inline!important;font-style:normal;margin:0 7px;color:var(--mut)}

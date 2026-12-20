@@ -35,8 +35,8 @@ function corpo(){
  if(M.erro)return`<p class="muted" style="margin:0 0 10px">${esc(M.erro)}</p><button type="button" class="sm" onclick="museRecarrega()">Tentar de novo</button>`;
  if(M.L==null)return'<p class="muted" style="margin:0">Carregando…</p>';
  const k=M.L[0],A=M.A||[];
- const ajuda=`<p class="muted" style="font-size:14px;margin:0 0 10px">O Muse (IA da Meta) passa a responder sobre a oficina: pátio, O.S., quem deve, agenda, histórico do carro e pinos dos esquemas.${k&&k.pode_gravar?'':' <b>Só lê:</b> não muda nada no app.'}</p>`;
- if(!k)return ajuda+`<p class="muted" style="font-size:14px;margin:0 0 12px">Os dados vão para a nuvem da Meta quando você pergunta (nomes e telefones de clientes também).</p><button type="button" class="pr muse-b" onclick="museGera()">Gerar chave do Muse</button>`;
+ const ajuda=`<p class="muted" style="font-size:15px;margin:0 0 10px">O Muse (IA da Meta) passa a responder sobre a oficina: pátio, O.S., quem deve, agenda, histórico do carro e pinos dos esquemas.${k&&k.pode_gravar?'':' <b>Só lê:</b> não muda nada no app.'}</p>`;
+ if(!k)return ajuda+`<p class="muted" style="font-size:15px;margin:0 0 12px">Os dados vão para a nuvem da Meta quando você pergunta (nomes e telefones de clientes também).</p><button type="button" class="pr muse-b" onclick="museGera()">Gerar chave do Muse</button>`;
  return ajuda+`<div class="muse-st"><b>Ligado</b> · chave terminando em <code>${esc(k.fim)}</code><br><span class="muted">Criada em ${esc(dt(k.criado_em))||'—'} · ${k.usos?`usada ${k.usos} ${k.usos==1?'vez':'vezes'}, a última em ${esc(dt(k.usado_em))}`:'ainda não usada'}</span></div>
  <div class="muse-grv${k.pode_gravar?' on':''}"><div><b>Deixar o Muse gravar</b> · ${k.pode_gravar?'<span class="muse-lig">ligado</span>':'desligado'}<br><span class="muted">${k.pode_gravar?'Ele pode agendar, abrir e montar a O.S., fazer orçamento e cadastrar cliente e carro, sempre pedindo a sua confirmação. Concluir, entregar, receber e excluir continuam só no app.':'Ligue para ele poder agendar, abrir e montar a O.S. e fazer orçamento.'}</span></div><button type="button" class="${k.pode_gravar?'sm':'pr sm'} muse-gb" onclick="museGrava(${k.pode_gravar?0:1})">${k.pode_gravar?'Desligar gravação':'Ligar gravação'}</button></div>
  ${A.length?`<details class="muse-ac"><summary>O que o Muse fez (${A.length})</summary><ul>${A.map(x=>`<li><span class="muted">${esc(dt(x.criado_em))}</span> ${esc(x.resumo||x.ferramenta)}</li>`).join('')}</ul></details>`:''}
@@ -70,7 +70,7 @@ function mostra(k){const box=document.getElementById('modal');if(!box)return;
  <button type="button" class="muse-c" onclick="closeM()">Pronto</button></div></div>`}
 G.museComo=function(){const box=document.getElementById('modal');if(!box)return;
  box.innerHTML=`<div class="ov"><div class="md muse-md" role="dialog" aria-modal="true" aria-label="Como ligar no Muse"><h2 style="margin-top:0">Como ligar no Muse</h2>
- <p class="muted" style="font-size:14px">Mande o pedido abaixo para o Muse. Quando ele pedir a credencial, use a chave que apareceu ao gerar. Se você não guardou, toque em "Gerar chave nova".</p>
+ <p class="muted" style="font-size:15px">Mande o pedido abaixo para o Muse. Quando ele pedir a credencial, use a chave que apareceu ao gerar. Se você não guardou, toque em "Gerar chave nova".</p>
  <textarea class="muse-t" readonly rows="7">${esc(PEDIDO())}</textarea><button type="button" class="pr muse-c" data-t="${esc(PEDIDO())}" onclick="museCopia(this)">Copiar pedido</button>
  <button type="button" class="muse-c" onclick="closeM()">Fechar</button></div></div>`};
 G.museCopia=async function(b){const t=b&&b.getAttribute('data-t')||'';try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(x){toast('Não deu para copiar. Segure o texto para copiar.')}};
@@ -95,20 +95,20 @@ G.museDesliga=async function(){if(!dono())return;const c=sb();if(!c)return;const
  if(typeof desfazCom=='function')desfazCom('Muse desligado',volta);else toast('Muse desligado')};
 
 const st=document.createElement('style');st.id='muse-css';st.textContent=`
-#museBox .muse-b{width:100%;min-height:48px;font-size:16px}
+#museBox .muse-b{width:100%;min-height:48px;font-size:17px}
 #museBox .muse-st{font-size:15px;line-height:1.5;margin:0 0 12px}#museBox .muse-st code{font-size:15px}
 #museBox .muse-bs{display:flex;flex-wrap:wrap;gap:8px}#museBox .muse-bs button{min-height:44px;flex:1 1 140px}
-#museBox .muse-des{color:#B4472E}
+#museBox .muse-des{color:var(--bad)}
 #museBox .muse-grv{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--ln,#ddd);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:15px;line-height:1.45}
 #museBox .muse-grv>div{flex:1 1 200px}#museBox .muse-grv .muted{font-size:13px}
-#museBox .muse-grv.on{border-color:#2E8B57;background:rgba(46,139,87,.07)}#museBox .muse-lig{color:#2E8B57;font-weight:700}
+#museBox .muse-grv.on{border-color:var(--ok);background:rgba(46,139,87,.07)}#museBox .muse-lig{color:var(--ok);font-weight:700}
 #museBox .muse-gb{min-height:44px;flex:1 1 140px}
-#museBox .muse-ac{margin:0 0 12px;font-size:14px}#museBox .muse-ac summary{min-height:40px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+#museBox .muse-ac{margin:0 0 12px;font-size:15px}#museBox .muse-ac summary{min-height:40px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 #museBox .muse-ac ul{margin:4px 0 0;padding-left:18px}#museBox .muse-ac li{margin:4px 0;line-height:1.4}
 .muse-md .muse-aviso{background:#FFF6D6;border:1px solid #F5B700;color:#17181A;border-radius:10px;padding:10px 12px;font-size:15px;margin:0 0 12px}
 .muse-md .muse-l{display:block;font-weight:600;margin:14px 0 6px;font-size:15px}
-.muse-md .muse-t{width:100%;box-sizing:border-box;font-size:14px;line-height:1.4;border-radius:10px;padding:8px;resize:vertical}
+.muse-md .muse-t{width:100%;box-sizing:border-box;font-size:15px;line-height:1.4;border-radius:10px;padding:8px;resize:vertical}
 .muse-md .muse-k{display:block;word-break:break-all;font-size:15px;padding:10px;border-radius:10px;background:var(--sf,#f3f3f3);border:1px solid var(--ln,#ddd);user-select:all}
-.muse-md .muse-c{display:block;width:100%;min-height:48px;margin-top:8px;font-size:16px}`;
+.muse-md .muse-c{display:block;width:100%;min-height:48px;margin-top:8px;font-size:17px}`;
 document.head.appendChild(st);
 })(window);

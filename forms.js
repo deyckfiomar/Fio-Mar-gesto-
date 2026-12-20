@@ -87,7 +87,7 @@ const st=document.createElement('style');st.textContent=`
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fv:#4CC38A;--fc:#F07A5F}}
 #modal .md>h2{position:relative;padding-bottom:8px}#modal .md>h2::after{content:"";position:absolute;left:0;bottom:0;width:46px;height:4px;border-radius:2px;background:var(--hi)}
 #modal label{font-weight:600}
-#modal input,#modal select,#modal textarea{border-radius:9px;padding:10px 12px;font-size:16px;border-color:color-mix(in srgb,var(--ln) 70%,var(--mut))}
+#modal input,#modal select,#modal textarea{border-radius:9px;padding:10px 12px;font-size:17px;border-color:color-mix(in srgb,var(--ln) 70%,var(--mut))}
 #modal input:focus,#modal select:focus,#modal textarea:focus{outline:none;border-color:var(--hi);box-shadow:0 0 0 3px color-mix(in srgb,var(--hi) 35%,transparent)}
 .freq{color:var(--fc);font-weight:700}
 .fsec{display:flex;align-items:center;gap:8px;margin:18px 0 10px!important;padding-top:12px;border-top:1px dashed var(--ln);font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
@@ -103,20 +103,20 @@ const st=document.createElement('style');st.textContent=`
 .fplaca input,#modal .fplaca input{border:0!important;box-shadow:none!important;background:#fff!important;color:#111!important;border-radius:0;text-align:center;text-transform:uppercase;font:700 38px/1.1 "Barlow Condensed",Impact,sans-serif!important;letter-spacing:.14em;padding:6px 10px 4px!important;height:auto}
 .fplaca input::placeholder{color:#C9CDD2;letter-spacing:.14em}
 /* dinheiro */
-.fmoney input{padding-left:58px!important;font-weight:700;font-size:18px!important}
+.fmoney input{padding-left:58px!important;font-weight:700;font-size:17px!important}
 .fcur{position:absolute;left:6px;top:6px;bottom:6px;display:flex;align-items:center;padding:0 9px;border-radius:7px;font:700 15px Barlow,sans-serif;color:#fff}
 .fvenda .fcur{background:var(--fv)}.fvenda input{color:var(--fv);border-color:color-mix(in srgb,var(--fv) 45%,var(--ln))!important}
 .fcusto .fcur{background:var(--fc)}.fcusto input{color:var(--fc);border-color:color-mix(in srgb,var(--fc) 45%,var(--ln))!important}
-.fmar{margin:-4px 0 12px;padding:8px 11px;border-radius:9px;font-size:13.5px;background:color-mix(in srgb,var(--fv) 12%,var(--sf));color:var(--ink)}
-.fmar.ok b{color:var(--fv)}.fmar.baixa{background:color-mix(in srgb,#C98200 14%,var(--sf))}.fmar.baixa b{color:#B07400}.fmar.neg{background:color-mix(in srgb,var(--fc) 14%,var(--sf))}.fmar.neg b{color:var(--fc)}
+.fmar{margin:-4px 0 12px;padding:8px 11px;border-radius:9px;font-size:13px;background:color-mix(in srgb,var(--fv) 12%,var(--sf));color:var(--ink)}
+.fmar.ok b{color:var(--fv)}.fmar.baixa{background:color-mix(in srgb,var(--wt) 14%,var(--sf))}.fmar.baixa b{color:#B07400}.fmar.neg{background:color-mix(in srgb,var(--fc) 14%,var(--sf))}.fmar.neg b{color:var(--fc)}
 /* ícone à esquerda e unidade à direita */
 .fpre input{padding-left:42px!important}.fic{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--mut);pointer-events:none}
 .fic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .fpre:focus-within .fic{color:var(--ink)}
-.fsuf input{padding-right:64px!important}.fun{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:600 14px Barlow,sans-serif;color:var(--mut);pointer-events:none}
+.fsuf input{padding-right:64px!important}.fun{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:600 15px Barlow,sans-serif;color:var(--mut);pointer-events:none}
 .fcurto input{max-width:160px}
 /* quantidade com − e + */
-.fstep{max-width:220px}.fstep input{text-align:center;font-weight:700;font-size:18px!important;border-radius:0!important;border-left:0!important;border-right:0!important}
+.fstep{max-width:220px}.fstep input{text-align:center;font-weight:700;font-size:17px!important;border-radius:0!important;border-left:0!important;border-right:0!important}
 .fsb{flex:none;width:48px;margin:0;padding:0;font-size:22px;font-weight:700;border:1px solid color-mix(in srgb,var(--ln) 70%,var(--mut));background:var(--sf);color:var(--ink)}
 .fsb:first-child{border-radius:9px 0 0 9px}.fsb:last-child{border-radius:0 9px 9px 0}.fsb:active{background:var(--hi);color:#17181A}
 `;document.head.appendChild(st);
