@@ -516,15 +516,15 @@ function css() {
 #vzfab{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .15s,background .15s}
 #vzfab:active{transform:scale(.94)}
 #vz.hold~#vzfab{display:flex!important;z-index:41;transform:scale(1.35);animation:vzp 1.3s ease-in-out infinite}
-#vz.hold~#vzfab.cancel{background:#B4472E;color:#fff;animation:none}
+#vz.hold~#vzfab.cancel{background:var(--bad);color:#fff;animation:none}
 .vzh{position:fixed;left:0;right:0;bottom:0;z-index:40;pointer-events:none;padding:0 12px calc(100px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.45) 45%)}
 .vzhc{pointer-events:none;background:var(--sf);color:var(--ink);width:100%;max-width:520px;border-radius:16px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
-.vzhs{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.vzhs:before{content:"";width:10px;height:10px;border-radius:50%;background:#E5484D;animation:vzb 1s infinite}
+.vzhs{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.vzhs:before{content:"";width:10px;height:10px;border-radius:50%;background:var(--bad);animation:vzb 1s infinite}
 @keyframes vzb{50%{opacity:.25}}
-.vzhc .vzo{margin:8px 0;min-height:44px;font-size:16px}
+.vzhc .vzo{margin:8px 0;min-height:44px;font-size:17px}
 .vzhd{font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
-.vzh.cancel .vzhd{color:#B4472E;font-weight:600}
-.vzdica{font-size:12.5px;color:var(--mut);margin:8px 0 10px}
+.vzh.cancel .vzhd{color:var(--bad);font-weight:600}
+.vzdica{font-size:13px;color:var(--mut);margin:8px 0 10px}
 #modal:not(:empty)~#vzfab,#vz:not(:empty)~#vzfab{display:none}
 body:has(#nav[style*="none"]) #vzfab{display:none}
 #vz .ov{align-items:flex-end;padding:0}
@@ -535,13 +535,13 @@ body:has(#nav[style*="none"]) #vzfab{display:none}
 @keyframes vzp{0%,100%{box-shadow:0 0 0 0 rgba(245,183,0,.55)}50%{box-shadow:0 0 0 14px rgba(245,183,0,0)}}
 .vzo{min-height:52px;margin:12px 0;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:17px;line-height:1.35}.vzo i{color:var(--mut)}
 .vzf{display:flex;gap:8px}.vzf input{margin:0;flex:1}.vzf button{margin:0}
-.vzx{margin-top:12px}.vzx small{display:block;color:var(--mut);margin-bottom:6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.vzx{margin-top:12px}.vzx small{display:block;color:var(--mut);margin-bottom:6px;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
 .vzx button{display:block;width:100%;text-align:left;margin:0 0 6px;font-weight:500;border-radius:8px;padding:9px 11px}
-.vzb{display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,var(--hi) 14%,var(--sf));border:1px solid color-mix(in srgb,var(--hi) 45%,var(--ln));border-radius:9px;padding:8px 10px;margin:-4px 0 12px;font-size:13.5px}
-.vzb svg{width:17px;height:17px;flex:none;margin-top:1px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.vzb b{font-weight:600}.vzb ul{margin:4px 0 0;padding-left:18px;color:#B4472E}
+.vzb{display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,var(--hi) 14%,var(--sf));border:1px solid color-mix(in srgb,var(--hi) 45%,var(--ln));border-radius:9px;padding:8px 10px;margin:-4px 0 12px;font-size:13px}
+.vzb svg{width:17px;height:17px;flex:none;margin-top:1px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.vzb b{font-weight:600}.vzb ul{margin:4px 0 0;padding-left:18px;color:var(--bad)}
 .vzv{border:1px solid var(--ln);border-left:4px solid var(--c,var(--hi));border-radius:10px;padding:10px 12px;margin:0 0 10px}
 .vzv .pl{font:600 13px ui-monospace,Menlo,monospace;padding:3px 8px;border-radius:6px;background:#17181A;color:#F5B700;display:inline-block}
-.vzv h3{margin:6px 0 2px;font-size:20px}.vzv p{margin:3px 0;font-size:14px}.vzv .muted{font-size:13px}
+.vzv h3{margin:6px 0 2px;font-size:21px}.vzv p{margin:3px 0;font-size:15px}.vzv .muted{font-size:13px}
 .vzv .bar{margin:10px 0 0}.vzv .bar button{margin:0}
 .vzok{margin:0;flex:none}
 .vzp{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:13px;color:var(--mut)}.vzp button{margin:0;padding:5px 10px;font-size:13px;border-radius:99px}.vzp button.on{background:var(--hi);color:#17181A;border-color:var(--hi)}
@@ -775,7 +775,7 @@ function cartao(v) {
   <p><b>${esc(c.nome || 'Sem cliente')}</b>${c.tel ? ' · ' + esc(c.tel) : ''}</p>
   ${[v.cor, v.km && v.km + ' km', v.motor].filter(Boolean).length ? `<p class="muted">${[v.cor, v.km && v.km + ' km', v.motor].filter(Boolean).map(esc).join(' · ')}</p>` : ''}
   ${ab ? `<p>O.S. aberta <b>${esc(ab.num)}</b> · ${pill ? pill(ab.status) : esc(ab.status)} · ${R(oTot(ab))}</p>` : ult ? `<p class="muted">Último serviço: O.S. ${esc(ult.num)}${ult.aberta ? ' em ' + D(ult.aberta) : ''}</p>` : '<p class="muted">Nenhuma O.S. ainda</p>'}
-  ${deve > 0.005 ? `<p style="color:#B4472E"><b>A receber: ${R(deve)}</b></p>` : ''}
+  ${deve > 0.005 ? `<p style="color:var(--bad)"><b>A receber: ${R(deve)}</b></p>` : ''}
   ${prox ? `<p class="muted">Próximo horário: ${D(prox.data)} às ${esc(prox.hora)}${prox.svc ? ' · ' + esc(prox.svc) : ''}</p>` : ''}
   <div class="bar">${ab ? `<button class="pr sm" onclick="closeM();go('order','${ab.id}')">Abrir O.S. ${esc(ab.num)}</button>` : ''}<button class="sm" onclick="closeM();go('orders',0,0,{vei:'${v.id}'})">Histórico</button><button class="sm" onclick="closeM();editAg(null,{cli:'${v.cli || ''}',veh:'${v.id}'})">Agendar</button>${c.tel ? `<button class="sm wa" onclick="wa(cl('${v.cli}').tel,'Olá, '+cl('${v.cli}').nome.split(' ')[0]+'! ')">WhatsApp</button>` : ''}<button class="sm" onclick="closeM();editVeh('${v.id}')">Editar</button></div></div>`
 }

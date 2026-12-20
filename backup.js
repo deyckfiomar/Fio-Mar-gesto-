@@ -62,7 +62,7 @@ G.bkpFull=async function(){if(!DONO())return;if(typeof SEMDADOS!='undefined'&&SE
  BK={blob,nome,file};marca();
  const share=file&&navigator.canShare&&(()=>{try{return navigator.canShare({files:[file]})}catch(x){return false}})();
  md(`<h2 style="margin-top:0">Backup pronto</h2><p style="margin:0 0 6px"><b>${e(nome)}</b> · ${tam(blob.size)}</p><p class="muted" style="margin:0 0 10px;font-size:13px">Tem todos os dados e ${plural(arq.length-1,'foto','fotos')}.${falta.length?` <b style="color:${KA}">${plural(falta.length,'foto não baixou','fotos não baixaram')}</b> (sem internet?). Faça de novo com internet para incluir.`:''}</p>
- <p style="margin:0 0 12px;font-size:14px">${share?'Toque em <b>Enviar para o Drive</b> e escolha o Google Drive. Ou baixe e guarde no Drive depois.':'Baixe o arquivo e guarde uma cópia no Google Drive.'}</p>
+ <p style="margin:0 0 12px;font-size:15px">${share?'Toque em <b>Enviar para o Drive</b> e escolha o Google Drive. Ou baixe e guarde no Drive depois.':'Baixe o arquivo e guarde uma cópia no Google Drive.'}</p>
  <div class="bar" style="margin:0"><button type="button" onclick="closeM()">Fechar</button><span class="sp"></span><button type="button" class="${share?'':'pr'}" onclick="bkpBaixa()">Baixar</button>${share?'<button type="button" class="pr" onclick="bkpEnvia()">Enviar para o Drive</button>':''}</div>`,1);render(1)};
 G.bkpCancela=function(){BK=null;closeM()};
 /* ---------- 2.73.0: cópia das fotos e dos esquemas (.zip) ----------
@@ -92,7 +92,7 @@ G.bkpArqs=async function(){if(!DONO())return;if(!SB||!SES||navigator.onLine===fa
  BK={blob,nome,file};
  const share=file&&navigator.canShare&&(()=>{try{return navigator.canShare({files:[file]})}catch(x){return false}})(),nfa=falta.length+erroLista.length;
  md(`<h2 style="margin-top:0">Cópia pronta</h2><p style="margin:0 0 6px"><b>${e(nome)}</b> · ${tam(blob.size)}</p><p class="muted" style="margin:0 0 10px;font-size:13px">${plural(nf,'foto','fotos')} e ${plural(ne,'esquema','esquemas')}.${nfa?` <b style="color:${KA}">${falta.length?plural(falta.length,'arquivo não baixou','arquivos não baixaram'):'Uma pasta não abriu'}</b> (a lista está em faltaram.txt). Faça de novo com internet para incluir.`:''}</p>
- <p style="margin:0 0 12px;font-size:14px">${share?'Toque em <b>Enviar para o Drive</b> e escolha o Google Drive. Ou baixe e guarde no Drive depois.':'Baixe o arquivo e guarde uma cópia no Google Drive.'}</p>
+ <p style="margin:0 0 12px;font-size:15px">${share?'Toque em <b>Enviar para o Drive</b> e escolha o Google Drive. Ou baixe e guarde no Drive depois.':'Baixe o arquivo e guarde uma cópia no Google Drive.'}</p>
  <div class="bar" style="margin:0"><button type="button" onclick="closeM()">Fechar</button><span class="sp"></span><button type="button" class="${share?'':'pr'}" onclick="bkpBaixa()">Baixar</button>${share?'<button type="button" class="pr" onclick="bkpEnvia()">Enviar para o Drive</button>':''}</div>`,1)};
 
 G.bkpBaixa=function(){if(!BK||!BK.blob)return;const u=URL.createObjectURL(BK.blob),a=document.createElement('a');a.href=u;a.download=BK.nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Salvo em Downloads: '+BK.nome)};

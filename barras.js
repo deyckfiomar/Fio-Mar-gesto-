@@ -56,7 +56,7 @@ addEventListener('popstate',()=>{if(CAM)camFecha()},true);
 G.scanAbre=function(c){const p=porCod(c);if(p){bip(true);toast(p.nome+' · '+qty(p.id)+' '+(p.un||'un')+' em estoque');return go('prod',p.id)}
  bip(false);scanNovo(c)};
 function scanNovo(c){sheet('Código não cadastrado',`<p style="margin:0 0 6px">Nenhuma peça do estoque tem o código <b class="bccod">${e(c)}</b>.</p>
- <p class="muted" style="margin:0 0 12px;font-size:13.5px">Cadastre a peça uma vez; da próxima vez é só bipar.</p>
+ <p class="muted" style="margin:0 0 12px;font-size:13px">Cadastre a peça uma vez; da próxima vez é só bipar.</p>
  <div class="bar" style="margin:0"><button type="button" class="pr" onclick="closeM();editProd(null,{ean:'${e(c)}'})">Cadastrar peça nova</button>${PR().length?`<button type="button" onclick="closeM();scanLiga('${e(c)}')">É uma peça já cadastrada</button>`:''}</div>`)}
 G.scanNovo=scanNovo;
 G.scanLiga=function(c){modal('Ligar o código a uma peça',[['pid','Qual peça tem o código '+c+'?','busca',PR().filter(p=>!limpa(p.ean)).map(p=>[p.id,p.nome,p.cod||'',`${qty(p.id)} ${p.un} em estoque`,(p.fotos||[])[0]||'']),1]],{},o=>{const p=prod(o.pid);if(!p.id)return;p.ean=c;save();toast('Código guardado em '+p.nome);go('prod',p.id)})};
@@ -104,7 +104,7 @@ function entSoma(c){const p=porCod(c);if(!p){if(!ENT.nc.includes(c))ENT.nc.push(
 G.entSoma=entSoma;
 G.entQ=(pid,d)=>{const x=ENT.L.find(x=>x.pid==pid);if(!x)return;x.q=Math.max(0,x.q+d);if(!x.q)ENT.L=ENT.L.filter(y=>y!==x);entDes()};
 function entDes(){if(!ENT.aberta)return;if(CAM)return;const tot=ENT.L.reduce((a,x)=>a+x.q,0);
- const html=`<p class="muted" style="margin:-4px 0 10px;font-size:13.5px">Bipe cada peça que chegou com o leitor ou pela câmera. Cada bipe soma 1.</p>
+ const html=`<p class="muted" style="margin:-4px 0 10px;font-size:13px">Bipe cada peça que chegou com o leitor ou pela câmera. Cada bipe soma 1.</p>
  <div class="bar" style="margin:0 0 12px"><button type="button" class="pr" onclick="lerCodigo(entSoma,{continuo:1,titulo:'Entrada por bipe'})">${svgi('barras')} Ler pela câmera</button><button type="button" onclick="const c=prompt('Código de barras ou código da peça:');if(c)entSoma(c)">Digitar código</button></div>
  ${ENT.L.length?`<div class="bcent">${ENT.L.map(x=>{const p=prod(x.pid);return`<div class="bcer">${typeof pfThumb=='function'?pfThumb(p):''}<div class="bcen"><b>${e(p.nome)}</b><small>tem ${qty(p.id)} ${e(p.un||'un')} → fica ${qty(p.id)+x.q}</small></div><div class="bcq"><button type="button" class="sm" onclick="entQ('${p.id}',-1)">−</button><b>${x.q}</b><button type="button" class="sm" onclick="entQ('${p.id}',1)">+</button></div></div>`}).join('')}</div>`:'<div class="empty" style="margin:0 0 10px">'+svgi('barras')+'<p>Nenhuma peça bipada ainda.</p></div>'}
  ${ENT.nc.length?`<div class="bcnc"><b>Códigos sem cadastro</b>${ENT.nc.map(c=>`<div class="bcer"><span class="bccod">${e(c)}</span><button type="button" class="sm" onclick="ENT.aberta=false;closeM();editProd(null,{ean:'${e(c)}'})">Cadastrar</button></div>`).join('')}</div>`:''}
@@ -139,11 +139,11 @@ const st=document.createElement('style');st.textContent=`
 .bcbox{position:relative;flex:1;overflow:hidden}
 .bcov video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .bcmira{position:absolute;left:50%;top:44%;width:min(80vw,420px);height:min(34vw,170px);transform:translate(-50%,-50%);border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);outline:3px solid var(--hi,#F5B700);outline-offset:0}
-.bcmira i{position:absolute;left:8px;right:8px;top:50%;height:2px;background:#ff3b30;box-shadow:0 0 10px #ff3b30;animation:bclin 1.6s ease-in-out infinite}
+.bcmira i{position:absolute;left:8px;right:8px;top:50%;height:2px;background:var(--bad);box-shadow:0 0 10px var(--bad);animation:bclin 1.6s ease-in-out infinite}
 @keyframes bclin{0%,100%{transform:translateY(-38px)}50%{transform:translateY(38px)}}
-.bcov.lido .bcmira{outline-color:#2E8B57;box-shadow:0 0 0 100vmax rgba(46,139,87,.35)}
+.bcov.lido .bcmira{outline-color:var(--ok);box-shadow:0 0 0 100vmax rgba(46,139,87,.35)}
 .bctop{position:absolute;left:0;right:0;top:0;padding:calc(18px + env(safe-area-inset-top)) 18px 14px;color:#fff;text-align:center;background:linear-gradient(#000c,#0000)}
-.bctop b{display:block;font:700 22px/1.2 "Barlow Condensed","Barlow",sans-serif}.bctop small{opacity:.8;font-size:13.5px}
+.bctop b{display:block;font:700 22px/1.2 "Barlow Condensed","Barlow",sans-serif}.bctop small{opacity:.8;font-size:13px}
 .bcmsg{position:absolute;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));padding:10px 14px;border-radius:10px;background:rgba(20,20,22,.9);color:#fff;text-align:center;font-weight:600}
 .bcbar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;padding:14px 14px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000d)}
 .bcb{margin:0;min-height:48px;padding:0 18px;border-radius:12px;font-weight:700;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3)}
@@ -155,7 +155,7 @@ const st=document.createElement('style');st.textContent=`
 .bcent,.bcnc{display:grid;gap:6px;margin:0 0 6px}.bcnc{margin-top:12px}.bcnc>b{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .bcer{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--ln);border-radius:10px}
 .bcen{flex:1;min-width:0}.bcen b{display:block;overflow-wrap:anywhere}.bcen small{color:var(--mut)}
-.bcq{display:flex;align-items:center;gap:8px}.bcq .sm{margin:0;width:38px;padding:0}.bcq b{min-width:22px;text-align:center;font:700 20px/1 "Barlow Condensed",sans-serif}
+.bcq{display:flex;align-items:center;gap:8px}.bcq .sm{margin:0;width:38px;padding:0}.bcq b{min-width:22px;text-align:center;font:700 21px/1 "Barlow Condensed",sans-serif}
 .bcer .pdtl{width:40px;height:40px;flex:none}
 .bcflash{animation:bcfl 1.6s}@keyframes bcfl{0%,60%{box-shadow:0 0 0 3px var(--hi)}100%{box-shadow:none}}
 `;document.head.appendChild(st);

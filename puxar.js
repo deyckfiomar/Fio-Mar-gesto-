@@ -13,7 +13,7 @@
 #ptr.pronto svg{stroke:var(--ac,#F5B700)}#ptr.pronto{border-color:var(--ac,#F5B700)}
 #ptr.gira svg{stroke:var(--ac,#F5B700);animation:ptrg .8s linear infinite}
 #ptr.mexe{transition:none}
-#ptrt{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:59;white-space:nowrap;font-size:14px;font-weight:600;color:var(--ink);background:var(--sf);border:1px solid var(--ln);border-radius:999px;padding:5px 14px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;opacity:0;transition:opacity .2s}
+#ptrt{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:59;white-space:nowrap;font-size:15px;font-weight:600;color:var(--ink);background:var(--sf);border:1px solid var(--ln);border-radius:999px;padding:5px 14px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;opacity:0;transition:opacity .2s}
 @keyframes ptrg{to{transform:rotate(360deg)}}`;
   document.head.appendChild(css);
 

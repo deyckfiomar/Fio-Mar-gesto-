@@ -152,11 +152,11 @@ G.fimaEsqVai=async function(todos){if(rodandoE)return;let E;try{E=await catE()}c
 
 /* ---------- visual ---------- */
 const st=document.createElement('style');st.id='fima-css';st.textContent=`
-.iaaj>button.fima-b{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-top:10px;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:12px;font-size:16px;font-weight:600;padding:8px 14px}
+.iaaj>button.fima-b{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-top:10px;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:12px;font-size:17px;font-weight:600;padding:8px 14px}
 .iaaj>button.fima-b small{display:block;font-weight:400;font-size:13px;color:var(--mut);line-height:1.2}
 .iaaj>button.fima-b>span:last-child{text-align:left}
 .fima-ic{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:#17181A;color:#F5B700;font-weight:800;font-size:15px;flex:none}
 .fima-exp{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fima-exp>span{flex:1;min-width:150px}
-.fima-md .fima-op{display:block;width:100%;min-height:48px;margin-top:10px;font-size:16px}.fima-md .fima-dica{display:block;margin-top:10px;font-size:13px;line-height:1.4}.fima-md .fima-ult{margin:-4px 0 4px;font-size:14px}`;
+.fima-md .fima-op{display:block;width:100%;min-height:48px;margin-top:10px;font-size:17px}.fima-md .fima-dica{display:block;margin-top:10px;font-size:13px;line-height:1.4}.fima-md .fima-ult{margin:-4px 0 4px;font-size:15px}`;
 document.head.appendChild(st);
 })(window);

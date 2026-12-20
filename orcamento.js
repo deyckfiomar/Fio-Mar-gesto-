@@ -17,17 +17,17 @@
 details.qmore{margin:0 0 10px}details.qmore>summary{cursor:pointer;color:var(--mut);font-weight:600;min-height:36px;display:flex;align-items:center;list-style:none}details.qmore>summary::-webkit-details-marker{display:none}
 details.qmore[open]>summary{color:var(--ink)}
 .qits{display:grid;gap:0}.qit{padding:10px 0;border-bottom:1px solid var(--ln);display:grid;gap:6px}.qit:last-child{border-bottom:0}
-.qid{cursor:pointer;display:grid}.qid b{font-size:16px}.qid small{font-size:12.5px}
+.qid{cursor:pointer;display:grid}.qid b{font-size:17px}.qid small{font-size:13px}
 .qir{display:flex;align-items:center;gap:8px}.qiq{display:inline-flex;align-items:center;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
-.qiq button{margin:0;min-height:38px;width:38px;padding:0;border:0;border-radius:0;font-size:18px;font-weight:700}.qiq b{min-width:28px;text-align:center}
+.qiq button{margin:0;min-height:38px;width:38px;padding:0;border:0;border-radius:0;font-size:17px;font-weight:700}.qiq b{min-width:28px;text-align:center}
 .qiv{display:inline-flex;align-items:center;gap:4px;margin:0;color:var(--mut);font-size:13px}.qiv input{width:82px;margin:0;min-height:38px;padding:4px 8px;text-align:right}
 .qit-t{margin-left:auto;white-space:nowrap}.qrm{margin:0;min-height:38px;width:38px;padding:0}
 .oaadd{width:100%;margin:12px 0 4px}
-.qdlink{margin:6px 0 0;min-height:36px;padding:4px 12px;font-size:14px}
-.qluc{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--ln);font-size:14px;color:var(--mut)}.qluc b{color:#3fb06f}
-.qbar .qenv{flex:1}.qbar .qdots{width:48px;min-width:48px;padding:0;font-size:20px;font-weight:800}
-.qsalvo{margin:-4px 0 8px;text-align:right;font-size:12.5px;color:var(--mut)}
-.qml{display:grid;gap:8px}.qml button{margin:0;min-height:48px;justify-content:flex-start;text-align:left;font-size:16px}
+.qdlink{margin:6px 0 0;min-height:36px;padding:4px 12px;font-size:15px}
+.qluc{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--ln);font-size:15px;color:var(--mut)}.qluc b{color:var(--ok)}
+.qbar .qenv{flex:1}.qbar .qdots{width:48px;min-width:48px;padding:0;font-size:21px;font-weight:800}
+.qsalvo{margin:-4px 0 8px;text-align:right;font-size:13px;color:var(--mut)}
+.qml{display:grid;gap:8px}.qml button{margin:0;min-height:48px;justify-content:flex-start;text-align:left;font-size:17px}
 .qml label{display:flex;align-items:center;gap:8px;font-size:15px}.qml label input{width:70px;margin:0}`;
   document.head.appendChild(st);
 

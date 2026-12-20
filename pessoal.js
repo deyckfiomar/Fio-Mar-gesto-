@@ -35,15 +35,15 @@ function grafMeses(m){const M=[];for(let k=5;k>=0;k--)M.push(mAdd(m,-k));const G
   <rect x="${cx-bw-1}" y="${Y(G2[i])}" width="${bw}" height="${Math.max(G2[i]?2:0,H-pb-Y(G2[i]))}" rx="3" fill="#3FB06F"><title>Ganhos ${R(G2[i])}</title></rect>
   <rect x="${cx+1}" y="${Y(P[i])}" width="${bw}" height="${Math.max(P[i]?2:0,H-pb-Y(P[i]))}" rx="3" fill="#E0553F"><title>Gastos ${R(P[i])}</title></rect>
   <text class="cht" x="${cx}" y="${H-18}" text-anchor="middle" ${on?'style="font-weight:700;fill:var(--ink)"':''}>${ml}</text>
-  <text class="cht" x="${cx}" y="${H-4}" text-anchor="middle" style="fill:${G2[i]-P[i]>=0?'#3FB06F':'#E0553F'};font-weight:600">${G2[i]||P[i]?K(G2[i]-P[i]):''}</text></g>`});
- return`<div class="card psg"><div class="psgh"><b>Ganhos e gastos</b><span class="psleg"><i style="background:#3FB06F"></i>Ganhos<i style="background:#E0553F"></i>Gastos</span></div>${svg(W,H,g,'Ganhos e gastos dos últimos 6 meses')}<small class="muted">Embaixo de cada mês, o que sobrou (ou faltou). Toque num mês para ver.</small></div>`}
+  <text class="cht" x="${cx}" y="${H-4}" text-anchor="middle" style="fill:${G2[i]-P[i]>=0?'var(--ok)':'var(--bad)'};font-weight:600">${G2[i]||P[i]?K(G2[i]-P[i]):''}</text></g>`});
+ return`<div class="card psg"><div class="psgh"><b>Ganhos e gastos</b><span class="psleg"><i style="background:var(--ok)"></i>Ganhos<i style="background:var(--bad)"></i>Gastos</span></div>${svg(W,H,g,'Ganhos e gastos dos últimos 6 meses')}<small class="muted">Embaixo de cada mês, o que sobrou (ou faltou). Toque num mês para ver.</small></div>`}
 function grafDias(m,t){const n=dimM(m),hoje=today(),fim=m==hoje.slice(0,7)?+hoje.slice(8,10):n,G2=Array(n).fill(0),P=Array(n).fill(0);
  PS().forEach(x=>{if(x.mensal){if(ativa(x,m)){const d=Math.min(n,Math.max(1,+x.dia||+String(x.data).slice(8,10)||1))-1;(tp(x)=='r'?G2:P)[d]+=valM(x,m)}}else if(String(x.data).slice(0,7)==m){(tp(x)=='r'?G2:P)[+x.data.slice(8,10)-1]+=+x.valor||0}});
  let sg=0,sp=0;const AG=G2.map(v=>sg+=v),AP=P.map(v=>sp+=v),mx=Math.max(1,sg,sp),W=360,H=150,pl=8,pb=20,pt=12,X=i=>pl+(W-pl*2)*(i/(n-1)),Y=v=>pt+(H-pt-pb)*(1-v/mx);
  const ln=(A,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round" points="${A.slice(0,fim).map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`;
  let g=`<line x1="${pl}" x2="${W-pl}" y1="${H-pb}" y2="${H-pb}" style="stroke:var(--ln)"/>`;[1,10,20,n].forEach(d=>g+=`<text class="cht" x="${X(d-1)}" y="${H-5}" text-anchor="middle">${d}</text>`);
  g+=ln(AG,'#3FB06F')+ln(AP,'#E0553F');
- return`<div class="card psg"><div class="psgh"><b>No mês, dia a dia</b><span class="psleg"><i style="background:#3FB06F"></i>Ganhos ${R(sg)}<i style="background:#E0553F"></i>Gastos ${R(sp)}</span></div>${svg(W,H,g,'Ganhos e gastos acumulados no mês')}<small class="muted">${sg>=sp?'Os ganhos estão acima dos gastos.':'Os gastos passaram os ganhos'+(sg?' em '+R(sp-sg):'')+'.'}</small></div>`}
+ return`<div class="card psg"><div class="psgh"><b>No mês, dia a dia</b><span class="psleg"><i style="background:var(--ok)"></i>Ganhos ${R(sg)}<i style="background:var(--bad)"></i>Gastos ${R(sp)}</span></div>${svg(W,H,g,'Ganhos e gastos acumulados no mês')}<small class="muted">${sg>=sp?'Os ganhos estão acima dos gastos.':'Os gastos passaram os ganhos'+(sg?' em '+R(sp-sg):'')+'.'}</small></div>`}
 function barras(t,m){const Q=doMes(m,t),c={};Q.av.forEach(x=>c[x.cat||outro(t)]=(c[x.cat||outro(t)]||0)+(+x.valor||0));Q.fx.forEach(x=>c[x.cat||outro(t)]=(c[x.cat||outro(t)]||0)+valM(x,m));
  const L=Object.entries(c).sort((a,b)=>b[1]-a[1]);if(!L.length)return'';const mx=L[0][1],tot=L.reduce((a,x)=>a+x[1],0);
  return`<div class="psc">${L.map(([n,v])=>`<div class="pscl"><span>${e(n)}</span><i style="--w:${Math.max(3,v/mx*100)}%;--c:${corCat(n,t)}"></i><b>${R(v)}<small>${Math.round(v/tot*100)}%</small></b></div>`).join('')}</div>`}
@@ -66,8 +66,8 @@ function Vpessoal(){if(!DONO())return empty('fin','Só o dono da oficina vê est
  `<div class="psav" role="note">${svgi('lock')}<div><b>Separado da oficina</b><span>Estes ganhos e gastos são seus. Não entram no lucro, no caixa nem nos relatórios da oficina, e os mecânicos não veem.</span></div></div>
  <div class="psadd"><button type="button" class="psbg" onclick="psNovo()">− Gasto</button><button type="button" class="psbr" onclick="psNovo({tipo:'r'})">+ Ganho</button></div>
  <div class="psm"><button type="button" class="ib" aria-label="Mês anterior" onclick="S.f.pm='${mAdd(m,-1)}';render()">‹</button><b>${ml}</b><button type="button" class="ib" aria-label="Mês seguinte" ${m>=t.slice(0,7)?'disabled':''} onclick="S.f.pm='${mAdd(m,1)}';render()">›</button></div>
- <div class="pssal" style="--c:${saldo>=0?'#3FB06F':'#E0553F'}"><span>${saldo>=0?'Sobrou no mês':'Faltou no mês'}</span><b>${R(saldo)}</b><small>Ganhos ${R(Gm.tot)} − gastos ${R(Pm.tot)}${Gm.tot?' · gastou '+Math.round(Pm.tot/Gm.tot*100)+'% do que ganhou':''}</small></div>
- <div class="kpis psk">${kpi('Ganhos',R(Gm.tot),Gm.fx.length?`${Gm.fx.filter(x=>(x.pagos||{})[m]).length} de ${Gm.fx.length} fixos recebidos`:plural(Gm.av.length,'lançamento','lançamentos'),'#3FB06F')}${kpi('Gastos',R(Pm.tot),'média '+R(Pm.tot/Math.max(1,nd))+' por dia','#E0553F')}${m==t.slice(0,7)?kpi('Gastos hoje',R(hoje),'',ROXO):kpi('Contas pagas',`${Pm.fx.filter(x=>(x.pagos||{})[m]).length}/${Pm.fx.length}`,R(Pm.tF)+' em contas',ROXO)}</div>
+ <div class="pssal" style="--c:${saldo>=0?'var(--ok)':'var(--bad)'}"><span>${saldo>=0?'Sobrou no mês':'Faltou no mês'}</span><b>${R(saldo)}</b><small>Ganhos ${R(Gm.tot)} − gastos ${R(Pm.tot)}${Gm.tot?' · gastou '+Math.round(Pm.tot/Gm.tot*100)+'% do que ganhou':''}</small></div>
+ <div class="kpis psk">${kpi('Ganhos',R(Gm.tot),Gm.fx.length?`${Gm.fx.filter(x=>(x.pagos||{})[m]).length} de ${Gm.fx.length} fixos recebidos`:plural(Gm.av.length,'lançamento','lançamentos'),'var(--ok)')}${kpi('Gastos',R(Pm.tot),'média '+R(Pm.tot/Math.max(1,nd))+' por dia','var(--bad)')}${m==t.slice(0,7)?kpi('Gastos hoje',R(hoje),'',ROXO):kpi('Contas pagas',`${Pm.fx.filter(x=>(x.pagos||{})[m]).length}/${Pm.fx.length}`,R(Pm.tF)+' em contas',ROXO)}</div>
  ${grafMeses(m)}${grafDias(m)}
  <div class="seg pstab" role="group"><button type="button" class="${ab=='g'?'on':''}" aria-pressed="${ab=='g'}" onclick="S.f.pab='g';render()">Gastos · ${R(Pm.tot)}</button><button type="button" class="${ab=='r'?'on':''}" aria-pressed="${ab=='r'}" onclick="S.f.pab='r';render()">Ganhos · ${R(Gm.tot)}</button></div>
  ${aba}<div style="height:80px"></div>${psFab()}`}
@@ -100,8 +100,8 @@ G.psPago=(id,m)=>{const x=PS().find(y=>y.id==id);if(!x)return;x.pagos=x.pagos||{
 /* ---------- categorias: criar, renomear, trocar a cor, excluir ---------- */
 G.psCats=function(){const lin=t2=>cats(t2).map(c=>{const i=PC().indexOf(c),n=PS().filter(x=>tp(x)==t2&&x.cat==c.n).length;return`<div class="pscr"><button type="button" class="pscor" style="background:${c.c}" aria-label="Trocar cor" onclick="psCatCor(${i})"></button><span><b>${e(c.n)}</b><small>${n?plural(n,'lançamento','lançamentos'):'sem lançamentos'}</small></span><button type="button" class="sm" onclick="psCatEd(${i})">Renomear</button>${c.n==outro(t2)?'':`<button type="button" class="sm dg" onclick="psCatDel(${i})">Excluir</button>`}</div>`}).join('');
  $('#modal').innerHTML=`<div class="ov psh-ov" onclick="if(event.target===this)closeM()"><div class="md psh" role="dialog" aria-modal="true" aria-label="Categorias"><div class="psh-h"><h2>Categorias</h2><button type="button" class="ib" aria-label="Fechar" onclick="closeM()">×</button></div>
- <h3 class="pscH" style="color:#E0553F">Gastos</h3>${lin('g')}<div class="bar" style="margin:6px 0 14px"><button type="button" class="sm" onclick="psCatEd(-1,'g')">+ Categoria de gasto</button></div>
- <h3 class="pscH" style="color:#3FB06F">Ganhos</h3>${lin('r')}<div class="bar" style="margin:6px 0 0"><button type="button" class="sm" onclick="psCatEd(-1,'r')">+ Categoria de ganho</button></div></div></div>`};
+ <h3 class="pscH" style="color:var(--bad)">Gastos</h3>${lin('g')}<div class="bar" style="margin:6px 0 14px"><button type="button" class="sm" onclick="psCatEd(-1,'g')">+ Categoria de gasto</button></div>
+ <h3 class="pscH" style="color:var(--ok)">Ganhos</h3>${lin('r')}<div class="bar" style="margin:6px 0 0"><button type="button" class="sm" onclick="psCatEd(-1,'r')">+ Categoria de ganho</button></div></div></div>`};
 G.psCatEd=function(i,t2){const c=i>=0?PC()[i]:null,n=prompt(c?'Novo nome da categoria:':'Nome da nova categoria:',c?c.n:'');if(n==null)return;const nm=n.trim().replace(/\s+/g,' ');if(!nm)return;
  const tt=c?c.t:t2;if(PC().some(x=>x!==c&&x.t==tt&&nrm(x.n)==nrm(nm)))return toast('Já existe uma categoria com esse nome','av');
  if(c){const ant=c.n;c.n=nm;PS().forEach(x=>{if(tp(x)==tt&&x.cat==ant)x.cat=nm})}else PC().push({t:tt,n:nm,c:PAL[PC().filter(x=>x.t==tt).length%PAL.length]});save();psCats();render()};
@@ -169,32 +169,32 @@ const _r=render;G.render=render=function(...a){const r=_r(...a);document.body.cl
 
 const st=document.createElement('style');st.textContent=`
 body.pss #vzfab{display:none!important}
-.psadd{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.psadd button{margin:0;min-height:52px;border-radius:14px;font:700 18px/1 'Barlow',sans-serif}
-.psbg{background:color-mix(in srgb,#E0553F 18%,transparent);color:#ff7a63;border:1px solid color-mix(in srgb,#E0553F 60%,transparent)}.psbr{background:color-mix(in srgb,#3FB06F 18%,transparent);color:#4fc97f;border:1px solid color-mix(in srgb,#3FB06F 60%,transparent)}
-.pssal{border-radius:14px;padding:12px 16px;margin:0 0 10px;background:color-mix(in srgb,var(--c) 13%,transparent);border-left:5px solid var(--c)}.pssal span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}.pssal b{display:block;font:700 32px/1.1 'Barlow Condensed','Barlow',sans-serif;color:var(--c)}.pssal small{color:var(--mut);font-size:13px}
-.psg{padding:12px 12px 10px}.psgh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}.psleg{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mut)}.psleg i{width:10px;height:10px;border-radius:3px;margin-left:6px}
+.psadd{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.psadd button{margin:0;min-height:52px;border-radius:14px;font:700 17px/1 'Barlow',sans-serif}
+.psbg{background:color-mix(in srgb,var(--bad) 18%,transparent);color:#ff7a63;border:1px solid color-mix(in srgb,var(--bad) 60%,transparent)}.psbr{background:color-mix(in srgb,var(--ok) 18%,transparent);color:#4fc97f;border:1px solid color-mix(in srgb,var(--ok) 60%,transparent)}
+.pssal{border-radius:14px;padding:12px 16px;margin:0 0 10px;background:color-mix(in srgb,var(--c) 13%,transparent);border-left:5px solid var(--c)}.pssal span{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}.pssal b{display:block;font:700 32px/1.1 'Barlow Condensed','Barlow',sans-serif;color:var(--c)}.pssal small{color:var(--mut);font-size:13px}
+.psg{padding:12px 12px 10px}.psgh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}.psleg{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut)}.psleg i{width:10px;height:10px;border-radius:3px;margin-left:6px}
 .pstab{margin:4px 0 10px}.pstab button{flex:1}
-.psv.r{color:#3FB06F}.psck.r{border-color:color-mix(in srgb,#3FB06F 60%,transparent)}
-.pscl b small{display:inline-block;margin-left:6px;color:var(--mut);font-weight:500;font-size:11.5px}
+.psv.r{color:var(--ok)}.psck.r{border-color:color-mix(in srgb,var(--ok) 60%,transparent)}
+.pscl b small{display:inline-block;margin-left:6px;color:var(--mut);font-weight:500;font-size:13px}
 .pscH{font-size:13px;text-transform:uppercase;letter-spacing:.07em;margin:4px 0 6px}
-.pscr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--ln)}.pscr span{flex:1;min-width:0}.pscr b{display:block}.pscr small{display:block;color:var(--mut);font-size:12px}.pscr button{margin:0;flex:none}
+.pscr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--ln)}.pscr span{flex:1;min-width:0}.pscr b{display:block}.pscr small{display:block;color:var(--mut);font-size:13px}.pscr button{margin:0;flex:none}
 .pscor{width:28px;height:28px;padding:0!important;border-radius:50%;border:2px solid rgba(255,255,255,.25)!important}
-.md.psr-r{border-top:4px solid #3FB06F}
+.md.psr-r{border-top:4px solid var(--ok)}
 .psbt{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,${ROXO} 55%,transparent);background:color-mix(in srgb,${ROXO} 14%,var(--sf));color:var(--ink);text-align:left}
-.psbt svg{width:24px;height:24px;flex:none;fill:none;stroke:${ROXO};stroke-width:2}.psbt span{flex:1;min-width:0}.psbt b{display:block;font-size:16px}.psbt small{display:block;color:var(--mut);font-size:12.5px}.psbt i{font-style:normal;font-size:24px;color:${ROXO}}
+.psbt svg{width:24px;height:24px;flex:none;fill:none;stroke:${ROXO};stroke-width:2}.psbt span{flex:1;min-width:0}.psbt b{display:block;font-size:17px}.psbt small{display:block;color:var(--mut);font-size:13px}.psbt i{font-style:normal;font-size:24px;color:${ROXO}}
 .pspr{background:${ROXO}!important;border-color:${ROXO}!important;color:#fff!important}
 .psav{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px dashed color-mix(in srgb,${ROXO} 70%,transparent);background:color-mix(in srgb,${ROXO} 10%,transparent)}
-.psav svg{width:20px;height:20px;flex:none;fill:none;stroke:${ROXO};stroke-width:2;margin-top:1px}.psav b{display:block;color:${ROXO};font-size:14.5px}.psav span{display:block;font-size:13px;color:var(--mut)}
-.psav.sm{margin:-4px 0 12px;padding:7px 10px;align-items:center}.psav.sm span{font-size:12.5px}
-.psm{display:flex;align-items:center;gap:10px;margin:0 0 10px}.psm b{flex:1;text-align:center;font:700 19px/1.2 'Barlow Condensed','Barlow',sans-serif}.psm .ib{margin:0;font-size:22px}.psm .ib:disabled{opacity:.3}
-.psk{grid-template-columns:repeat(3,1fr)!important}@media (max-width:420px){.psk{grid-template-columns:1fr 1fr!important}.psk .kpi:last-child{grid-column:1/-1}}.psk .kpi .num{font-size:20px}
-.psc{display:grid;gap:7px;margin-top:8px}.pscl{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px;align-items:center;font-size:13.5px}.pscl span{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psav svg{width:20px;height:20px;flex:none;fill:none;stroke:${ROXO};stroke-width:2;margin-top:1px}.psav b{display:block;color:${ROXO};font-size:15px}.psav span{display:block;font-size:13px;color:var(--mut)}
+.psav.sm{margin:-4px 0 12px;padding:7px 10px;align-items:center}.psav.sm span{font-size:13px}
+.psm{display:flex;align-items:center;gap:10px;margin:0 0 10px}.psm b{flex:1;text-align:center;font:700 21px/1.2 'Barlow Condensed','Barlow',sans-serif}.psm .ib{margin:0;font-size:22px}.psm .ib:disabled{opacity:.3}
+.psk{grid-template-columns:repeat(3,1fr)!important}@media (max-width:420px){.psk{grid-template-columns:1fr 1fr!important}.psk .kpi:last-child{grid-column:1/-1}}.psk .kpi .num{font-size:21px}
+.psc{display:grid;gap:7px;margin-top:8px}.pscl{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px;align-items:center;font-size:13px}.pscl span{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pscl i{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ln) 70%,transparent);position:relative;overflow:hidden}.pscl i::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--c);border-radius:5px}.pscl b{font-variant-numeric:tabular-nums}
 .psl{padding:2px 12px}.psr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--ln);cursor:pointer}.psr:first-child{border-top:0}
-.psd{flex:1;min-width:0}.psd b{display:block;font-weight:600;overflow-wrap:anywhere}.psd small{display:block;color:var(--mut);font-size:12.5px}.psv{flex:none;font-variant-numeric:tabular-nums}
-.psr.ok .psd b,.psr.ok .psv{color:var(--mut);font-weight:500}.psck{flex:none;width:30px;height:30px;margin:0;padding:0;border-radius:8px;border:2px solid var(--ln);background:transparent;color:#fff;font-weight:800}.psr.ok .psck{background:#2E8B57;border-color:#2E8B57}
+.psd{flex:1;min-width:0}.psd b{display:block;font-weight:600;overflow-wrap:anywhere}.psd small{display:block;color:var(--mut);font-size:13px}.psv{flex:none;font-variant-numeric:tabular-nums}
+.psr.ok .psd b,.psr.ok .psv{color:var(--mut);font-weight:500}.psck{flex:none;width:30px;height:30px;margin:0;padding:0;border-radius:8px;border:2px solid var(--ln);background:transparent;color:#fff;font-weight:800}.psr.ok .psck{background:var(--ok);border-color:var(--ok)}
 .psdot{flex:none;width:10px;height:10px;border-radius:50%}
-.psdia>small{display:flex;justify-content:space-between;margin:12px 2px 6px;color:var(--mut);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em}.psdia>small b{color:var(--ink);letter-spacing:0}
+.psdia>small{display:flex;justify-content:space-between;margin:12px 2px 6px;color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.06em}.psdia>small b{color:var(--ink);letter-spacing:0}
 #psfab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--bnh,0px) + 18px + env(safe-area-inset-bottom,0px));z-index:18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:66px;height:66px;border-radius:50%;border:0;padding:0;margin:0;background:${ROXO};color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 #psfab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round}#psfab span{font-size:10.5px;font-weight:700}
 body.kbopen #psfab{display:none}
@@ -202,6 +202,6 @@ body.kbopen #psfab{display:none}
 .psvb{width:min(100%,460px);background:var(--sf);border:1px solid var(--ln);border-top:4px solid ${ROXO};border-radius:18px;padding:22px 18px 18px;text-align:center;margin-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
 .psvi{width:74px;height:74px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:${ROXO};color:#fff;animation:psp 1.4s ease-in-out infinite}.psvi svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round}
 @keyframes psp{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,${ROXO} 60%,transparent)}50%{box-shadow:0 0 0 16px transparent}}
-.psvb>b{display:block;font:700 22px/1.2 'Barlow Condensed','Barlow',sans-serif}.psvb p{margin:8px 0;color:var(--ink);font-size:16px;min-height:44px}.psvb small{display:flex;gap:6px;justify-content:center;align-items:center;color:var(--mut);font-size:12.5px}.psvb small svg{width:14px;height:14px;fill:none;stroke:${ROXO};stroke-width:2}
+.psvb>b{display:block;font:700 22px/1.2 'Barlow Condensed','Barlow',sans-serif}.psvb p{margin:8px 0;color:var(--ink);font-size:17px;min-height:44px}.psvb small{display:flex;gap:6px;justify-content:center;align-items:center;color:var(--mut);font-size:13px}.psvb small svg{width:14px;height:14px;fill:none;stroke:${ROXO};stroke-width:2}
 `;document.head.appendChild(st);
 })(window);

@@ -76,32 +76,32 @@ G.finDia=function(){const hoje=today();let d=S.f.fd||hoje;if(!/^\d{4}-\d{2}-\d{2
   <small class="muted">Só aparecem os dias com O.S. concluída, pagamento ou despesa.</small></details></div>`};
 
 const st=document.createElement('style');st.textContent=`
-.fdia{border-top:4px solid #2E8B57}
+.fdia{border-top:4px solid var(--ok)}
 .fdh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .fdn{flex:none;width:44px;height:44px;margin:0;padding:0;font-size:24px;line-height:1;border-radius:10px}
 .fdn:disabled{opacity:.3}
 .fdt{position:relative;flex:1;min-width:0;margin:0;text-align:center;cursor:pointer}
-.fdt b{display:block;font-size:16px;color:var(--ink)}.fdt b::first-letter{text-transform:uppercase}
-.fdt small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.fdt b{display:block;font-size:17px;color:var(--ink)}.fdt b::first-letter{text-transform:uppercase}
+.fdt small{display:block;color:var(--mut);font-weight:400;font-size:13px}
 .fdt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
 .fdl{border-radius:10px;padding:10px 14px;margin-bottom:10px;background:color-mix(in srgb,var(--c) 14%,transparent);border-left:5px solid var(--c)}
-.fdl span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.fdl span{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
 .fdl>b{display:block;font:700 30px/1.15 'Barlow Condensed','Barlow',sans-serif;color:var(--c)}
-.fdl small{display:block;color:var(--mut);font-size:13px;margin-top:3px}.fdl small b{color:var(--ink)}.fdmo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.fdmo>small{color:var(--mut);font-size:12.5px}.fdmo .seg{margin:0;flex:1;min-width:230px}.fdmo .seg button{flex:1;font-size:13px;padding:6px 8px}
+.fdl small{display:block;color:var(--mut);font-size:13px;margin-top:3px}.fdl small b{color:var(--ink)}.fdmo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.fdmo>small{color:var(--mut);font-size:13px}.fdmo .seg{margin:0;flex:1;min-width:230px}.fdmo .seg button{flex:1;font-size:13px;padding:6px 8px}
 .fdk{grid-template-columns:1fr 1fr!important}
 @media (min-width:761px){.fdk{grid-template-columns:repeat(4,1fr)!important}}
-.fdk .kpi .num{font-size:20px}
+.fdk .kpi .num{font-size:21px}
 .kpis>.kpi{min-width:0}.kpis .kpi .num{overflow-wrap:anywhere}
-@media (max-width:400px){.kpis .kpi{padding:8px 10px}.kpis .kpi .num{font-size:21px}.fdk .kpi .num{font-size:18px}}
+@media (max-width:400px){.kpis .kpi{padding:8px 10px}.kpis .kpi .num{font-size:21px}.fdk .kpi .num{font-size:17px}}
 .fds{margin:0 0 8px}
-.fdr{margin:8px 0 4px;font-size:13.5px;line-height:1.5;color:var(--mut)}.fdr b{color:var(--ink)}
+.fdr{margin:8px 0 4px;font-size:13px;line-height:1.5;color:var(--mut)}.fdr b{color:var(--ink)}
 .fdd{border-top:1px solid var(--ln);margin-top:8px;padding-top:8px}
 .fdd summary{cursor:pointer;font-weight:600;padding:6px 0}
 .fdd h3{font-size:13px;margin:10px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .fdtb{display:grid;gap:2px;margin:6px 0}
-.fdtr{display:grid;grid-template-columns:1.3fr .5fr 1fr 1fr;gap:6px;align-items:center;width:100%;margin:0;padding:8px 6px;border:0;border-radius:6px;background:transparent;color:var(--ink);font-size:13.5px;text-align:right;font-weight:400}
-.fdtr span:first-child{text-align:left}.fdtr i{font-style:normal;color:var(--mut);font-size:12px}
-.fdth{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:2px 6px}
+.fdtr{display:grid;grid-template-columns:1.3fr .5fr 1fr 1fr;gap:6px;align-items:center;width:100%;margin:0;padding:8px 6px;border:0;border-radius:6px;background:transparent;color:var(--ink);font-size:13px;text-align:right;font-weight:400}
+.fdtr span:first-child{text-align:left}.fdtr i{font-style:normal;color:var(--mut);font-size:13px}
+.fdth{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:2px 6px}
 button.fdtr:nth-child(even){background:color-mix(in srgb,var(--ln) 35%,transparent)}
 button.fdtr.on{box-shadow:inset 3px 0 0 var(--hi);background:color-mix(in srgb,var(--hi) 14%,transparent)}
 `;document.head.appendChild(st);

@@ -17,26 +17,26 @@
 #ostabs .ost.on{color:var(--ink)!important;border-bottom-color:var(--hi)!important}
 #ostabs .ost svg,#ostabs .ost .s{display:none!important}#ostabs .ost .l{font-size:15px!important;font-weight:700}
 #ostabs.ostabs.osq{display:flex!important;grid-template-columns:none!important;overflow-x:auto!important} #ostabs.ostabs.osq .ost{flex:none!important;min-width:0!important;padding:6px 10px!important} #ostabs.ostabs.osq .ost .l{overflow:visible!important;text-overflow:clip!important;max-width:none!important;white-space:nowrap;font-size:15px!important;letter-spacing:0!important} @media (max-width:400px){#ostabs.ostabs.osq .ost{padding:6px 7px!important;gap:4px!important}#ostabs.ostabs.osq .ost .l{font-size:14px!important}#ostabs.ostabs.osq .ost .otn{padding:1px 6px;font-size:11.5px}} #ostabs .ost .otn{font-style:normal;font-size:12px;font-weight:700;background:var(--ln);color:var(--ink);border-radius:99px;padding:1px 7px}
-#ostabs .ost::before,#ostabs .ost::after{display:none!important}#ostabs .ost.osmx.dot .l::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#E07A5F;margin-left:5px;vertical-align:middle}
+#ostabs .ost::before,#ostabs .ost::after{display:none!important}#ostabs .ost.osmx.dot .l::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad);margin-left:5px;vertical-align:middle}
 /* 4) carro: tocar edita (sem a etiqueta "editar") */
 .osvh>b{text-decoration:underline dotted;text-decoration-color:var(--mut);text-underline-offset:4px}
 /* 5) cronômetro e 6) garantia */
-.ostm{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:5px;font-size:13.5px;color:var(--mut)}.ostm>span{display:inline!important}.osvh .ostm b{display:inline!important;font-size:inherit!important;color:var(--ink);text-decoration:none}.ostm .on{color:#3fb06f;font-weight:700}
-.osgar{border-left:4px solid #C98200}.osgar b{color:#C98200}
+.ostm{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:5px;font-size:13px;color:var(--mut)}.ostm>span{display:inline!important}.osvh .ostm b{display:inline!important;font-size:inherit!important;color:var(--ink);text-decoration:none}.ostm .on{color:var(--ok);font-weight:700}
+.osgar{border-left:4px solid var(--wt)}.osgar b{color:var(--wt)}
 /* 3) itens */
 .osits .qbx{display:inline-flex;min-width:38px;justify-content:center;font-weight:700}
-.osped{justify-self:start;display:inline-block;margin-top:3px;font-size:12px;font-weight:700;color:#5fa8e0;background:color-mix(in srgb,#3E7CB1 18%,transparent);border-radius:99px;padding:1px 8px}
-.osped.ok{color:#3fb06f;background:color-mix(in srgb,#2E8B57 18%,transparent)}.osped.mt{color:var(--mut);background:var(--ln)}
+.osped{justify-self:start;display:inline-block;margin-top:3px;font-size:13px;font-weight:700;color:var(--act);background:color-mix(in srgb,var(--act) 18%,transparent);border-radius:99px;padding:1px 8px}
+.osped.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,transparent)}.osped.mt{color:var(--mut);background:var(--ln)}
 /* 2) pagamento no Resumo */
 .ospay{margin-top:12px;padding-top:12px;border-top:1px solid var(--ln);display:grid;gap:5px}.ospay div{display:flex;justify-content:space-between;gap:8px;font-size:15px}
-.ospay .f b{color:#E07A5F;font-size:19px}.ospay .pg b{color:#3fb06f}.ospay .pr{width:100%;margin:8px 0 0;min-height:52px;font-size:17px}
-.ospay .lk{justify-self:start;margin:2px 0 0;min-height:36px;padding:4px 10px;font-size:14px}
+.ospay .f b{color:var(--bad);font-size:21px}.ospay .pg b{color:var(--ok)}.ospay .pr{width:100%;margin:8px 0 0;min-height:52px;font-size:17px}
+.ospay .lk{justify-self:start;margin:2px 0 0;min-height:36px;padding:4px 10px;font-size:15px}
 /* 7) assinatura */
 .osass{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.osass>b{flex:1 1 100%}.osass .as{display:grid;gap:4px;justify-items:center;flex:1 1 140px;border:1px dashed var(--ln);border-radius:10px;padding:8px;font-size:13px;color:var(--mut);margin:0;min-height:76px}
 .osass .as img{max-width:100%;height:44px;object-fit:contain;background:#fff;border-radius:6px}
 .assc{width:100%;height:200px;background:#fff;border-radius:10px;touch-action:none;display:block}
 /* 10) lista */
-.clst{border:0;cursor:pointer;font:inherit;font-size:11.5px;font-weight:700;min-height:28px;margin:0}`;
+.clst{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:700;min-height:28px;margin:0}`;
   document.head.appendChild(st);
 
   /* ---------- 9) peça pedida: liga o item da O.S. ao pedido de peças ---------- */
