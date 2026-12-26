@@ -1,7 +1,7 @@
 /* Fio-Mar Gestor — casos.js (2.77.0): casos a distância. Só o dono.
    Os casos chegam pela página caso.html e ficam em tabelas próprias (dist_*), fora dos dados da oficina.
    ATENÇÃO: tudo num caso foi escrito por gente de fora. Nada vai para a tela sem ee(), e nada do caso entra em onclick (só o id).
-   Teste sugerido pela IA nasce sem "Conferi" e só vai para o mecânico conferido: a tela trava e o banco também. */
+   Teste vindo do Claude nasce sem "Conferi" e só vai para o mecânico conferido: a tela trava e o banco também. */
 (function (G) {
 'use strict';
 const $q = (s) => document.querySelector(s), ee = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,7 +21,7 @@ let BUSCA = null; const RAS = {}; /* rascunho ainda não salvo no banco: não de
 G.casosCarrega = function (calado) {
   if (!SB || !DONO() || !OF || BUSCA) return BUSCA || Promise.resolve();
   const antes = JSON.stringify([X.L, X.cfg, X.erro, X.sem]);
-  return BUSCA = rpc('casos_lista', { p_of: OF }).then((r) => { X.L = r.casos || []; X.L.forEach((c) => { if (RAS[c.id]) c.rascunho = RAS[c.id] }); X.cfg = r.cfg; X.mb = r.mb; X.ia = r.ia_mes; X.erro = ''; X.sem = false; faxina() })
+  return BUSCA = rpc('casos_lista', { p_of: OF }).then((r) => { X.L = r.casos || []; X.L.forEach((c) => { if (RAS[c.id]) c.rascunho = RAS[c.id] }); X.cfg = r.cfg; X.mb = r.mb; X.erro = ''; X.sem = false; faxina() })
     .catch((e) => { if (e.code == 'PGRST202' || e.code == '42883') X.sem = true; else if (!X.L || !calado) X.erro = msgErro(e) })
     .then(() => { BUSCA = null; X.em = Date.now(); if (antes != JSON.stringify([X.L, X.cfg, X.erro, X.sem]) && ['casos', 'caso', 'dash'].includes(S.v) && !$q('#modal .ov') && !digitando()) render(1) });
 };
@@ -120,7 +120,7 @@ G.casoNota = (id, t) => muda(id, 'nota', { texto: t }, 'Anotação salva');
 G.casoApaga = (id) => { const c = caso(id); if (c) folha('Apagar o caso?', `<p>O caso ${+c.num}, as fotos, os vídeos e o relatório somem de vez, também para o mecânico.</p><button type="button" class="dg csw" onclick="casoApagaOk('${id}')">Apagar de vez</button>`) };
 G.casoApagaOk = async (id) => { try { await apagaMidia(id) } catch (e) { return toast('Não consegui apagar os arquivos. Tente de novo.', 'erro') } closeM(); if (await muda(id, 'apagar', {}, 'Caso apagado')) go('casos') };
 
-/* ---------- testes: IA, Claude, Gestor ou à mão ---------- */
+/* ---------- testes: resposta do Claude (copiar e colar), Gestor ou à mão ---------- */
 const novoR = (c) => { const r = c.status == 'roteiro' && c.roteiro ? c.roteiro : null; return { provas: r ? r.provas : '', suspeitas: r ? r.suspeitas : '', limites: r ? r.limites : '', ok: false, ia: false, testes: r ? r.testes.map((t) => ({ ...t, ok: true })) : [] } };
 const ras = (c) => (c.rascunho = c.rascunho && Array.isArray(c.rascunho.testes) ? c.rascunho : novoR(c));
 let TS2 = {};
@@ -128,10 +128,10 @@ function guarda(c) { const r = RAS[c.id] = c.rascunho; clearTimeout(TS2[c.id]); 
 const F4 = [['como', 'Como fazer'], ['esperado', 'Valor esperado'], ['sedif', 'Se der diferente']];
 function editor(c) {
   const r = ras(c), id = c.id, falta = r.testes.filter((t) => !t.ok).length + (r.ok ? 0 : 1), n = r.testes.length;
-  return `<div class="card cse"><b class="cst">Testes para o mecânico</b><div class="csa cs2">${acao('Pedir à IA', `casoIA('${id}')`, n ? '' : 'pr')}${acao('Copiar para o Claude', `casoCopia('${id}')`)}${acao('Colar resposta', `casoCola('${id}')`)}${acao('Teste do Gestor', `casoCat('${id}')`)}</div>
+  return `<div class="card cse"><b class="cst">Testes para o mecânico</b>${acao('Copiar para o Claude', `casoCopia('${id}')`, n ? 'csw' : 'pr csw')}<div class="csa cs2">${acao('Colar resposta', `casoCola('${id}')`)}${acao('Teste do Gestor', `casoCat('${id}')`)}</div>
    ${n || r.provas ? `<div class="cstt${r.ok ? ' ok' : ''}">${[['provas', 'O que as provas mostram'], ['suspeitas', 'O que ainda é suspeita'], ['limites', 'O que não dá para ver de longe']].map(([k, l]) => `<label>${l}<textarea maxlength="2000" onchange="casoTx('${id}',-1,'${k}',this)">${ee(r[k])}</textarea></label>`).join('')}<label class="csck"><input type="checkbox" ${r.ok ? 'checked' : ''} onchange="casoOk('${id}',-1,this.checked)">Conferi este resumo</label></div>` : ''}
    ${r.testes.map((t, i) => `<div class="cstt${t.ok ? ' ok' : ''}"><div class="csth"><b>${i + 1}</b><input value="${ee(t.nome)}" maxlength="200" aria-label="Nome do teste ${i + 1}" onchange="casoTx('${id}',${i},'nome',this)">${i ? `<button type="button" class="ib" aria-label="Subir o teste ${i + 1}" onclick="casoSobe('${id}',${i})">↑</button>` : ''}<button type="button" class="ib" aria-label="Tirar o teste ${i + 1}" onclick="casoTira('${id}',${i})">×</button></div>
-    ${F4.map(([k, l]) => `<label>${l}<textarea maxlength="1500" onchange="casoTx('${id}',${i},'${k}',this)">${ee(t[k])}</textarea></label>`).join('')}<label class="csck"><input type="checkbox" ${t.ok ? 'checked' : ''} onchange="casoOk('${id}',${i},this.checked)">${t.ia ? 'Sugestão da IA: conferi o teste e o valor' : 'Conferi'}</label></div>`).join('')}
+    ${F4.map(([k, l]) => `<label>${l}<textarea maxlength="1500" onchange="casoTx('${id}',${i},'${k}',this)">${ee(t[k])}</textarea></label>`).join('')}<label class="csck"><input type="checkbox" ${t.ok ? 'checked' : ''} onchange="casoOk('${id}',${i},this.checked)">${t.ia ? 'Sugestão do Claude: conferi o teste e o valor' : 'Conferi'}</label></div>`).join('')}
    ${acao('+ Escrever um teste', `casoMais('${id}')`, 'csw')}
    <button type="button" class="pr csw" id="csmd" ${n && !falta ? '' : 'disabled'} onclick="casoManda('${id}')">${!n ? 'Coloque pelo menos um teste' : falta ? `Falta conferir ${falta}` : c.status == 'resultado' ? 'Mandar o ajuste' : 'Mandar os testes'}</button>
    ${c.rodada >= 3 && c.status == 'resultado' ? '<p class="muted" style="margin:8px 0 0">Você já fez os dois ajustes combinados. Dá para fechar com relatório.</p>' : ''}${acao('Fechar com relatório', `casoFecha('${id}')`, 'csw')}</div>`;
@@ -157,7 +157,6 @@ function texto(c) {
   c.resultados.forEach((r) => { L.push(`RESULTADOS DA RODADA ${r.rodada}:`); r.testes.forEach((t) => { const q = r.roteiro.testes[t.i] || {}; L.push(`- ${q.nome} (esperado: ${q.esperado || 'não dito'}): ${RES[t.r]}${t.v ? ', deu ' + t.v : ''}${t.o ? '. ' + t.o : ''}`) }); if (r.texto) L.push('Comentário: ' + r.texto) });
   return L.join('\n');
 }
-/* o mesmo pedido está em supabase/functions/casos-ia/index.ts: mudou aqui, mude lá */
 const PEDIDO = `Você ajuda um mecânico experiente a montar testes para outro mecânico, que está com o carro e vai fazer tudo sem ele por perto. Monte o próximo roteiro de testes para o caso abaixo.
 Regras:
 - De 2 a 6 testes, do mais simples e barato ao mais trabalhoso, usando os aparelhos que o mecânico tem.
@@ -191,14 +190,8 @@ function le(t) {
 }
 Object.assign(X, { le, texto, prompt, perigos, pdfDe });
 function poe(id, r) { if (!r.testes.length && !r.provas) return false; mexe(id, (x) => { ['provas', 'suspeitas', 'limites'].forEach((k) => { if (r[k]) x[k] = r[k] }); x.ok = false; x.ia = true; x.testes = x.testes.filter((t) => !t.ia).concat(r.testes.map((t) => ({ nome: t.nome || '', como: t.como || '', esperado: t.esperado || '', sedif: t.sedif || '', ia: true, ok: false }))) }); return true }
-G.casoIA = async (id) => {
-  const c = caso(id); if (!c) return; if (!navigator.onLine) return toast('Sem internet'); folha('Pedindo sugestão', '<p>A IA está lendo o caso. Pode levar um minuto. Nada vai para o mecânico sem você conferir.</p>');
-  try { const { data, error } = await SB.functions.invoke('casos-ia', { body: { caso: id, texto: texto(c) } }); let j = data; if (error) { try { j = await error.context.json() } catch (x) { j = null } if (!j) throw new Error('A IA não respondeu.') } if (j.erro) throw Object.assign(new Error(j.msg), { cod: j.erro });
-    closeM(); if (!poe(id, j.texto ? le(j.texto) : j)) throw new Error('A resposta da IA veio vazia. Tente de novo.'); toast('Sugestão pronta. Confira cada teste antes de mandar.', 'in') }
-  catch (e) { folha('A IA não respondeu', `<p>${ee(e.message)}</p><p class="muted">Você pode copiar o caso para o Claude e colar a resposta aqui.</p><button type="button" class="pr csw" onclick="closeM();casoCopia('${id}')">Copiar para o Claude</button>`) }
-};
 G.casoCopia = async (id) => { const c = caso(id); if (!c) return; const t = prompt(c); if (await copiaTxt(t)) return folha('Caso copiado', `<p>Cole no Claude e mande. Se quiser, junte as fotos. Depois copie a resposta e volte aqui em <b>Colar resposta</b>.</p><p class="muted">O nome, o telefone e a cidade do mecânico não foram junto.</p><button type="button" class="pr csw" onclick="closeM()">Entendi</button>`); folha('Copie o caso', `<textarea readonly rows="12" onfocus="this.select()">${ee(t)}</textarea>`) };
-G.casoCola = (id) => folha('Colar a resposta do Claude', `<label>Resposta<textarea id="cst" rows="10" placeholder="PROVAS: …"></textarea></label><button type="button" class="pr csw" onclick="casoColaOk('${id}')">Usar esta resposta</button>`);
+G.casoCola = (id) => folha('Colar a resposta do Claude', `<label>Resposta<textarea id="cst" rows="10" placeholder="PROVAS: …"></textarea></label>${G.TESTE_COLA ? '<button type="button" class="csw" onclick="document.querySelector(\'#cst\').value=TESTE_COLA">Teste: usar uma resposta de exemplo</button>' : ''}<button type="button" class="pr csw" onclick="casoColaOk('${id}')">Usar esta resposta</button>`);
 G.casoColaOk = (id) => { const r = le(pega('cst')); if (!r.testes.length) return toast('Não achei nenhum teste nesse texto. Copie a resposta inteira do Claude.'); closeM(); poe(id, r); toast(plural(r.testes.length, 'teste entrou', 'testes entraram') + '. Confira cada um.', 'in') };
 
 /* ---------- relatório ---------- */
@@ -240,7 +233,7 @@ G.casosCfg = () => {
   const g = X.cfg || { ativo: false, preco: 80, prazo: 'até 1 dia útil', devolucao: 'Devolvo 100% se eu não te der um caminho claro de teste, ou se você desistir em até 7 dias depois de pagar.', publico: {} }, d = db.cfg || {}, p = { nome: d.razao || d.nome, doc: d.cnpj ? 'CNPJ ' + d.cnpj : '', end: [d.end, d.cidade].filter(Boolean).join(', '), email: d.email, whats: d.tel1, ...Object.fromEntries(Object.entries(g.publico || {}).filter((x) => x[1])) };
   folha('Página dos mecânicos', `<label class="csck"><input type="checkbox" id="ga" ${g.ativo ? 'checked' : ''}>Página aberta para casos novos</label><label>Preço por carro (R$)<input id="gp" inputmode="decimal" value="${ee(String(+g.preco).replace('.', ','))}"></label><label>Prazo dos testes<input id="gz" maxlength="60" value="${ee(g.prazo)}"></label><label>Devolução do dinheiro<textarea id="gd" maxlength="400">${ee(g.devolucao)}</textarea></label>
    <p class="muted">A lei pede estes dados na página:</p><label>Nome ou razão social<input id="gn" maxlength="80" value="${ee(p.nome)}"></label><label>CPF ou CNPJ<input id="gc" maxlength="40" value="${ee(p.doc)}"></label><label>Endereço<input id="ge" maxlength="200" value="${ee(p.end)}"></label><label>E-mail<input id="gm" maxlength="80" value="${ee(p.email)}"></label><label>WhatsApp com DDD<input id="gw" inputmode="tel" maxlength="30" value="${ee(p.whats)}"></label>
-   <p class="muted">Fotos e vídeos: ${ee(String(X.mb).replace('.', ','))} MB guardados. IA neste mês: ${+X.ia || 0} de ${g.ia_mes == null ? 60 : +g.ia_mes}.</p><button type="button" class="pr csw" onclick="casosCfgOk()">Salvar</button>`);
+   <p class="muted">Fotos e vídeos: ${ee(String(X.mb).replace('.', ','))} MB guardados.</p><button type="button" class="pr csw" onclick="casosCfgOk()">Salvar</button>`);
 };
 G.casosCfgOk = async () => { const v = nBR(pega('gp')); if (!(v > 0)) return toast('Informe o preço'); if (!pega('gz') || !pega('gd')) return toast('Falta o prazo ou a regra de devolução');
   try { await rpc('casos_cfg_salva', { p_of: OF, p: { codigo: 'fio-mar', ativo: $q('#ga').checked, preco: v, prazo: pega('gz'), devolucao: pega('gd'), publico: { nome: pega('gn'), doc: pega('gc'), end: pega('ge'), email: pega('gm'), whats: pega('gw') } } }); closeM(); await (BUSCA || 0); await casosCarrega(); render(1); toast('Ajustes salvos', 'ok') } catch (e) { toast(msgErro(e), 'erro') } };

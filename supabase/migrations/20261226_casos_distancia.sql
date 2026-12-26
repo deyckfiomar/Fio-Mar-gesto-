@@ -18,7 +18,6 @@ create table public.dist_cfg (
   max_dia    integer not null default 15 check (max_dia between 1 and 200),
   dias_midia integer not null default 30 check (dias_midia between 1 and 365),
   max_mb     integer not null default 600 check (max_mb between 10 and 100000),
-  ia_mes     integer not null default 60 check (ia_mes between 0 and 5000),
   sal        text not null default replace(gen_random_uuid()::text, '-', '')
 );
 
@@ -60,24 +59,14 @@ create table public.dist_arquivos (
 );
 create index dist_arquivos_caso on public.dist_arquivos (caso_id);
 
-create table public.dist_ia (
-  id bigint generated always as identity primary key,
-  oficina_id text not null references public.oficinas(id) on delete cascade,
-  caso_id uuid references public.dist_casos(id) on delete set null,
-  modelo text not null default '', tokens_in integer not null default 0, tokens_out integer not null default 0,
-  criado_em timestamptz not null default now()
-);
-
 alter table public.dist_cfg      enable row level security;
 alter table public.dist_casos    enable row level security;
 alter table public.dist_arquivos enable row level security;
-alter table public.dist_ia       enable row level security;
-revoke all on public.dist_cfg, public.dist_casos, public.dist_arquivos, public.dist_ia from anon, authenticated;
-grant select on public.dist_cfg, public.dist_casos, public.dist_arquivos, public.dist_ia to authenticated;
+revoke all on public.dist_cfg, public.dist_casos, public.dist_arquivos from anon, authenticated;
+grant select on public.dist_cfg, public.dist_casos, public.dist_arquivos to authenticated;
 create policy dist_cfg_ler      on public.dist_cfg      for select to authenticated using (public.fm_dono(oficina_id));
 create policy dist_casos_ler    on public.dist_casos    for select to authenticated using (public.fm_dono(oficina_id));
 create policy dist_arquivos_ler on public.dist_arquivos for select to authenticated using (public.fm_dono(oficina_id));
-create policy dist_ia_ler       on public.dist_ia       for select to authenticated using (public.fm_dono(oficina_id));
 
 /* ---------- apoio (uso interno) ---------- */
 create function public.casos_txt(j jsonb, k text, m integer) returns text language sql immutable set search_path to ''
@@ -222,7 +211,6 @@ begin
   return jsonb_build_object(
     'cfg', (select to_jsonb(g) - 'sal' from public.dist_cfg g where g.oficina_id = p_of),
     'mb', (select coalesce(round(sum(bytes)/1048576.0,1),0) from public.dist_arquivos where oficina_id = p_of and pronto and not apagado),
-    'ia_mes', (select count(*) from public.dist_ia where oficina_id = p_of and criado_em >= date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'),
     'casos', (select coalesce(jsonb_agg(to_jsonb(c) - 'pdf' - 'ip' || jsonb_build_object('tem_pdf', c.pdf is not null, 'arqs',
         (select coalesce(jsonb_agg(to_jsonb(a) order by a.criado_em),'[]') from public.dist_arquivos a where a.caso_id = c.id and a.pronto and not a.apagado)) order by c.criado_em desc),'[]')
       from (select * from public.dist_casos where oficina_id = p_of order by criado_em desc limit 300) c));
@@ -257,7 +245,7 @@ begin
   elsif p_acao = 'rascunho' and s in ('pago','roteiro','resultado') then c.rascunho := p -> 'rascunho';
     if length(c.rascunho::text) > 60000 then raise exception 'Texto grande demais.' using errcode = '22023'; end if;
   elsif p_acao = 'roteiro' and s in ('pago','resultado','roteiro') then
-    -- nada sugerido pela IA vai para o mecânico sem o "conferi" do dono: a regra vale aqui, e não só na tela
+    -- nada sugerido pelo Claude vai para o mecânico sem o "conferi" do dono: a regra vale aqui, e não só na tela
     if jsonb_typeof(p -> 'roteiro' -> 'testes') is distinct from 'array' then raise exception 'Coloque pelo menos um teste.' using errcode = '22023'; end if;
     for t in select x from jsonb_array_elements(p -> 'roteiro' -> 'testes') x limit 30 loop
       if t -> 'ok' is distinct from 'true'::jsonb then raise exception 'Há teste sem conferir.' using errcode = '22023'; end if;
@@ -303,29 +291,12 @@ declare n integer; begin
   update public.dist_arquivos a set apagado = true where a.oficina_id = p_of and a.id = any(p_ids) and not exists (select 1 from storage.objects o where o.bucket_id = a.bucket and o.name = a.path);
   get diagnostics n = row_count; return n; end $$;
 
-/* IA dentro do Gestor (só se houver chave): confere o dono e o limite do mês, e anota o uso */
-create function public.casos_ia_abre(p_id uuid) returns jsonb language plpgsql security definer set search_path to '' as $$
-declare c public.dist_casos; g public.dist_cfg; n bigint; begin
-  select * into c from public.dist_casos where id = p_id;
-  if not found or not public.fm_dono(c.oficina_id) then raise exception 'Caso não encontrado.' using errcode = '42501'; end if;
-  select * into g from public.dist_cfg where oficina_id = c.oficina_id for update;
-  if (select count(*) from public.dist_ia where oficina_id = c.oficina_id and criado_em >= date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo') >= g.ia_mes then
-    return jsonb_build_object('erro','limite','msg','O limite de consultas da IA deste mês acabou.'); end if;
-  insert into public.dist_ia (oficina_id, caso_id) values (c.oficina_id, c.id) returning id into n;
-  return jsonb_build_object('uso', n);
-end $$;
-create function public.casos_ia_fecha(p_uso bigint, p_modelo text, p_in integer, p_out integer) returns void language plpgsql security definer set search_path to '' as $$
-begin
-  if p_modelo is null then delete from public.dist_ia where id = p_uso and tokens_in = 0 and criado_em > now() - interval '15 minutes' and public.fm_dono(oficina_id); -- falhou: não gasta
-  else update public.dist_ia set modelo = left(p_modelo,60), tokens_in = p_in, tokens_out = p_out where id = p_uso and tokens_in = 0 and public.fm_dono(oficina_id); end if;
-end $$;
-
 /* ---------- quem pode chamar o quê ---------- */
 do $$ declare f record; begin
   for f in select oid::regprocedure::text s, proname n from pg_proc where pronamespace = 'public'::regnamespace and proname like 'casos\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', f.s);
     if f.n in ('casos_pagina','casos_envia','casos_pode_subir','casos_arq_ok','casos_ve','casos_pdf','casos_responde','casos_desiste') then execute format('grant execute on function %s to anon, authenticated', f.s);
-    elsif f.n in ('casos_lista','casos_cfg_salva','casos_muda','casos_midia_velha','casos_midia_apagada','casos_ia_abre','casos_ia_fecha') then execute format('grant execute on function %s to authenticated', f.s); end if;
+    elsif f.n in ('casos_lista','casos_cfg_salva','casos_muda','casos_midia_velha','casos_midia_apagada') then execute format('grant execute on function %s to authenticated', f.s); end if;
   end loop;
 end $$;
 

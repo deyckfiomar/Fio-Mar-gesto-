@@ -7,4 +7,4 @@ drop policy if exists casos_apagar on storage.objects;
 do $$ declare f record; begin
   for f in select oid::regprocedure::text s from pg_proc where pronamespace = 'public'::regnamespace and proname like 'casos\_%' loop execute 'drop function ' || f.s || ' cascade'; end loop;
 end $$;
-drop table if exists public.dist_ia, public.dist_arquivos, public.dist_casos, public.dist_cfg cascade;
+drop table if exists public.dist_arquivos, public.dist_casos, public.dist_cfg cascade;
