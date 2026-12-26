@@ -43,6 +43,9 @@ async function zipLe(buf){const v=new DataView(buf),b=new Uint8Array(buf);let e0
 const d2u=d=>{const s=atob(d.split(',')[1]||''),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a};
 const u2d=(a,mime)=>{let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return'data:'+mime+';base64,'+btoa(s)};
 
+/* 2.77.0: casos a distância (ficam em tabelas próprias). null = ainda não ligado; se falhar, avisa e o backup segue sem eles */
+G.casosCopia=async function(){if(!G.CASOS||G.CASOS.sem||!SB||!DONO())return null;try{const{data,error}=await SB.rpc('casos_copia',{p_of:OF});if(error)throw error;return data}catch(x){if(!(x&&(x.code=='PGRST202'||x.code=='42883')))toast('Atenção: os casos a distância não entraram neste backup. Faça de novo com internet.');return null}};
+
 /* ---------- backup completo com fotos ---------- */
 let BK=null;
 const refs=()=>[...new Set((JSON.stringify(db).match(/"sb:[^"]+"/g)||[]).map(x=>x.slice(4,-1)))];
@@ -56,7 +59,8 @@ G.bkpFull=async function(){if(!DONO())return;if(typeof SEMDADOS!='undefined'&&SE
  for(const p of L){if(BK!=tk)return;prog(`Baixando fotos: ${i+1} de ${L.length}`,L.length?i/L.length*.9:0);
   const d=await fload(p);if(d)arq.push(['fotos/'+p,d2u(d)]);else falta.push(p);i++}
  if(BK!=tk)return;prog('Montando o arquivo…',.95);
- const pac={app:'Fio-Mar Gestor',versao:APP_VER,em:new Date().toISOString(),oficina:OF||'',fotos:arq.length,faltaram:falta,db};
+ const casos=await casosCopia();if(BK!=tk)return;
+ const pac={app:'Fio-Mar Gestor',versao:APP_VER,em:new Date().toISOString(),oficina:OF||'',fotos:arq.length,faltaram:falta,db,...(casos?{casos}:{})};
  arq.unshift(['backup.json',u8(JSON.stringify(pac))]);
  const blob=zipMonta(arq),nome='fiomar-backup-completo-'+today()+'.zip',file=typeof File=='function'?new File([blob],nome,{type:'application/zip'}):null;
  BK={blob,nome,file};marca();
@@ -78,7 +82,7 @@ G.bkpArqs=async function(){if(!DONO())return;if(!SB||!SES||navigator.onLine===fa
  const tk=BK={arqs:1};
  md(`<h2 style="margin-top:0">Cópia das fotos e esquemas</h2><div id="bkp" class="bkp"><span>Procurando os arquivos…</span><div><i></i></div></div><p class="muted" style="font-size:13px">Fotos das O.S. e esquemas, com as pastas. Só baixa: nada é apagado ou mudado na nuvem. Deixe o app aberto até terminar.</p><div class="bar" style="margin:12px 0 0"><span class="sp"></span><button type="button" onclick="bkpCancela()">Cancelar</button></div>`);
  const L=[],erroLista=[];
- for(const b of BKA){try{await bkaLista(b,'',L,tk,0)}catch(x){erroLista.push(b)}if(BK!==tk)return}
+ for(const b of [...BKA,...(G.CASOS&&G.CASOS.L&&!G.CASOS.sem?['casos-fotos']:[])]){try{await bkaLista(b,'',L,tk,0)}catch(x){erroLista.push(b)}if(BK!==tk)return}
  if(!L.length){if(BK===tk){BK=null;closeM()}return toast(erroLista.length?'Não consegui ver os arquivos na nuvem. Tente de novo com internet.':'Nenhuma foto ou esquema na nuvem ainda')}
  const arq=new Array(L.length),falta=[];let feitos=0,prox=0;
  const um=async()=>{while(prox<L.length&&BK===tk){const k=prox++,[b,p]=L[k];let d=null;
@@ -107,14 +111,16 @@ G.restore=restore=function(){if(!DONO())return;const i=document.createElement('i
   catch(x){return toast('Arquivo de backup inválido'+(x&&x.message?': '+x.message:''))}
   const d=j&&j.db?j.db:j;if(!d||!Array.isArray(d.clients)||!Array.isArray(d.orders)||!Array.isArray(d.vehicles))return toast('Arquivo de backup inválido');
   const nf=Object.keys(fotos).length,info=j&&j.em?' de '+new Date(j.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'',outra=j&&j.oficina&&OF&&j.oficina!=OF;
-  BK={rd:d,rf:fotos};
+  BK={rd:d,rf:fotos,rc:j&&j.casos&&Array.isArray(j.casos.casos)&&!outra?j.casos:null};
   md(`<h2 style="margin-top:0">Restaurar backup${e(info)}?</h2><p>O arquivo tem <b>${d.clients.length}</b> clientes, <b>${d.vehicles.length}</b> veículos, <b>${d.orders.length}</b> O.S.${nf?` e <b>${plural(nf,'foto','fotos')}</b>`:''}.</p>
-  ${outra?`<p style="color:${KA}"><b>Atenção:</b> este backup é de outra oficina.</p>`:''}<p class="muted">Isto <b>substitui todos os dados atuais</b> da oficina, em todos os aparelhos. Antes de restaurar, vou baixar um backup dos dados de agora.</p>
+  ${outra?`<p style="color:${KA}"><b>Atenção:</b> este backup é de outra oficina.</p>`:''}<p class="muted">Isto <b>substitui todos os dados atuais</b> da oficina, em todos os aparelhos. Antes de restaurar, vou baixar um backup dos dados de agora.${BK.rc&&BK.rc.casos.length?` Os casos a distância que sumiram voltam. Os que existem não mudam.`:''}</p>
   <div class="bar" style="margin:12px 0 0"><button type="button" onclick="closeM()">Cancelar</button><span class="sp"></span><button type="button" class="dg" id="rsok" onclick="bkpRestOk()">Restaurar</button></div>`)};i.click()};
-G.bkpRestOk=async function(){if(!BK||!BK.rd)return;const{rd,rf}=BK;BK=null;await backup();
+G.bkpRestOk=async function(){if(!BK||!BK.rd)return;const{rd,rf,rc}=BK;BK=null;await backup();
  const L=Object.keys(rf);if(L.length){md(`<h2 style="margin-top:0">Restaurando</h2><div id="bkp" class="bkp"><span>Guardando as fotos…</span><div><i></i></div></div>`);let i=0;
   for(const p of L){const ext=(p.split('.').pop()||'').toLowerCase(),d=u2d(rf[p],ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg');FD[p]=d;delete FU[p];try{await IDB.set('f:'+p,d);await fqAdd(p)}catch(x){}prog(`Guardando as fotos: ${++i} de ${L.length}`,i/L.length)}}
- db=cleanDb(rd);save();closeM();render();if(L.length)fqRun();toast('Backup restaurado'+(L.length?' · '+plural(L.length,'foto','fotos')+' enviando para a nuvem':''))};
+ db=cleanDb(rd);save();closeM();render();if(L.length)fqRun();
+ if(rc&&rc.casos.length)try{const{error}=await SB.rpc('casos_restaura',{p_of:OF,p:rc});if(error)throw error;if(G.CASOS)G.CASOS.L=null}catch(x){toast('Os casos a distância não voltaram. Tente restaurar de novo com internet.')}
+ toast('Backup restaurado'+(L.length?' · '+plural(L.length,'foto','fotos')+' enviando para a nuvem':''))};
 
 /* ---------- estilos ---------- */
 const st=document.createElement('style');st.textContent=`.bkp{margin:6px 0 10px}.bkp span{display:block;font-weight:600;margin-bottom:8px}.bkp div{height:10px;border-radius:99px;background:var(--ln);overflow:hidden}.bkp i{display:block;height:100%;width:0;background:repeating-linear-gradient(-45deg,var(--hi) 0 8px,#d9a200 8px 16px);transition:width .2s}`;document.head.appendChild(st);

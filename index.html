@@ -892,7 +892,7 @@ function delClient(id){if(!DONO())return toast('Apenas o dono da oficina pode ex
 function delVeh(id){if(!DONO())return toast('Apenas o dono da oficina pode excluir');if(db.orders.some(o=>o.veh==id)||db.quotes.some(q=>q.veh==id))return toast('Este veículo tem orçamentos ou O.S. Exclua-os antes');db.appts=AG().filter(a=>a.veh!=id);db.vehicles=db.vehicles.filter(v=>v.id!=id);save();render();toast('Veículo excluído')}
 function delQuote(){if(!DONO())return toast('Apenas o dono da oficina pode excluir');if(S.q.arq&&typeof arqExclui=='function')arqExclui('quotes',S.q.id);db.quotes=db.quotes.filter(x=>x.id!=S.q.id);save();toast('Orçamento excluído');go('quotes')}
 function delOS(){if(!DONO())return toast('Apenas o dono da oficina pode excluir');const id=S.id;if(od(id).arq&&typeof arqExclui=='function')arqExclui('orders',id);if(NF().some(n=>n.os==id&&n.modo=='api'&&['autorizado','processando','pendente','enviando'].includes(n.status)))return toast('Esta O.S. tem nota fiscal emitida. Cancele a nota antes de excluir.');(od(id).items||[]).forEach(i=>{if(i.baixa&&i.pid)MV().push({id:uid(),pid:i.pid,tipo:'E',q:+i.q||0,data:today(),obs:'Estorno O.S. '+od(id).num+' excluída'})});db.orders=db.orders.filter(o=>o.id!=id);db.quotes.forEach(q=>{if(q.os==id)delete q.os});save();toast('O.S. excluída');go('orders')}
-async function backup(){if(!DONO())return;if(typeof arqPronto=='function'&&!(await arqPronto()))toast('Aviso: as O.S. antigas (arquivo) não carregaram e ficaram fora deste backup');const em=new Date(),pac={app:'Fio-Mar Gestor',versao:APP_VER,em:em.toISOString(),oficina:OF||'',db},t=JSON.stringify(pac),nome='fiomar-backup-'+today()+'.json';
+async function backup(){if(!DONO())return;const casos=typeof casosCopia=='function'?await casosCopia():null;if(typeof arqPronto=='function'&&!(await arqPronto()))toast('Aviso: as O.S. antigas (arquivo) não carregaram e ficaram fora deste backup');const em=new Date(),pac={app:'Fio-Mar Gestor',versao:APP_VER,em:em.toISOString(),oficina:OF||'',db,...(casos?{casos}:{})},t=JSON.stringify(pac),nome='fiomar-backup-'+today()+'.json';
  try{const b=new Blob([t],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
   try{localStorage.setItem('fm_bkp',today())}catch(x){}toast('Backup salvo em Downloads: '+nome+' ('+(t.length>1e6?(t.length/1e6).toFixed(1)+' MB':Math.round(t.length/1024)+' KB')+'). Guarde também no Google Drive.');render(1)}
  catch(x){toast('Não consegui gerar o arquivo de backup')}}
@@ -1203,11 +1203,12 @@ const ocMes=o=>ym(o.conc||(o.pags.length?o.pags[o.pags.length-1].data:o.aberta))
 const despMes=m=>DP().filter(x=>{const a=ym(x.data),f=x.fim?ym(x.fim):'';return x.rec=='1'?(m>=a&&(!f||m<=f)):a==m});
 function fin(m){const os=db.orders.filter(o=>done(o)&&ocMes(o)==m);let serv=0,pec=0,cPec=0,cOut=0,desc=0,sc=0;
  os.forEach(o=>{desc+=+o.desc||0;o.items.forEach(i=>{const v=(+i.q||0)*(+i.v||0),c=(+i.q||0)*cItem(i);if(i.t=='Peça'){pec+=v;cPec+=c;if(!c)sc++}else{serv+=v;cOut+=c}})});
- const dl=despMes(m),dsp=dl.reduce((a,x)=>a+(+x.valor||0),0),fat=serv+pec-desc,bruto=fat-cPec-cOut,rec=db.orders.reduce((a,o)=>a+o.pags.reduce((b,p)=>b+(ym(p.data)==m?+p.valor||0:0),0),0),
+ const cd=typeof casosCaixa=='function'?casosCaixa().filter(c=>ym(c.dia)==m):[],cdr=cd.reduce((a,c)=>a+(c.tipo=='pago'?+c.valor||0:0),0);serv+=cdr;/* 2.77.0: casos a distância */
+ const dl=despMes(m).concat(cd.filter(c=>c.tipo!='pago').map(c=>({cat:'Devoluções',valor:c.valor}))),dsp=dl.reduce((a,x)=>a+(+x.valor||0),0),fat=serv+pec-desc,bruto=fat-cPec-cOut,rec=cdr+db.orders.reduce((a,o)=>a+o.pags.reduce((b,p)=>b+(ym(p.data)==m?+p.valor||0:0),0),0),
   tx=db.orders.reduce((a,o)=>a+o.pags.reduce((b,p)=>b+(ym(p.data)==m?+p.taxa||0:0),0),0);/* taxa da maquininha: despesa no mês do pagamento */
- return{m,os,n:os.length,serv,pec,desc,fat,cPec,cOut,custo:cPec+cOut,bruto,dsp:dsp+tx,dl,tx,liq:bruto-dsp-tx,rec,sc}}
-const aggF=ms=>{const r={n:0,serv:0,pec:0,desc:0,fat:0,cPec:0,cOut:0,custo:0,bruto:0,dsp:0,liq:0,rec:0,sc:0,os:[],cats:{}};
- ms.forEach(m=>{const x=fin(m);['n','serv','pec','desc','fat','cPec','cOut','custo','bruto','dsp','liq','rec','sc'].forEach(k=>r[k]+=x[k]);r.os.push(...x.os);x.dl.forEach(d=>{const c=d.cat||'Outros';r.cats[c]=(r.cats[c]||0)+(+d.valor||0)});if(x.tx>0)r.cats['Taxa de cartão']=(r.cats['Taxa de cartão']||0)+x.tx});return r};
+ return{m,os,n:os.length,serv,pec,desc,fat,cPec,cOut,custo:cPec+cOut,bruto,dsp:dsp+tx,dl,tx,liq:bruto-dsp-tx,rec,sc,cd:cdr}}
+const aggF=ms=>{const r={n:0,serv:0,pec:0,desc:0,fat:0,cPec:0,cOut:0,custo:0,bruto:0,dsp:0,liq:0,rec:0,sc:0,cd:0,os:[],cats:{}};
+ ms.forEach(m=>{const x=fin(m);['n','serv','pec','desc','fat','cPec','cOut','custo','bruto','dsp','liq','rec','sc','cd'].forEach(k=>r[k]+=x[k]);r.os.push(...x.os);x.dl.forEach(d=>{const c=d.cat||'Outros';r.cats[c]=(r.cats[c]||0)+(+d.valor||0)});if(x.tx>0)r.cats['Taxa de cartão']=(r.cats['Taxa de cartão']||0)+x.tx});return r};
 const FPS=[['m0','Este mês'],['m1','Mês passado'],['m3','3 meses'],['m12','12 meses'],['ano','Ano']];
 function periodo(){const f=S.f.fp||'m0',now=today().slice(0,7);let end=now,n=1;
  if(f=='m1')end=monthsBack(now,2)[0];else if(f=='m3')n=3;else if(f=='m12')n=12;else if(f=='ano')n=+now.slice(5,7);
@@ -1257,7 +1258,7 @@ function Vfin(){const P=periodo(),a=aggF(P.ms),b=aggF(P.prev),cm=(P.n<6?monthsBa
  return head({ico:'fin',kick:'Gestão',title:'Finanças',c:PCOL.fin,right:`<button class="pr hb" onclick="editDesp()">+ Despesa</button>`})+(typeof finResumo=='function'?finResumo():'')+'<!--fpess-->'+
  (typeof finDia=='function'?ab('dia','Dia a dia','lucro de cada dia, gráfico do mês',finDia()):'')+
  ab('per','Relatório do período','faturamento, margens e gráficos pelas O.S. concluídas',seg(FPS,P.f,'fp')+`
- <div class="kpis">${kpi('Faturamento',R(a.fat),`<small class="muted">${a.n} O.S. concluída(s) · ticket ${R(a.n?a.fat/a.n:0)}</small><br>`+dl(a.fat,b.fat,1),'#2F6FB0')}
+ <div class="kpis">${kpi('Faturamento',R(a.fat),`<small class="muted">${a.n} O.S. concluída(s) · ticket ${R(a.n?(a.fat-a.cd)/a.n:0)}${a.cd?' · casos a distância '+R(a.cd):''}</small><br>`+dl(a.fat,b.fat,1),'#2F6FB0')}
  ${kpi('Lucro bruto',R(a.bruto),`<small class="muted">Margem bruta ${mg(a.bruto,a.fat)}%</small><br>`+dl(a.bruto,b.bruto,1),'#F5B700')}
  ${kpi('Despesas',R(a.dsp),'<small class="muted">Custos fixos e variáveis</small><br>'+dl(a.dsp,b.dsp,0),'#B4472E')}
  ${kpi('Lucro líquido',R(a.liq),`<small class="muted">Margem líquida ${mg(a.liq,a.fat)}%</small><br>`+dl(a.liq,b.liq,1),a.liq>=0?'#2E8B57':'#B4472E')}

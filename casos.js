@@ -7,11 +7,17 @@
 const $q = (s) => document.querySelector(s), ee = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const UU = /^[0-9a-f-]{36}$/, dh = (s) => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) };
 const AVISO = 'Este relatório foi feito a distância, com as informações e medidas enviadas pelo mecânico responsável. Ele orienta os testes e não substitui o exame do carro. Confirme cada teste antes de trocar peças. Ele não libera o veículo para rodar e não avalia itens de segurança.';
-const ST = { novo: ['Novo', '#D97706', 1], falta: ['Esperando resposta', '#7F8C8D', 0], aceito: ['Esperando o Pix', '#7F8C8D', 1], pago: ['Montar os testes', '#D97706', 1], roteiro: ['Mecânico testando', '#2F6FB0', 0], resultado: ['Resultado chegou', '#D97706', 1], fechado: ['Fechado', '#2E8B57', 0], recusado: ['Recusado', '#7F8C8D', 0], desistiu: ['Desistiu', '#B4472E', 0] };
+const ST = { novo: ['Novo', '#D97706', 1], falta: ['Esperando resposta', '#7F8C8D', 0], aceito: ['Esperando o Pix', '#7F8C8D', 1], pago: ['Montar os testes', '#D97706', 1], roteiro: ['Mecânico testando', '#2F6FB0', 0], resultado: ['Resultado chegou', '#D97706', 1], fechado: ['Fechado', '#2E8B57', 0], recusado: ['Recusado', '#7F8C8D', 0], desistiu: ['Desistiu', '#B4472E', 0], devolvido: ['Devolvido', '#7F8C8D', 0] };
+const FIM = ['fechado', 'recusado', 'desistiu', 'devolvido'], DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const HOR0 = [null, ['08:00', '18:00'], ['08:00', '18:00'], ['08:00', '18:00'], ['08:00', '18:00'], ['08:00', '18:00'], ['08:00', '12:00']];
 const RES = { ok: 'Dentro do esperado', fora: 'Fora do esperado', nao: 'Não fez' };
-const X = G.CASOS = { L: null, cfg: null, mb: 0, ia: 0, erro: '', sem: false, em: 0, U: {} };
+const X = G.CASOS = { L: null, cfg: null, mb: 0, cx: null, erro: '', sem: false, em: 0, U: {} };
 const caso = (id) => (X.L || []).find((c) => c.id == id), carro = (v) => [v.marca, v.modelo, v.ano, v.motor].filter(Boolean).join(' '), curto = (v) => [v.modelo, v.ano].filter(Boolean).join(' ');
-const vez = (c) => c.status == 'desistiu' ? !!c.pago_em && !c.devolvido_em : ST[c.status][2] && c.status != 'aceito';
+const voltou = (c) => c.status == 'fechado' && c.retorno && c.retorno.r == 'nao' && !c.retorno.visto && !c.devolvido_em;
+const vez = (c) => c.status == 'desistiu' ? !!c.pago_em && !c.devolvido_em : c.status == 'aceito' ? !!c.disse_pago_em : c.status == 'fechado' ? !!voltou(c) : !!ST[c.status][2];
+/* dias sem ninguém mexer, quando a bola está com o mecânico */
+const parado = (c) => ['falta', 'aceito', 'roteiro'].includes(c.status) ? Math.floor((Date.now() - new Date(c.atualizado_em || c.criado_em)) / 864e5) : 0;
+const quando = (s) => { const d = new Date(s); if (isNaN(d)) return ''; const h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), k = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return (k == 0 ? 'hoje' : k == 1 ? 'amanhã' : d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '')) + ' às ' + h };
 const base = () => location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '') + 'caso.html';
 const msgErro = (e) => { const m = String(e && e.message || e || ''); return /fetch|network|Failed/i.test(m) ? 'Sem internet. Tente de novo.' : m.slice(0, 200) };
 async function rpc(fn, a) { const { data, error } = await SB.rpc(fn, a); if (error) { const e = new Error(error.message || 'Falha no banco'); e.code = error.code; throw e } return data }
@@ -20,10 +26,16 @@ async function rpc(fn, a) { const { data, error } = await SB.rpc(fn, a); if (err
 let BUSCA = null; const RAS = {}; /* rascunho ainda não salvo no banco: não deixa a recarga apagar o que foi digitado */
 G.casosCarrega = function (calado) {
   if (!SB || !DONO() || !OF || BUSCA) return BUSCA || Promise.resolve();
-  const antes = JSON.stringify([X.L, X.cfg, X.erro, X.sem]);
-  return BUSCA = rpc('casos_lista', { p_of: OF }).then((r) => { X.L = r.casos || []; X.L.forEach((c) => { if (RAS[c.id]) c.rascunho = RAS[c.id] }); X.cfg = r.cfg; X.mb = r.mb; X.erro = ''; X.sem = false; faxina() })
+  const antes = JSON.stringify([X.L, X.cfg, X.cx, X.erro, X.sem]);
+  return BUSCA = rpc('casos_lista', { p_of: OF }).then((r) => { X.L = r.casos || []; X.L.forEach((c) => { if (RAS[c.id]) c.rascunho = RAS[c.id] }); X.cfg = r.cfg; X.mb = r.mb; X.cx = r.caixa || []; try { localStorage.setItem('fm_casos_cx_' + OF, JSON.stringify(X.cx)) } catch (e) {} X.erro = ''; X.sem = false; faxina() })
     .catch((e) => { if (e.code == 'PGRST202' || e.code == '42883') X.sem = true; else if (!X.L || !calado) X.erro = msgErro(e) })
-    .then(() => { BUSCA = null; X.em = Date.now(); if (antes != JSON.stringify([X.L, X.cfg, X.erro, X.sem]) && ['casos', 'caso', 'dash'].includes(S.v) && !$q('#modal .ov') && !digitando()) render(1) });
+    .then(() => { BUSCA = null; X.em = Date.now(); if (antes != JSON.stringify([X.L, X.cfg, X.cx, X.erro, X.sem]) && ['casos', 'caso', 'dash', 'fin'].includes(S.v) && !$q('#modal .ov') && !digitando()) render(1) });
+};
+/* dinheiro dos casos para o financeiro: [{caso, num, tipo: 'pago' | 'devolvido', valor, dia}]. Sem internet, usa o último que este aparelho viu */
+G.casosCaixa = function () {
+  if (typeof DONO != 'function' || !DONO() || !OF || X.sem) return [];
+  if (!X.cx) { try { const g = JSON.parse(localStorage.getItem('fm_casos_cx_' + OF)); if (Array.isArray(g)) X.cx = g } catch (e) {} if (!X.L && !X.erro && !BUSCA) setTimeout(() => casosCarrega(1), 0) }
+  return X.cx || [];
 };
 const digitando = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) };
 /* apaga fotos e vídeos de casos encerrados há mais dias que o combinado (uma vez por dia) */
@@ -43,11 +55,15 @@ function Vcasos() {
   if (X.sem) return top + '<div class="card"><b>Esta parte ainda não foi ligada no banco.</b><p class="muted" style="margin:6px 0 0">O resto do Gestor funciona normal.</p></div>';
   if (X.erro) return top + `<div class="card"><b>Não carregou</b><p class="muted">${ee(X.erro)}</p><button type="button" onclick="CASOS.erro='';CASOS.L=null;render()">Tentar de novo</button></div>`;
   if (!X.L) return top + '<div class="card">Carregando os casos…</div>';
-  const g = X.cfg, F = S.f.cs || 'aberto', FIM = ['fechado', 'recusado', 'desistiu'], A = X.L.filter((c) => !FIM.includes(c.status) || vez(c)), Z = X.L.filter((c) => !A.includes(c)), L = F == 'fim' ? Z : A.slice().sort((a, b) => vez(b) - vez(a));
-  return top + (g && g.ativo ? `<div class="card cslk"><div><b>Página aberta</b><small class="muted">${ee(R(g.preco))} por carro</small></div><button type="button" class="pr" onclick="casosLink()">Mandar o link</button></div>` : `<div class="card"><b>A página dos mecânicos está fechada</b><p class="muted" style="margin:4px 0 10px">Confira o preço e os seus dados, e abra quando quiser receber casos.</p><button type="button" class="pr" onclick="casosCfg()">Preparar a página</button></div>`) +
+  const g = X.cfg, F = S.f.cs || 'aberto', A = X.L.filter((c) => !FIM.includes(c.status) || vez(c)), Z = X.L.filter((c) => !A.includes(c)), L = F == 'fim' ? Z : A.slice().sort((a, b) => vez(b) - vez(a));
+  return top + (g && g.ativo ? `<div class="card cslk"><div><b>Página aberta</b><small class="muted">${ee(R(g.preco))} por carro, testes em até ${ee(horas(g.prazo_h))}</small></div><button type="button" class="pr" onclick="casosLink()">Mandar o link</button></div>` : `<div class="card"><b>A página dos mecânicos está fechada</b><p class="muted" style="margin:4px 0 10px">Confira o preço e os seus dados, e abra quando quiser receber casos.</p><button type="button" class="pr" onclick="casosCfg()">Preparar a página</button></div>`) +
+    (typeof avEstado == 'function' && ['off', 'neg'].includes(avEstado()) ? `<div class="card cslk"><div><b>Avisos desligados neste celular</b><small class="muted">Ligue para saber na hora quando chegar caso ou resultado.</small></div><button type="button" onclick="avAbre()">Ligar</button></div>` : '') +
     `<div class="tabs"><a class="${F == 'fim' ? '' : 'on'}" onclick="S.f.cs='aberto';render()">Em andamento (${A.length})</a><a class="${F == 'fim' ? 'on' : ''}" onclick="S.f.cs='fim';render()">Encerrados (${Z.length})</a></div>` +
-    (L.map((c) => `<div class="row csr${vez(c) ? ' csv' : ''}" onclick="go('caso','${c.id}')"><div><b>${ee(curto(c.veic))}</b><small>Nº ${+c.num} · ${ee(c.nome)}${c.cidade ? ' · ' + ee(c.cidade) : ''} · ${dh(c.criado_em)}</small></div><div class="r">${pill(c)}</div></div>`).join('') || `<div class="card"><p class="muted" style="margin:0">${F == 'fim' ? 'Nenhum caso encerrado ainda.' : 'Nenhum caso aberto. Quando um mecânico mandar, ele aparece aqui.'}</p></div>`);
+    (L.map((c) => `<div class="row csr${vez(c) ? ' csv' : ''}" onclick="go('caso','${c.id}')"><div><b>${ee(curto(c.veic))}</b><small>Nº ${+c.num} · ${ee(c.nome)}${c.cidade ? ' · ' + ee(c.cidade) : ''} · ${dh(c.criado_em)}</small>${sub(c)}</div><div class="r">${pill(c)}</div></div>`).join('') || `<div class="card"><p class="muted" style="margin:0">${F == 'fim' ? 'Nenhum caso encerrado ainda.' : 'Nenhum caso aberto. Quando um mecânico mandar, ele aparece aqui.'}</p></div>`);
 }
+
+const horas = (h) => { h = +h || 2; return String(h).replace('.', ',') + (h <= 1 ? ' hora' : ' horas') };
+const sub = (c) => { const n = parado(c); return c.status == 'pago' && c.vence_em ? `<small class="${new Date(c.vence_em) < new Date() ? 'csatr' : ''}">${new Date(c.vence_em) < new Date() ? 'Atrasado: era até ' : 'Mandar os testes até '}${ee(quando(c.vence_em))}</small>` : c.status == 'aceito' && c.disse_pago_em ? '<small class="csatr">Diz que já pagou</small>' : voltou(c) ? '<small class="csatr">Não resolveu</small>' : n >= 3 ? `<small>Parado há ${n} dias</small>` : '' };
 
 /* ---------- um caso ---------- */
 const bl = (t, x) => (x ? `<div class="csb"><small>${t}</small><p>${ee(x)}</p></div>` : '');
@@ -63,21 +79,24 @@ function Vcaso() {
   const passo = {
     novo: () => `<b>Dá para ajudar de longe?</b><p>Responder ainda não cobra nada. O mecânico só paga depois do seu sim.</p><div class="csa">${acao('Aceitar e mandar o Pix', `casoAceita('${id}')`, 'pr')}${acao('Pedir informação', `casoPede('${id}')`)}${acao('Recusar', `casoRecusa('${id}')`)}</div>`,
     falta: () => `<b>Você pediu uma informação</b><p>O caso volta para você quando ${ee(c.nome)} responder.</p><div class="csa">${acao('Aceitar assim mesmo', `casoAceita('${id}')`)}${acao('Recusar', `casoRecusa('${id}')`)}</div>`,
-    aceito: () => `<b>Esperando o Pix de ${ee(R(c.preco))}</b><p>Confira no app do banco antes de marcar.</p><div class="csa">${acao('O Pix caiu na conta', `casoPago('${id}')`, 'pr')}${acao('Mandar o Pix de novo', `casoZap('${id}','pix')`)}${acao('Cancelar este caso', `casoRecusa('${id}')`)}</div>`,
+    aceito: () => `<b>${c.disse_pago_em ? `${ee(c.nome)} diz que pagou ${ee(R(c.preco))}` : `Esperando o Pix de ${ee(R(c.preco))}`}</b><p>Confira no app do banco antes de marcar.</p><div class="csa">${acao('O Pix caiu na conta', `casoPago('${id}')`, 'pr')}${acao('Mandar o Pix de novo', `casoZap('${id}','pix')`)}${acao('Cancelar este caso', `casoRecusa('${id}')`)}</div>`,
+    pago: () => `<b>Mande os testes até ${ee(quando(c.vence_em))}</b><p>É o prazo que está na página dele, contando só o seu horário de atendimento.</p><div class="csa">${acao('Marquei errado, o Pix não caiu', `casoNaoPago('${id}')`)}</div>`,
     roteiro: () => `<b>Os testes estão com o mecânico</b><p>Rodada ${+c.rodada}. Ele responde pelo link.</p><div class="csa">${acao('Avisar de novo', `casoZap('${id}','testes')`)}${acao('Corrigir os testes', `casoEdita('${id}')`)}${acao('Fechar com relatório', `casoFecha('${id}')`)}</div>`,
-    fechado: () => `<b>Caso fechado em ${dh(c.fechado_em)}</b><div class="csa">${acao('Mandar o PDF', `casoPDF('${id}',1)`, 'pr')}${acao('Baixar', `casoPDF('${id}')`)}${acao('Reabrir', `casoReabre('${id}')`)}</div>`,
+    fechado: () => { const t = c.retorno, m = voltou(c); return `<b>${m ? `${ee(c.nome)} disse que não resolveu` : t && t.r == 'sim' ? 'Resolveu, segundo o mecânico' : `Caso fechado em ${dh(c.fechado_em)}`}</b>${t && t.texto ? `<p>${ee(t.texto)}</p>` : ''}${c.devolvido_em ? `<p>Dinheiro devolvido em ${dh(c.devolvido_em)}.</p>` : ''}<div class="csa">${c.devolvido_em ? '' : acao(m ? 'Reabrir e mandar mais testes' : 'Reabrir', `casoReabre('${id}')`, m ? 'pr' : '')}${m ? acao('Já falei com ele', `casoVisto('${id}')`) : ''}${acao('Mandar o PDF', `casoPDF('${id}',1)`, m ? '' : 'pr')}${acao('Baixar', `casoPDF('${id}')`)}</div>` },
+    devolvido: () => `<b>Encerrado, com ${ee(R(c.preco))} devolvidos em ${dh(c.devolvido_em)}</b><p>${ee(c.motivo)}</p>`,
     recusado: () => `<b>Caso recusado</b><p>${ee(c.motivo)}</p>`,
     desistiu: () => c.pago_em ? (c.devolvido_em ? `<b>Dinheiro devolvido em ${dh(c.devolvido_em)}</b>` : `<b>${ee(c.nome)} desistiu. Devolva ${ee(R(c.preco))}.</b><p>Faça o Pix no app do banco e depois marque aqui.</p><div class="csa">${acao('Já devolvi', `casoDevolvi('${id}')`, 'pr')}</div>`) : `<b>${ee(c.nome)} desistiu antes de pagar</b>`
   }[c.status];
   if (passo) h.push(`<div class="card csp">${passo()}</div>`);
-  if (P.length && !['fechado', 'recusado', 'desistiu'].includes(c.status)) h.push(`<div class="card csal"><b>Leia com atenção: fala de ${ee(P.join(' e '))}</b><p>Se o defeito for esse, não atenda de longe. Recuse sem cobrar e peça exame no local.</p></div>`);
+  if (P.length && !FIM.includes(c.status)) h.push(`<div class="card csal"><b>Leia com atenção: fala de ${ee(P.join(' e '))}</b><p>Se o defeito for esse, não atenda de longe. Recuse sem cobrar e peça exame no local.</p></div>`);
   c.resultados.slice().reverse().forEach((r, i) => h.push(`<details class="card csd" ${i == 0 && c.status == 'resultado' ? 'open' : ''}><summary><b>Resultados da rodada ${+r.rodada}</b><small>${dh(r.em)}</small></summary>${r.testes.map((t) => { const q = r.roteiro.testes[t.i] || {}; return `<div class="csres ${t.r}"><b>${ee(q.nome)}</b><span>${RES[t.r]}${t.v ? ': ' + ee(t.v) : ''}</span>${q.esperado ? `<small>Esperado: ${ee(q.esperado)}</small>` : ''}${t.o ? `<small>${ee(t.o)}</small>` : ''}</div>` }).join('')}${bl('Comentário', r.texto)}</details>`));
   if (['pago', 'resultado'].includes(c.status) || (c.status == 'roteiro' && c.rascunho)) h.push(editor(c));
   if (c.relatorio && c.status == 'fechado') { const r = c.relatorio; h.push(`<div class="card">${bl(r.confirmada ? 'Causa confirmada' : 'Causa provável, não confirmada', r.causa)}${bl('Teste que confirmou', r.confirmada && r.prova)}${bl('O que as provas mostram', r.mostra)}${bl('O que fazer agora', r.fazer)}${bl('Ainda é suspeita', r.suspeita)}${bl('Não deu para ver de longe', r.faltou)}</div>`) }
   h.push(`<details class="card csd" ${['novo', 'falta', 'pago'].includes(c.status) ? 'open' : ''}><summary><b>O caso</b><small>${ee(carro(c.veic))}</small></summary>${bl('Carro', carro(c.veic) + (c.veic.km ? ' · ' + c.veic.km + ' km' : '') + (c.veic.comb ? ' · ' + c.veic.comb : ''))}${bl('O que faz', o.faz)}${bl('Quando', o.quando)}${bl('Desde quando', o.desde)}${bl('Códigos', o.codigos)}${bl('Peças trocadas', o.trocas)}${bl('Testes já feitos', o.testes)}${bl('Medidas', o.medidas)}${bl('Aparelhos', o.equip)}${c.conversa.map((m) => bl(m.de == 'mec' ? 'Resposta do mecânico' : 'Você pediu', m.texto)).join('')}</details>`);
   if (c.arqs.length) h.push(`<div class="card"><b>${plural(n('foto'), 'foto', 'fotos')} e ${plural(n('video'), 'vídeo', 'vídeos')}</b><div class="csm">${c.arqs.map((a) => a.tipo == 'foto' ? `<button type="button" class="csf" data-arq="${a.id}" aria-label="Ampliar foto" onclick="casoFoto('${id}','${a.id}')">${X.U[a.id] ? `<img src="${X.U[a.id]}" alt="Foto do caso">` : 'Foto'}</button>` : `<button type="button" onclick="casoVideo('${id}','${a.id}')">Ver vídeo<small>${(a.bytes / 1048576).toFixed(1).replace('.', ',')} MB</small></button>`).join('')}</div></div>`), setTimeout(() => fotos(c), 0);
   h.push(`<div class="card"><label style="margin:0">Anotação sua (o mecânico não vê)<textarea maxlength="2000" onchange="casoNota('${id}',this.value)">${ee(c.nota)}</textarea></label></div>`);
-  if (['fechado', 'recusado', 'desistiu'].includes(c.status)) h.push(`<div class="bar">${acao('Apagar este caso', `casoApaga('${id}')`, 'dg sm')}</div>`);
+  const dv = c.pago_em && !c.devolvido_em && c.status != 'desistiu', fim = FIM.includes(c.status) && !(c.status == 'desistiu' && vez(c));
+  h.push(`<div class="bar">${acao('Mandar o link do caso', `casoZap('${id}','link')`, 'sm')}${dv ? acao('Devolver o dinheiro', `casoDevolver('${id}')`, 'sm') : ''}${fim ? acao('Apagar este caso', `casoApaga('${id}')`, 'dg sm') : ''}</div>`);
   return h.join('');
 }
 async function baixa(a) { if (X.U[a.id]) return X.U[a.id]; const { data, error } = await SB.storage.from(a.bucket).download(a.path); if (error || !data) throw new Error('Não consegui abrir o arquivo.'); return X.U[a.id] = URL.createObjectURL(data) }
@@ -100,6 +119,8 @@ const ZAP = {
   pix: (c) => `Oi, ${nomeC(c)}! Dá para ajudar no caso ${c.num}, ${curto(c.veic)}. São ${R(c.preco)}. O Pix está neste link: ${linkC(c)}`,
   nao: (c) => `Oi, ${nomeC(c)}! Sobre o caso ${c.num}, ${curto(c.veic)}: ${c.motivo} Você não paga nada.`,
   testes: (c) => `Oi, ${nomeC(c)}! Os testes do caso ${c.num}, ${curto(c.veic)}, estão prontos. Faça na ordem e marque os resultados neste link: ${linkC(c)}`,
+  link: (c) => `Oi, ${nomeC(c)}! Este é o link do caso ${c.num}, ${curto(c.veic)}: ${linkC(c)}`,
+  dev: (c) => `Oi, ${nomeC(c)}! Devolvi os ${R(c.preco)} do caso ${c.num}, ${curto(c.veic)}, no Pix.${c.status == 'devolvido' && c.motivo ? ' ' + c.motivo : ''}`,
   fim: (c) => `Oi, ${nomeC(c)}! O relatório do caso ${c.num}, ${curto(c.veic)}, está pronto: ${linkC(c)}`
 };
 G.casoZap = (id, k) => { const c = caso(id); if (c) wa(c.tel, ZAP[k || ''](c)) };
@@ -114,10 +135,14 @@ G.casoRecusa = (id) => { const c = caso(id); if (!c) return; const p = perigos(c
 G.casoRecusaOk = async (id) => { if (pega('cst').length < 2) return toast('Escreva o motivo'); if (await muda(id, 'recusar', { texto: pega('cst') })) avisa(id, 'nao', 'Caso recusado') };
 G.casoPago = (id) => { const c = caso(id); if (c) folha('O Pix caiu?', `<p>Marque só depois de ver ${ee(R(c.preco))} de ${ee(c.nome)} no app do banco.</p><button type="button" class="pr csw" onclick="casoPagoOk('${id}')">Sim, o Pix caiu</button>`) };
 G.casoPagoOk = async (id) => { if (await muda(id, 'pago', {}, 'Pix marcado. Agora monte os testes.')) { closeM(); render() } };
-G.casoDevolvi = (id) => muda(id, 'devolvido', {}, 'Devolução marcada');
+G.casoNaoPago = (id) => muda(id, 'nao_pago', {}, 'O caso voltou a esperar o Pix');
+G.casoVisto = (id) => muda(id, 'visto', {}, 'Marcado');
+G.casoDevolvi = async (id) => { if (await muda(id, 'devolvido', {})) avisa(id, 'dev', 'Devolução marcada') };
+G.casoDevolver = (id) => { const c = caso(id); if (!c) return; const f = c.status == 'fechado'; folha('Devolver o dinheiro', `<p>Primeiro faça o Pix de ${ee(R(c.preco))} para ${ee(c.nome)} no app do banco. Depois marque aqui. A saída entra no seu financeiro.</p>${f ? '' : '<label>O que o mecânico vai ler<textarea id="cst" maxlength="1000">Não consegui te dar um caminho claro de teste neste carro, por isso devolvi o valor inteiro.</textarea></label><p class="muted">O caso é encerrado.</p>'}<button type="button" class="pr csw" onclick="casoDevolverOk('${id}')">Já devolvi</button>`) };
+G.casoDevolverOk = async (id) => { if (await muda(id, 'devolvido', { texto: pega('cst') })) avisa(id, 'dev', 'Devolução marcada') };
 G.casoReabre = (id) => muda(id, 'reabrir', {}, 'Caso reaberto');
 G.casoNota = (id, t) => muda(id, 'nota', { texto: t }, 'Anotação salva');
-G.casoApaga = (id) => { const c = caso(id); if (c) folha('Apagar o caso?', `<p>O caso ${+c.num}, as fotos, os vídeos e o relatório somem de vez, também para o mecânico.</p><button type="button" class="dg csw" onclick="casoApagaOk('${id}')">Apagar de vez</button>`) };
+G.casoApaga = (id) => { const c = caso(id); if (c) folha('Apagar o caso?', `<p>O caso ${+c.num}, as fotos, os vídeos e o relatório somem de vez, também para o mecânico. O texto ainda fica na cópia de segurança da noite por até 30 dias.${c.pago_em ? ' O dinheiro continua no seu financeiro.' : ''}</p><button type="button" class="dg csw" onclick="casoApagaOk('${id}')">Apagar de vez</button>`) };
 G.casoApagaOk = async (id) => { try { await apagaMidia(id) } catch (e) { return toast('Não consegui apagar os arquivos. Tente de novo.', 'erro') } closeM(); if (await muda(id, 'apagar', {}, 'Caso apagado')) go('casos') };
 
 /* ---------- testes: resposta do Claude (copiar e colar), Gestor ou à mão ---------- */
@@ -230,13 +255,23 @@ G.casoPDF = async (id, manda) => {
 /* ---------- ajustes e link ---------- */
 G.casosLink = async () => { const u = base(), t = `Mecânico, está com um carro travado? Me conta o caso por aqui: ${u}`; if (navigator.share) try { await navigator.share({ text: t }); return } catch (e) { if (e && e.name == 'AbortError') return } if (await copiaTxt(t)) toast('Link copiado', 'ok'); else folha('Link da página', `<p class="csmsg">${ee(t)}</p>`) };
 G.casosCfg = () => {
-  const g = X.cfg || { ativo: false, preco: 80, prazo: 'até 1 dia útil', devolucao: 'Devolvo 100% se eu não te der um caminho claro de teste, ou se você desistir em até 7 dias depois de pagar.', publico: {} }, d = db.cfg || {}, p = { nome: d.razao || d.nome, doc: d.cnpj ? 'CNPJ ' + d.cnpj : '', end: [d.end, d.cidade].filter(Boolean).join(', '), email: d.email, whats: d.tel1, ...Object.fromEntries(Object.entries(g.publico || {}).filter((x) => x[1])) };
-  folha('Página dos mecânicos', `<label class="csck"><input type="checkbox" id="ga" ${g.ativo ? 'checked' : ''}>Página aberta para casos novos</label><label>Preço por carro (R$)<input id="gp" inputmode="decimal" value="${ee(String(+g.preco).replace('.', ','))}"></label><label>Prazo dos testes<input id="gz" maxlength="60" value="${ee(g.prazo)}"></label><label>Devolução do dinheiro<textarea id="gd" maxlength="400">${ee(g.devolucao)}</textarea></label>
+  const g = X.cfg || { ativo: false, preco: 50, prazo_h: 2, horario: HOR0, horario_ok: false, devolucao: 'Devolvo 100% se eu não te der um caminho claro de teste, ou se você desistir em até 7 dias depois de pagar.', publico: {} }, d = db.cfg || {}, p = { nome: d.razao || d.nome, doc: d.cnpj ? 'CNPJ ' + d.cnpj : '', end: [d.end, d.cidade].filter(Boolean).join(', '), email: d.email, whats: d.tel1, ...Object.fromEntries(Object.entries(g.publico || {}).filter((x) => x[1])) };
+  folha('Página dos mecânicos', `<label class="csck"><input type="checkbox" id="ga" ${g.ativo ? 'checked' : ''}>Página aberta para casos novos</label><label>Preço por carro (R$)<input id="gp" inputmode="decimal" value="${ee(String(+g.preco).replace('.', ','))}"></label><label>Prazo para mandar os testes, em horas de atendimento<input id="gz" inputmode="decimal" value="${ee(String(+g.prazo_h).replace('.', ','))}"></label>
+   <fieldset class="cshr"><legend>Dias e horas de atendimento</legend>${[1, 2, 3, 4, 5, 6, 0].map((d) => { const h = (g.horario || HOR0)[d]; return `<div><label class="csck"><input type="checkbox" id="gd${d}" ${h ? 'checked' : ''}>${DIAS[d]}</label><input type="time" id="ga${d}" aria-label="${DIAS[d]}, abre às" value="${ee(h ? h[0] : '08:00')}"><input type="time" id="gf${d}" aria-label="${DIAS[d]}, fecha às" value="${ee(h ? h[1] : d ? '18:00' : '12:00')}"></div>` }).join('')}
+   <p class="muted">O mecânico vê este horário. Pix que cai fora dele começa a contar quando você abre.</p>${g.horario_ok ? '' : '<p class="cshn"><b>Estas horas são uma sugestão.</b> Confira antes de abrir a página.</p>'}<label class="csck"><input type="checkbox" id="gk" ${g.horario_ok ? 'checked' : ''}>Conferi os dias e as horas</label></fieldset><label>Devolução do dinheiro<textarea id="gd" maxlength="400">${ee(g.devolucao)}</textarea></label>
    <p class="muted">A lei pede estes dados na página:</p><label>Nome ou razão social<input id="gn" maxlength="80" value="${ee(p.nome)}"></label><label>CPF ou CNPJ<input id="gc" maxlength="40" value="${ee(p.doc)}"></label><label>Endereço<input id="ge" maxlength="200" value="${ee(p.end)}"></label><label>E-mail<input id="gm" maxlength="80" value="${ee(p.email)}"></label><label>WhatsApp com DDD<input id="gw" inputmode="tel" maxlength="30" value="${ee(p.whats)}"></label>
    <p class="muted">Fotos e vídeos: ${ee(String(X.mb).replace('.', ','))} MB guardados.</p><button type="button" class="pr csw" onclick="casosCfgOk()">Salvar</button>`);
 };
-G.casosCfgOk = async () => { const v = nBR(pega('gp')); if (!(v > 0)) return toast('Informe o preço'); if (!pega('gz') || !pega('gd')) return toast('Falta o prazo ou a regra de devolução');
-  try { await rpc('casos_cfg_salva', { p_of: OF, p: { codigo: 'fio-mar', ativo: $q('#ga').checked, preco: v, prazo: pega('gz'), devolucao: pega('gd'), publico: { nome: pega('gn'), doc: pega('gc'), end: pega('ge'), email: pega('gm'), whats: pega('gw') } } }); closeM(); await (BUSCA || 0); await casosCarrega(); render(1); toast('Ajustes salvos', 'ok') } catch (e) { toast(msgErro(e), 'erro') } };
+G.casosCfgOk = async () => { const v = nBR(pega('gp')); if (!(v > 0)) return toast('Informe o preço'); const z = nBR(pega('gz')); if (!(z >= .5 && z <= 240)) return toast('Informe o prazo em horas, como 2'); if (!pega('gd')) return toast('Falta a regra de devolução');
+  const hr = [0, 1, 2, 3, 4, 5, 6].map((d) => $q('#gd' + d).checked ? [pega('ga' + d), pega('gf' + d)] : null); if (!hr.some(Boolean)) return toast('Marque pelo menos um dia de atendimento'); const mau = hr.findIndex((h) => h && !(h[0] && h[0] < h[1])); if (mau >= 0) return toast(DIAS[mau] + ': a hora de fechar vem antes da hora de abrir');
+  if ($q('#ga').checked && !$q('#gk').checked) return toast('Marque que você conferiu os dias e as horas');
+  try { await rpc('casos_cfg_salva', { p_of: OF, p: { codigo: 'fio-mar', ativo: $q('#ga').checked, preco: v, prazo_h: z, horario: hr, horario_ok: $q('#gk').checked, devolucao: pega('gd'), publico: { nome: pega('gn'), doc: pega('gc'), end: pega('ge'), email: pega('gm'), whats: pega('gw') } } }); closeM(); await (BUSCA || 0); await casosCarrega(); render(1); toast('Ajustes salvos', 'ok') } catch (e) { toast(msgErro(e), 'erro') } };
+
+/* ---------- toque no aviso do celular: abre o caso ---------- */
+let CAP0 = null; try { const q = new URLSearchParams(location.search), k = q.get('caso'); if (UU.test(k || '')) { CAP0 = k; history.replaceState(null, '', location.pathname + location.hash) } } catch (e) {}
+const abreCaso = async (id) => { X.erro = ''; await (BUSCA || 0); await casosCarrega(); go('caso', id) };
+if ('serviceWorker' in navigator && navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (ev) => { const k = (ev.data || {}).caso; if (!UU.test(k || '')) return; if (SES && OF) abreCaso(k); else CAP0 = k });
+if (CAP0) { const t = setInterval(() => { if (typeof SES != 'undefined' && SES && OF && DONO() && db.orders) { clearInterval(t); const k = CAP0; CAP0 = null; abreCaso(k) } }, 400); setTimeout(() => clearInterval(t), 6e4) }
 
 /* ---------- ligar no app ---------- */
 ICO.casos = '<path d="M4 5h16v11H9l-5 4z"/><path d="M7.5 10.5h2.2l1.3-2.5 2 5 1.3-2.5h2.2"/>';
@@ -246,6 +281,7 @@ V.casos = Vcasos; V.caso = Vcaso; ['casos', 'caso'].forEach((k) => { if (!DONLY.
 const st = document.createElement('style'); st.textContent = `
 .cslk{display:flex;align-items:center;gap:10px;justify-content:space-between}.cslk small{display:block}.cslk button{margin:0;min-height:44px}
 .csr.csv{border-left:5px solid #D97706}.csp{border-left:5px solid var(--hi)}.csp b{font-size:17px}.csp p{margin:4px 0 0;color:var(--mut)}
+.csatr{color:var(--bad)!important;font-weight:600}.cshr{border:1px solid var(--ln);border-radius:8px;padding:8px 10px;margin:12px 0 0;min-width:0}.cshr legend{font-weight:600;padding:0 4px}.cshr>div{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}.cshr>div input[type=time]{margin:2px 0;min-width:0;padding-left:6px;padding-right:4px}.cshr p{margin:8px 0 0}.cshn{border-left:5px solid #D97706;padding-left:8px}
 .csal{border-left:5px solid var(--bad)}.csal p{margin:4px 0 0}
 .csa{display:grid;gap:8px;margin-top:12px}.csa button{margin:0;min-height:48px}.cs2{grid-template-columns:1fr 1fr}
 .csb{margin:10px 0 0}.csb small{display:block;color:var(--mut);font-size:13px;font-weight:600}.csb p{margin:1px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}

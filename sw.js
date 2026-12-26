@@ -33,17 +33,17 @@ self.addEventListener('push', (e) => {
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Fio-Mar Gestor', {
     body: d.body || '', icon: './icon-192.png', tag: d.tag || 'fiomar', renotify: true,
-    vibrate: [250, 120, 250], requireInteraction: !!d.ag, data: { ag: d.ag || '' },
+    vibrate: [250, 120, 250], requireInteraction: !!(d.ag || d.caso), data: { ag: d.ag || '', caso: d.caso || '' },
   }));
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const ag = (e.notification.data || {}).ag || '';
-  const url = new URL('./' + (ag ? '?ag=' + encodeURIComponent(ag) : ''), self.registration.scope).href;
+  const D = e.notification.data || {}, ag = D.ag || '', caso = D.caso || '';
+  const url = new URL('./' + (ag ? '?ag=' + encodeURIComponent(ag) : caso ? '?caso=' + encodeURIComponent(caso) : ''), self.registration.scope).href;
   e.waitUntil((async () => {
     const L = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const c of L) if (c.url.startsWith(self.registration.scope)) { await c.focus(); if (ag) c.postMessage({ ag }); return; }
+    for (const c of L) if (c.url.startsWith(self.registration.scope) && !/\/caso\.html/.test(c.url)) { await c.focus(); if (ag || caso) c.postMessage(ag ? { ag } : { caso }); return; }
     await self.clients.openWindow(url);
   })());
 });

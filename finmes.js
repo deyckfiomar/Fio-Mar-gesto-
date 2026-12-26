@@ -25,6 +25,7 @@
     let rec = 0, cus = 0, av = 0, tx = 0;
     L.forEach(x => {
       (x.pg || []).forEach(({ o, p, c }) => { const v = +p.valor || 0; rec += v; cus += c || 0; ent.push({ d: x.d, v, t: (cl(o.cli).nome || 'Cliente') + ' · O.S. ' + o.num, s: p.forma || '', os: o.id }); if (+p.taxa) { tx += +p.taxa; sai.push({ d: x.d, v: +p.taxa, t: 'Taxa da maquininha · O.S. ' + o.num, cat: 'Taxas da maquininha' }) } });
+      (x.cd || []).forEach(c => { const v = +c.valor || 0; if (c.tipo == 'pago') { rec += v; ent.push({ d: x.d, v, t: 'Caso a distância nº ' + +c.num, s: 'Pix', cs: 1 }) } else { av += v; sai.push({ d: x.d, v, t: 'Devolução do caso a distância nº ' + +c.num, cat: 'Devoluções', cs: 1 }) } });
       (x.avL || []).forEach(dp => { av += +dp.valor || 0; sai.push({ d: x.d, v: +dp.valor || 0, t: dp.desc || 'Despesa', cat: dp.cat || 'Outros', id: dp.id }) });
     });
     const F = fixas(m), fp = F.filter(d => pagaEm(d, m)), fa = F.filter(d => !pagaEm(d, m));
@@ -58,7 +59,7 @@
     L.slice(0, lim).forEach(a => { (dias[a.d] = dias[a.d] || []).push(a) });
     return `<details class="fbox fmex" ${S.f.fmex == null || S.f.fmex ? 'open' : ''} ontoggle="S.f.fmex=this.open?1:0"><summary><b>Lançamentos do mês</b><small>${plural(L.length, 'lançamento', 'lançamentos')}</small></summary><div class="fboxb">${Object.entries(dias).map(([d, A]) => {
       const sd = A.reduce((s, a) => s + a.s2 * a.v, 0);
-      return `<div class="fmdh"><span>${D(d).slice(0, 5)} · ${dSem(d)}</span><b class="${sd < 0 ? 'fneg' : 'fpos'}">${sd < 0 ? '− ' : '+ '}${R(Math.abs(sd))}</b></div>` + A.map(a => `<div class="fml ${a.s2 > 0 ? 'en' : 'sa'}"${a.os ? ` role="button" tabindex="0" onclick="go('order','${a.os}')"` : a.id ? ` role="button" tabindex="0" onclick="editDesp('${a.id}')"` : ''}><i aria-hidden="true">${a.s2 > 0 ? '↑' : '↓'}</i><div><b>${e(a.t)}</b>${a.s || a.cat ? `<small>${e(a.s || a.cat)}</small>` : ''}</div><span>${a.s2 > 0 ? '+ ' : '− '}${R(a.v)}</span></div>`).join('');
+      return `<div class="fmdh"><span>${D(d).slice(0, 5)} · ${dSem(d)}</span><b class="${sd < 0 ? 'fneg' : 'fpos'}">${sd < 0 ? '− ' : '+ '}${R(Math.abs(sd))}</b></div>` + A.map(a => `<div class="fml ${a.s2 > 0 ? 'en' : 'sa'}"${a.os ? ` role="button" tabindex="0" onclick="go('order','${a.os}')"` : a.cs ? ` role="button" tabindex="0" onclick="go('casos')"` : a.id ? ` role="button" tabindex="0" onclick="editDesp('${a.id}')"` : ''}><i aria-hidden="true">${a.s2 > 0 ? '↑' : '↓'}</i><div><b>${e(a.t)}</b>${a.s || a.cat ? `<small>${e(a.s || a.cat)}</small>` : ''}</div><span>${a.s2 > 0 ? '+ ' : '− '}${R(a.v)}</span></div>`).join('');
     }).join('')}${L.length > lim ? `<button type="button" class="mais" onclick="S.f.fmlim=${lim + 80};render(1)">Mostrar mais (${L.length - lim})</button>` : ''}</div></details>`;
   }
 

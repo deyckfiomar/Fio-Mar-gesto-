@@ -9,6 +9,18 @@ const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&':
 const R$ = (n) => (+n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const mb = (n) => (n / 1048576).toFixed(n < 1048576 ? 1 : 0).replace('.', ',') + ' MB';
 const dia = (s) => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR') };
+const hh = (t) => t.replace(/^0/, '').replace(':00', 'h').replace(':', 'h'), DS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+/* [null, ['08:00','18:00'], …] vira "Segunda a sexta, das 8h às 18h. Sábado, das 8h às 12h." */
+function atende(H) {
+  const G0 = []; [1, 2, 3, 4, 5, 6, 0].forEach((d) => { const h = (H || [])[d], u = G0[G0.length - 1]; if (!h) return G0.push(null); const k = h.join(); u && u.k == k ? u.b = d : G0.push({ k, a: d, b: d, h }) });
+  return G0.filter(Boolean).map((g) => { const t = (g.a == g.b ? DS[g.a] : `${DS[g.a]} ${(g.a + 1) % 7 == g.b ? 'e' : 'a'} ${DS[g.b]}`) + `, das ${hh(g.h[0])} às ${hh(g.h[1])}.`; return t[0].toUpperCase() + t.slice(1) }).join(' ');
+}
+const TZ = 'America/Sao_Paulo', dSP = (d) => d.toLocaleDateString('en-CA', { timeZone: TZ });
+/* "hoje às 16h30", "segunda (28/12) às 10h", no horário de Brasília */
+function quando(s) {
+  const d = new Date(s); if (!s || isNaN(d)) return ''; const h = hh(d.toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })), a = dSP(d), b = new Date();
+  return (a == dSP(b) ? 'hoje' : a == dSP(new Date(+b + 864e5)) ? 'amanhã' : `${d.toLocaleDateString('pt-BR', { timeZone: TZ, weekday: 'long' }).replace('-feira', '')} (${a.slice(8)}/${a.slice(5, 7)})`) + ' às ' + h;
+}
 const FMAX = 8, VMAX = 2, VBYTES = 45 * 1048576, VSEG = 60;
 
 /* na versão de teste, CASO_API troca o banco por dados inventados */
@@ -48,7 +60,7 @@ const aviso = (t, p) => { $('#app').innerHTML = `<section class="av"><h2>${esc(t
 function rodape(p, t) {
   p = p || {}; $('#de').textContent = p.nome || '';
   $('#pe').innerHTML = `<p><b>${esc(p.nome)}</b>${p.doc ? ' · ' + esc(p.doc) : ''}<br>${esc(p.end)}<br>${p.whats ? 'WhatsApp ' + esc(fone(p.whats)) : ''}${p.email ? ' · ' + esc(p.email) : ''}</p>
-  <p><b>Seus dados:</b> uso só para atender este caso. Fotos e vídeos são apagados ${esc(t && t.dias_midia || 30)} dias depois que o caso fecha. Posso usar inteligência artificial para ajudar a montar os testes, sem o seu nome e telefone, e confiro tudo antes de mandar. Para apagar antes, é só pedir no WhatsApp.</p>`;
+  <p><b>Seus dados:</b> uso só para atender este caso. Fotos e vídeos são apagados ${esc(t && t.dias_midia || 30)} dias depois que o caso fecha. O texto fica também na minha cópia de segurança, que some 30 dias depois de apagado. Posso usar inteligência artificial para ajudar a montar os testes, sem o seu nome e telefone, e confiro tudo antes de mandar. Para apagar antes, é só pedir no WhatsApp.</p>`;
 }
 const fone = (t) => { t = String(t || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); return t.length < 10 ? t : `(${t.slice(0, 2)}) ${t.slice(2, -4)}-${t.slice(-4)}` };
 const waUrl = (t, m) => { t = String(t || '').replace(/\D/g, ''); if (t.length <= 11) t = '55' + t; return `https://wa.me/${t}?text=${encodeURIComponent(m)}` };
@@ -64,7 +76,8 @@ function telaForm() {
   const c = CFG;
   $('#app').innerHTML = `<section class="at"><h2>Contar o caso é grátis</h2>
    <p>Ajudo outros mecânicos em defeito difícil de injeção e elétrica. Leio o caso e digo se dá para ajudar de longe.</p>
-   <p>Se der, são <b>${esc(R$(c.preco))} por carro</b>, no Pix, antes de começar. Os testes chegam em <b>${esc(c.prazo)}</b>.</p></section>
+   <p>Se der, são <b>${esc(R$(c.preco))} por carro</b>, no Pix, antes de começar. Os testes chegam <b>${esc(c.prazo)}</b>.</p>
+   <p class="m">Atendimento: ${esc(atende(c.horario))}${c.aberto ? '' : ' <b>Agora estou fora do horário.</b> Pode mandar o caso, eu leio quando abrir.'}</p></section>
   ${meus()}
   <form id="f" novalidate>
   <section><h2>É algum destes defeitos?</h2>${RISCOS.map(([k, t]) => `<label class="c"><input type="checkbox" name="risco" value="${k}" id="r_${k}"><span>${t}</span></label>`).join('')}
@@ -201,11 +214,14 @@ function telaCaso() {
   if (e != null) S.push(`<section><ol class="et">${['Recebido', 'Pix', 'Testes', 'Relatório'].map((t, i) => `<li class="${i < e || c.status == 'fechado' ? 'f' : i == e ? 'a' : ''}">${t}</li>`).join('')}</ol></section>`);
   if (c.status == 'novo') S.push(`<section class="bom"><h2>Caso recebido</h2><p>Vou ler e te respondo no WhatsApp se dá para ajudar. Até aqui não custa nada.</p><p><b>Guarde este link.</b> É por ele que você acompanha.</p><button type="button" class="w" data-a="copia" data-x="${esc(link())}">Copiar o link do caso</button><a class="b wa w" href="${esc(waUrl(p.whats, `Oi! Mandei o caso ${c.num}, ${carro(c.veic)}, pela página.`))}" target="_blank" rel="noopener">Avisar no WhatsApp</a></section>`);
   if (c.status == 'falta') S.push(`<section class="at"><h2>Preciso de mais uma informação</h2><p class="pre">${esc((c.conversa.filter((m) => m.de == 'voce').pop() || {}).texto)}</p>${campo('texto', 'Sua resposta', { t: 1, x: 2000 })}${caixaArq()}${fimResp('Mandar a resposta')}</section>`);
-  if (c.status == 'aceito') S.push(`<section class="at"><h2>Dá para ajudar. São ${esc(R$(c.preco))}.</h2>${c.motivo ? `<p class="pre">${esc(c.motivo)}</p>` : ''}${c.pix ? `<p>Copie o Pix e cole no app do banco. Confira o nome: <b>${esc(c.pix_nome)}</b>.</p><div class="cod">${esc(c.pix)}</div><button type="button" class="pr" data-a="copia" data-x="${esc(c.pix)}">Copiar o Pix</button>` : '<p>Vou te mandar o Pix no WhatsApp.</p>'}<a class="b wa w" href="${esc(waUrl(p.whats, msg + ' Já fiz o Pix.'))}" target="_blank" rel="noopener">Já paguei, avisar no WhatsApp</a><p class="m" style="margin-top:10px">Começo depois que o Pix cair. Pagando, você confirma o pedido: ${esc((c.termos || {}).devolucao)}</p></section>`);
-  if (c.status == 'pago') S.push(`<section class="bom"><h2>Pix recebido</h2><p>Estou montando os testes. Chegam em ${esc((c.termos || {}).prazo)} e eu te aviso no WhatsApp.</p></section>`);
+  if (c.status == 'aceito') S.push(`<section class="at"><h2>Dá para ajudar. São ${esc(R$(c.preco))}.</h2>${c.motivo ? `<p class="pre">${esc(c.motivo)}</p>` : ''}${c.pix ? `<p>Copie o Pix e cole no app do banco. Confira o nome: <b>${esc(c.pix_nome)}</b>.</p><div class="cod">${esc(c.pix)}</div><button type="button" class="pr" data-a="copia" data-x="${esc(c.pix)}">Copiar o Pix</button>` : '<p>Vou te mandar o Pix no WhatsApp.</p>'}${c.disse_pago_em ? `<p style="margin-top:14px"><b>Você avisou que pagou.</b> Vou conferir no banco e começar.</p><a class="b wa w" href="${esc(waUrl(p.whats, msg + ' Já fiz o Pix. Segue o comprovante.'))}" target="_blank" rel="noopener">Mandar o comprovante no WhatsApp</a>` : '<button type="button" class="w" data-a="paguei">Já fiz o Pix</button>'}${c.vence_agora ? `<p class="m" style="margin-top:10px">Pagando agora, os testes chegam até <b>${esc(quando(c.vence_agora))}</b>. Conto só o horário de atendimento: ${esc(atende((c.termos || {}).horario))}</p>` : ''}<p class="m" style="margin-top:10px">Começo depois que o Pix cair. Pagando, você confirma o pedido: ${esc((c.termos || {}).devolucao)}</p></section>`);
+  if (c.status == 'pago') S.push(`<section class="bom"><h2>Pix recebido</h2><p>Estou montando os testes. Chegam até <b>${esc(quando(c.vence_em))}</b> e eu te aviso no WhatsApp.</p></section>`);
   if (c.status == 'roteiro') { const r = c.roteiro; S.push(`<section class="at"><h2>Seus testes${c.rodada > 1 ? ', ajuste ' + (c.rodada - 1) : ''}</h2>${bloco('O que as provas mostram', r.provas)}${bloco('O que ainda é suspeita', r.suspeitas)}${bloco('O que não dá para ver de longe', r.limites)}</section><section><h2>Faça nesta ordem</h2>${testes(r.testes, 1)}</section><section><h2>Mandar os resultados</h2>${campo('texto', 'Quer contar mais alguma coisa?', { t: 1, x: 2000 })}<p class="m">Cubra placa, documento e rosto nas fotos.</p>${caixaArq()}${fimResp('Mandar os resultados')}</section>`) }
   if (c.status == 'resultado') S.push(`<section class="bom"><h2>Resultados recebidos</h2><p>Vou analisar e te aviso no WhatsApp o próximo passo.</p></section>`);
-  if (c.status == 'fechado') { const r = c.relatorio; S.push(`<section class="bom"><h2>Relatório</h2>${bloco(r.confirmada ? 'Causa confirmada' : 'Causa provável, ainda não confirmada', r.causa)}${r.confirmada ? bloco('O teste que confirmou', r.prova) : ''}${bloco('O que as provas mostram', r.mostra)}${bloco('O que fazer agora', r.fazer)}${bloco('O que ainda é suspeita', r.suspeita)}${bloco('O que não foi possível verificar de longe', r.faltou)}<p class="m">${LIMITE}</p>${c.tem_pdf ? '<button type="button" class="pr" data-a="pdf">Baixar o relatório em PDF</button>' : ''}</section>`) }
+  if (c.status == 'fechado') { const r = c.relatorio; S.push(`<section class="bom"><h2>Relatório</h2>${bloco(r.confirmada ? 'Causa confirmada' : 'Causa provável, ainda não confirmada', r.causa)}${r.confirmada ? bloco('O teste que confirmou', r.prova) : ''}${bloco('O que as provas mostram', r.mostra)}${bloco('O que fazer agora', r.fazer)}${bloco('O que ainda é suspeita', r.suspeita)}${bloco('O que não foi possível verificar de longe', r.faltou)}<p class="m">${LIMITE}</p>${c.tem_pdf ? '<button type="button" class="pr" data-a="pdf">Baixar o relatório em PDF</button>' : ''}</section>`);
+    if (c.devolvido_em) S.push(`<section><h2>Dinheiro devolvido</h2><p>Devolvi ${esc(R$(c.preco))} no Pix em ${dia(c.devolvido_em)}.</p></section>`);
+    S.push(c.retorno ? `<section class="bom"><h2>${c.retorno.r == 'sim' ? 'Que bom que resolveu' : 'Recebi seu retorno'}</h2><p>${c.retorno.r == 'sim' ? 'Obrigado por contar.' : 'Vou ler e te respondo no WhatsApp.'}</p></section>` : `<section class="at"><h2>Deu certo no carro?</h2><p>Depois de fazer o serviço, conte aqui. Se não resolveu, eu olho o caso de novo.</p>${campo('texto', 'O que aconteceu? (opcional)', { t: 1, x: 1000 })}<p id="erro" role="alert"></p><div class="g" style="margin-top:12px"><button type="button" data-a="ret" data-r="sim">Resolveu</button><button type="button" data-a="ret" data-r="nao">Não resolveu</button></div></section>`) }
+  if (c.status == 'devolvido') S.push(`<section class="av"><h2>Caso encerrado, dinheiro devolvido</h2><p class="pre">${esc(c.motivo)}</p><p>Devolvi ${esc(R$(c.preco))} no Pix em ${dia(c.devolvido_em)}. Se não recebeu, me chame no WhatsApp.</p></section>`);
   if (c.status == 'recusado') S.push(`<section class="av"><h2>Este caso não dá para atender de longe</h2><p class="pre">${esc(c.motivo)}</p><p>Você não paga nada.</p></section>`);
   if (c.status == 'desistiu') S.push(`<section><h2>Você desistiu deste caso</h2><p>${c.pago_em ? (c.devolvido_em ? `O dinheiro foi devolvido em ${dia(c.devolvido_em)}.` : 'Vou devolver o valor inteiro no Pix. Se não receber, me chame no WhatsApp.') : 'Nada foi cobrado.'}</p></section>`);
   if (c.resultados.length) S.push(`<details><summary class="b w" style="margin:0 0 14px">Resultados que você mandou</summary><section>${c.resultados.map((r) => `<h3>${dia(r.em)}</h3>${r.testes.map((t) => `<p>${esc((r.roteiro.testes[t.i] || {}).nome)}: <b>${RES[t.r]}</b>${t.v ? ' · ' + esc(t.v) : ''}${t.o ? '<br><span class="m">' + esc(t.o) + '</span>' : ''}</p>`).join('')}${r.texto ? `<p class="pre">${esc(r.texto)}</p>` : ''}`).join('')}</section></details>`);
@@ -213,7 +229,7 @@ function telaCaso() {
   if (!['novo', 'aceito'].includes(c.status) && p.whats) S.push(`<a class="b wa" href="${esc(waUrl(p.whats, msg))}" target="_blank" rel="noopener">Falar no WhatsApp</a>`);
   if (c.pode_desistir) S.push(`<button type="button" class="w" data-a="desiste">Desistir deste caso</button><div id="des" hidden><section class="av" style="margin-top:14px"><h2>Quer mesmo desistir?</h2><p>${c.pago_em ? 'O valor volta inteiro para você no Pix.' : 'Nada é cobrado.'} O caso não pode ser reaberto por aqui.</p><button type="button" class="w" data-a="desiste2">Sim, desistir</button></section></div>`);
   if (['novo', 'aceito', 'pago', 'resultado'].includes(c.status)) S.push('<button type="button" class="w" data-a="abre">Atualizar</button>');
-  if (['novo', 'fechado', 'recusado', 'desistiu'].includes(c.status)) S.push('<button type="button" class="w" data-a="outro">Mandar outro caso</button>');
+  if (['novo', 'fechado', 'recusado', 'desistiu', 'devolvido'].includes(c.status)) S.push('<button type="button" class="w" data-a="outro">Mandar outro caso</button>');
   $('#app').innerHTML = S.join(''); pintaArq();
 }
 const fimResp = (t) => `<p id="erro" role="alert"></p><div id="prog" hidden><p id="progt" role="status"></p><progress id="progb" max="1" value="0"></progress></div><button type="button" class="pr" id="vai" data-a="resp" style="margin-top:12px">${t}</button>`;
@@ -236,7 +252,9 @@ async function pdf(b) {
 const irPara = (t) => { if (API.link) { G.CASO_TOKEN = t; return abre() } if (t) location.hash = t; else { history.replaceState(null, '', location.pathname); abre() } scrollTo(0, 0) };
 const ACT = {
   vai: (b) => irPara(b.dataset.t), outro: () => irPara(''),
-  abre, resp: responde, foto: () => $('#fft').click(), video: () => $('#fvd').click(),
+  abre, resp: responde,
+  paguei: async (b) => { b.disabled = true; try { await API.rpc('casos_paguei', { p_token: TOKEN }); await abre() } catch (x) { b.disabled = false; b.textContent = 'Não foi. Tente de novo' } },
+  ret: async (b) => { if (OCUPADO) return; OCUPADO = true; erro(''); try { const r = await API.rpc('casos_retorno', { p_token: TOKEN, p: { r: b.dataset.r, texto: ($('#texto') || {}).value || '' } }); if (r.erro) throw new Error(r.msg); OCUPADO = false; await abre() } catch (x) { OCUPADO = false; erro(x.message || 'Não consegui mandar. Tente de novo.') } }, foto: () => $('#fft').click(), video: () => $('#fvd').click(),
   tira: (b) => { const a = ARQ.splice(+b.dataset.i, 1)[0]; if (a && a.url) URL.revokeObjectURL(a.url); pintaArq() }, tapa: (b) => tapa(+b.dataset.i), pdf,
   copia: async (b) => { const t = b.textContent; try { await navigator.clipboard.writeText(b.dataset.x); b.textContent = 'Copiado' } catch (x) { b.textContent = 'Segure o dedo no texto para copiar'; if (!$('.cod')) b.insertAdjacentHTML('beforebegin', `<div class="cod">${esc(b.dataset.x)}</div>`) } setTimeout(() => { b.textContent = t }, 2500) },
   desiste: () => { $('#des').hidden = false; $('#des').scrollIntoView({ block: 'center' }) },
@@ -247,6 +265,8 @@ RAIZ.addEventListener('submit', (e) => { e.preventDefault(); manda() });
 RAIZ.addEventListener('change', (e) => { const t = e.target; if (t.id == 'sem_risco' || t.name == 'risco') return risco(t); if (t.id == 'fft') { const L = [...t.files]; t.value = ''; return poeFotos(L) } if (t.id == 'fvd') { const f = t.files[0]; t.value = ''; if (f) poeVideo(f) } });
 let TR = 0; RAIZ.addEventListener('input', () => { if (!$('#f')) return; clearTimeout(TR); TR = setTimeout(() => $('#f') && LS.set('caso_rasc', dados()), 400) });
 addEventListener('hashchange', () => { if (!OCUPADO && !API.link) abre() });
+/* voltou para a página: vê se o caso andou, sem atrapalhar quem está escrevendo */
+document.addEventListener('visibilitychange', () => { if (document.visibilityState == 'visible' && !OCUPADO && TOKEN && CASO && ['novo', 'aceito', 'pago', 'resultado'].includes(CASO.status)) abre() });
 addEventListener('beforeunload', (e) => { if (OCUPADO) e.preventDefault() });
 G.CASO = { abre }; abre();
 })(window);
