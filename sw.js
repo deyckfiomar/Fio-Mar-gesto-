@@ -3,9 +3,9 @@
    A versão nova chega quando este arquivo muda: o app procura ao abrir/voltar, baixa tudo de novo
    em segundo plano e recarrega sozinho (index.html, 'controllerchange').
    Ao publicar uma versão nova, mude o número abaixo junto com o index.html. */
-const VERSAO = '2.76.0';
+const VERSAO = '2.77.0';
 const CACHE = 'fiomar-' + VERSAO;
-const BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './apple-touch-icon.png', './assistente.js', './ilustra.js', './diagnostico.js', './codigos-extra.json', './pratico.js', './patio.js', './backup.js', './avisos.js', './pedidos.js', './financas.js', './agenda.js', './barras.js', './mais.js', './pessoal.js', './forms.js', './ia.js', './nav.js', './puxar.js', './placa.js', './oficina.js', './orcamento.js', './ordem.js', './teclado.js', './estoque.js', './finmes.js', './esq.js', './arquivo.js', './fima.js', './muse.js', './esquemas.js', './esquemas-adm.js', './esquemas-imp.js', './moderno.js', './jspdf.umd.min.js', './atalho-os.png', './atalho-patio.png', './atalho-receber.png', './atalho-diag.png'];
+const BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './apple-touch-icon.png', './assistente.js', './ilustra.js', './diagnostico.js', './codigos-extra.json', './pratico.js', './patio.js', './backup.js', './avisos.js', './pedidos.js', './financas.js', './agenda.js', './barras.js', './mais.js', './pessoal.js', './forms.js', './ia.js', './nav.js', './puxar.js', './placa.js', './oficina.js', './orcamento.js', './ordem.js', './teclado.js', './estoque.js', './finmes.js', './esq.js', './arquivo.js', './fima.js', './muse.js', './casos.js', './esquemas.js', './esquemas-adm.js', './esquemas-imp.js', './moderno.js', './jspdf.umd.min.js', './atalho-os.png', './atalho-patio.png', './atalho-receber.png', './atalho-diag.png'];
 
 // biblioteca de fora com versão fixa (Supabase): guardada para o app abrir sem internet. O jsPDF fica no próprio app desde a 2.32.0
 const LIBS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'];
@@ -57,6 +57,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (u.origin !== self.location.origin) return; // Supabase, fontes e o resto vão direto para a internet
+  if (/\/caso\.(html|js)$/.test(u.pathname)) return; // 2.77.0: página dos mecânicos, sempre da internet (senão abriria o Gestor no lugar dela)
   if (LIBLOCAL.test(u.pathname)) { // pdf.js e afins: nunca mudam (a versão está no nome da pasta)
     e.respondWith(caches.open(LIBC).then(async (c) => (await c.match(r.url, { ignoreSearch: true })) || fetch(r).then((res) => { if (res.ok) c.put(r.url, res.clone()).catch(() => {}); return res; })));
     return;
