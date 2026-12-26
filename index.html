@@ -988,48 +988,52 @@ const ext=v=>{v=Math.round((+v||0)*100);const rs=Math.floor(v/100),ct=v%100,
   return P.map((x,i)=>i?((x[1]<100||x[1]%100==0)?' e ':' ')+x[0]:x[0]).join('')};
  const a=rs?(rs==1?'um real':g(rs)+(rs%1e6==0?' de reais':' reais')):'',z=ct?(ct==1?'um centavo':g(ct)+' centavos'):'';
  return a&&z?a+' e '+z:(a||z||'zero real')};
+/* 2.76.0: PDF leve. O logo e as fotos em PNG entram compactados (antes o logo ia inteiro, sem compactar, e era quase todo o peso do arquivo).
+   opt.um = folha compacta, usada no orçamento para caber em uma página: mesmo desenho e mesmas letras, com menos espaço vazio.
+   um:1 junta os quadros; um:2 aperta também as linhas e só entra quando com um:1 não couber. */
 /* no PDF o sinal de menos volta a ser o hífen comum (a fonte do PDF não tem o outro) */
 function pdfMenos(d){const f=x=>typeof x=='string'?x.replace(/\u2212/g,'-'):Array.isArray(x)?x.map(f):x;['text','splitTextToSize','getTextWidth'].forEach(k=>{const o=d[k];if(o)d[k]=function(a,...r){return o.call(this,f(a),...r)}});return d}
 function mkDoc(title,num,meta,opt){
- const c={nome:'Minha oficina',...CFG0,...db.cfg},d=pdfMenos(new window.jspdf.jsPDF({unit:'mm',format:'a4'})),W=210,M=14,CW=W-2*M,Z={y:0,d,c,W,M,CW};
+ const c={nome:'Minha oficina',...CFG0,...db.cfg},d=pdfMenos(new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true})),W=210,M=14,CW=W-2*M,Z={y:0,d,c,W,M,CW},um=(opt&&opt.um)||0,u2=um>1;
  const tx=Z.tx=(s,x,yy,t={})=>{d.setFont('helvetica',t.b?'bold':'normal');d.setFontSize(t.s||10);d.setTextColor(...(t.c||(t.g?PC.mu:PC.tx)));d.text(String(s),x,yy,t.a?{align:t.a}:undefined)};
  const lines=Z.lines=(s,w,sz,b)=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(sz);return d.splitTextToSize(String(s),w)};
+ if(um)Z.maxY=283;
  Z.need=h=>{if(Z.y+h>(Z.maxY||278)){d.addPage();Z.y=opt&&opt.custom?18:22;return 1}return 0};
- Z.img=(s,x,yy,mw,mh)=>{s=fdata(s);if(!s)return 0;try{const p=d.getImageProperties(s),k=Math.min(mw/p.width,mh/p.height);d.addImage(s,p.fileType,x,yy,p.width*k,p.height*k);return p.height*k}catch(er){return 0}};
+ Z.img=(s,x,yy,mw,mh)=>{s=fdata(s);if(!s)return 0;try{const p=d.getImageProperties(s),k=Math.min(mw/p.width,mh/p.height);d.addImage(s,p.fileType,x,yy,p.width*k,p.height*k,undefined,'FAST');return p.height*k}catch(er){return 0}};
  /* cabeçalho */
- if(!(opt&&opt.custom)){let lw=0,lh=0;if(c.logo){try{const p=d.getImageProperties(fdata(c.logo)),k=Math.min(40/p.width,26/p.height);lw=p.width*k;lh=p.height*k}catch(er){}}
- const hx=lw?M+lw+10:M,inf=[[c.razao,c.cnpj&&'CNPJ '+c.cnpj],[c.end,c.cidade],[c.tel1,c.tel2,c.email]].map(a=>a.filter(Boolean).join('  ·  ')).filter(Boolean).flatMap(s=>lines(s,128-hx,8.5)),HB=Math.max(40,22+inf.length*4.2+5,lh+16);
+ if(!(opt&&opt.custom)){let lw=0,lh=0;if(c.logo){try{const p=d.getImageProperties(fdata(c.logo)),k=Math.min(40/p.width,(u2?20:26)/p.height);lw=p.width*k;lh=p.height*k}catch(er){}}
+ const hx=lw?M+lw+10:M,inf=[[c.razao,c.cnpj&&'CNPJ '+c.cnpj],[c.end,c.cidade],[c.tel1,c.tel2,c.email]].map(a=>a.filter(Boolean).join('  ·  ')).filter(Boolean).flatMap(s=>lines(s,128-hx,8.5)),HB=Math.max(u2&&!(meta&&meta[2])?37:40,22+inf.length*4.2+(u2?3:5),lh+(u2?12:16));
  d.setFillColor(...PC.dk);d.rect(0,0,W,HB,'F');d.setFillColor(...PC.ac);d.rect(0,HB,W,1.8,'F');
  if(lw){const ly=(HB-lh-4)/2;d.setFillColor(255,255,255);if(c.logoRound)d.circle(M+lw/2+2,ly+lh/2+2,Math.max(lw,lh)/2+2,'F');else d.roundedRect(M,ly,lw+4,lh+4,2,2,'F');Z.img(c.logo,M+2,ly+2,lw,lh)}
  tx(c.nome,hx,16,{b:1,s:17,c:PC.wh});inf.forEach((t,i)=>tx(t,hx,22+i*4.2,{s:8.5,c:PC.lt}));
  tx(title,W-M,17,{b:1,s:16,c:PC.ac,a:'right'});tx(num,W-M,24,{b:1,s:11,c:PC.wh,a:'right'});
  (meta||[]).filter(Boolean).slice(0,3).forEach((s,i)=>tx(s,W-M,29.5+i*4.6,{s:8.5,c:PC.lt,a:'right'}));
- Z.y=HB+11}else Z.y=14;
+ Z.y=HB+(u2?6:um?8:11)}else Z.y=14;
  /* blocos */
- Z.cards=(A,B)=>{const w=(CW-6)/2,prep=X=>X.rows.filter(r=>r[1]).map(r=>[r[0],lines(r[1],w-30,9.5,r[2]),r[2]]),a=prep(A),b=prep(B),hh=L=>L.reduce((s,r)=>s+r[1].length*4.4+1.4,0),h=13+Math.max(hh(a),hh(b));
-  Z.need(h+4);[[A,a,M],[B,b,M+w+6]].forEach(([X,L,x])=>{d.setFillColor(...PC.bg);d.setDrawColor(...PC.ln);d.rect(x,Z.y,w,h,'FD');d.setFillColor(...PC.ac);d.rect(x,Z.y,w,1.2,'F');tx(X.t,x+3,Z.y+7,{b:1,s:8,g:1});let q=Z.y+12.5;L.forEach(r=>{tx(r[0],x+3,q,{s:8.5,g:1});r[1].forEach((t,i)=>tx(t,x+27,q+i*4.4,{s:9.5,b:r[2]}));q+=r[1].length*4.4+1.4})});Z.y+=h+7};
- Z.parties=(cli,v)=>Z.cards({t:'CLIENTE',rows:[['Nome',cli.nome,1],['CPF/CNPJ',cli.doc],['Telefone',cli.tel],['Endereço',cli.end]]},{t:'VEÍCULO',rows:[['Modelo',v.modelo,1],['Placa',v.placa,1],['Ano / Cor',[v.ano,v.cor].filter(Boolean).join('  ·  ')],['Km',v.km&&v.km+' km'],['Motor',v.motor],['Chassi',v.chassi]]});
- Z.sec=t=>{Z.need(20);d.setFillColor(...PC.ac);d.rect(M,Z.y-3.8,1.6,5.4,'F');tx(t.toUpperCase(),M+4,Z.y,{b:1,s:10});d.setDrawColor(...PC.ln);d.line(M,Z.y+2.2,W-M,Z.y+2.2);Z.y+=8};
- Z.table=(cols,rows)=>{const xs=[];let x=M;cols.forEach(k=>{xs.push(x);x+=k.w*CW});
+ Z.cards=(A,B)=>{const w=(CW-6)/2,prep=X=>X.rows.filter(r=>r[1]).map(r=>[r[0],lines(r[1],w-30,9.5,r[2]),r[2]]),a=prep(A),b=prep(B),hh=L=>L.reduce((s,r)=>s+r[1].length*4.4+1.4,0),h=(um?10:13)+Math.max(hh(a),hh(b));
+  Z.need(h+4);[[A,a,M],[B,b,M+w+6]].forEach(([X,L,x])=>{d.setFillColor(...PC.bg);d.setDrawColor(...PC.ln);d.rect(x,Z.y,w,h,'FD');d.setFillColor(...PC.ac);d.rect(x,Z.y,w,1.2,'F');tx(X.t,x+3,Z.y+7,{b:1,s:8,g:1});let q=Z.y+12.5;L.forEach(r=>{tx(r[0],x+3,q,{s:8.5,g:1});r[1].forEach((t,i)=>tx(t,x+27,q+i*4.4,{s:9.5,b:r[2]}));q+=r[1].length*4.4+1.4})});Z.y+=h+(u2?5:7)};
+ Z.parties=(cli,v)=>Z.cards({t:'CLIENTE',rows:[['Nome',cli.nome,1],['CPF/CNPJ',cli.doc],['Telefone',cli.tel],['Endereço',cli.end]]},{t:'VEÍCULO',rows:[['Modelo',v.modelo,1],['Placa',v.placa,1],['Ano / Cor',[v.ano,v.cor].filter(Boolean).join('  ·  ')],...(u2?[['Km / Motor',[v.km&&v.km+' km',v.motor].filter(Boolean).join('  ·  ')]]:[['Km',v.km&&v.km+' km'],['Motor',v.motor]]),['Chassi',v.chassi]]});
+ Z.sec=t=>{Z.need(20);d.setFillColor(...PC.ac);d.rect(M,Z.y-3.8,1.6,5.4,'F');tx(t.toUpperCase(),M+4,Z.y,{b:1,s:10});d.setDrawColor(...PC.ln);d.line(M,Z.y+2.2,W-M,Z.y+2.2);Z.y+=u2?3.8:um?4.6:8};
+ Z.table=(cols,rows)=>{const xs=[],ty=u2?4.2:4.8;let x=M;cols.forEach(k=>{xs.push(x);x+=k.w*CW});
   const ax=(k,i)=>k.a=='r'?xs[i]+k.w*CW-2:k.a=='c'?xs[i]+k.w*CW/2:xs[i]+2,al=k=>k.a=='r'?'right':k.a=='c'?'center':undefined;
   const head=()=>{d.setFillColor(...PC.dk);d.rect(M,Z.y,CW,7,'F');cols.forEach((k,i)=>tx(k.h.toUpperCase(),ax(k,i),Z.y+4.8,{b:1,s:7.5,c:PC.wh,a:al(k)}));Z.y+=7};
   Z.need(26);head();
   rows.forEach((r,ri)=>{const cells=r.map((v,i)=>{const m=Array.isArray(v)?v[0]:v,s=Array.isArray(v)?v[1]:'',w=cols[i].w*CW-4;return{m:lines(m,w,9.5,i==0),s:s?lines(s,w,8,0):[]}}),
-   h=Math.max(...cells.map(k=>k.m.length*4.4+k.s.length*3.6))+3.6;
+   h=Math.max(...cells.map(k=>k.m.length*4.4+k.s.length*3.6))+(u2?2.2:3.6);
    if(Z.need(h+1))head();
    if(ri%2==0){d.setFillColor(...PC.bg);d.rect(M,Z.y,CW,h,'F')}
-   cells.forEach((k,i)=>{const kk=cols[i];k.m.forEach((t,j)=>tx(t,ax(kk,i),Z.y+4.8+j*4.4,{b:i==0,s:9.5,a:al(kk)}));k.s.forEach((t,j)=>tx(t,ax(kk,i),Z.y+4.8+k.m.length*4.4+j*3.6,{s:8,g:1,a:al(kk)}))});
+   cells.forEach((k,i)=>{const kk=cols[i];k.m.forEach((t,j)=>tx(t,ax(kk,i),Z.y+ty+j*4.4,{b:i==0,s:9.5,a:al(kk)}));k.s.forEach((t,j)=>tx(t,ax(kk,i),Z.y+ty+k.m.length*4.4+j*3.6,{s:8,g:1,a:al(kk)}))});
    Z.y+=h});
-  d.setDrawColor(...PC.ln);d.line(M,Z.y,W-M,Z.y);Z.y+=8};
- Z.totals=(rows,label,val)=>{const x=W-M-84;Z.need(rows.length*6.4+22);rows.forEach(r=>{tx(r[0],x+3,Z.y+4,{s:9.5,g:1});tx(r[1],W-M-3,Z.y+4,{s:9.5,a:'right'});Z.y+=6.4});
-  d.setFillColor(...PC.dk);d.rect(x,Z.y+1,84,10.5,'F');d.setFillColor(...PC.ac);d.rect(x,Z.y+1,1.6,10.5,'F');tx(label,x+5,Z.y+8,{b:1,s:10.5,c:PC.wh});tx(val,W-M-3,Z.y+8.2,{b:1,s:12.5,c:PC.ac,a:'right'});Z.y+=18};
- Z.note=(t,s)=>{if(!s)return;const L=lines(s,CW-8,9.5,0);Z.need(L.length*4.4+16);tx(t.toUpperCase(),M+1,Z.y,{b:1,s:7.5,g:1});Z.y+=2.5;const h=L.length*4.4+5;d.setFillColor(...PC.bg);d.setDrawColor(...PC.ln);d.rect(M,Z.y,CW,h,'FD');L.forEach((l,i)=>tx(l,M+3,Z.y+5.2+i*4.4,{s:9.5}));Z.y+=h+6};
- Z.sign=(l,r)=>{Z.need(42);const y=Z.y+24;d.setDrawColor(...PC.tx);d.setLineWidth(.3);
+  d.setDrawColor(...PC.ln);d.line(M,Z.y,W-M,Z.y);Z.y+=u2?6:um?7:8};
+ Z.totals=(rows,label,val)=>{const x=W-M-84;const rh=u2?5:6.4;if(um)Z.y-=u2?5:4;Z.need(rows.length*rh+(um?14:22));rows.forEach(r=>{tx(r[0],x+3,Z.y+4,{s:9.5,g:1});tx(r[1],W-M-3,Z.y+4,{s:9.5,a:'right'});Z.y+=rh});
+  d.setFillColor(...PC.dk);d.rect(x,Z.y+1,84,10.5,'F');d.setFillColor(...PC.ac);d.rect(x,Z.y+1,1.6,10.5,'F');tx(label,x+5,Z.y+8,{b:1,s:10.5,c:PC.wh});tx(val,W-M-3,Z.y+8.2,{b:1,s:12.5,c:PC.ac,a:'right'});Z.y+=u2?14.5:um?17:18};
+ Z.note=(t,s)=>{if(!s)return;const L=lines(s,CW-8,9.5,0);Z.need(L.length*4.4+16);tx(t.toUpperCase(),M+1,Z.y,{b:1,s:7.5,g:1});Z.y+=u2?2:2.5;const h=L.length*4.4+(u2?3.8:5);d.setFillColor(...PC.bg);d.setDrawColor(...PC.ln);d.rect(M,Z.y,CW,h,'FD');L.forEach((l,i)=>tx(l,M+3,Z.y+(u2?4.7:5.2)+i*4.4,{s:9.5}));Z.y+=h+(u2?5:6)};
+ Z.sign=(l,r)=>{const cz=um&&!c.assin&&!l.img&&!(r&&r.img);/* sem imagem de assinatura, basta o espaço para assinar à mão */Z.need(cz?(u2?21:26):42);const y=Z.y+(cz?(u2?11:15):24);d.setDrawColor(...PC.tx);d.setLineWidth(.3);
   const dr=(o,x0)=>{d.line(x0,y,x0+78,y);tx(o.n||'',x0+39,y+4.6,{b:1,s:9,a:'center'});tx(o.r||'',x0+39,y+9,{s:8.5,g:1,a:'center'});if(o.img)Z.img(o.img,x0+14,y-21,50,19);else if(o.sig&&c.assin)Z.img(c.assin,x0+14,y-21,50,19)};
   if(r){dr(l,M);dr(r,W-M-78)}else dr(l,W/2-39);d.setLineWidth(.2);Z.y=y+17};
  Z.photos=F=>{F.forEach((f,i)=>{const col=i%2;if(col==0)Z.need(78);const x=M+col*93;d.setDrawColor(...PC.ln);d.rect(x,Z.y,88,70);Z.img(f.src,x+1,Z.y+1,86,60);tx(((f.t||'')+(f.obs?' - '+f.obs:'')).slice(0,58),x+2,Z.y+66,{s:8,g:1});if(col==1||i==F.length-1)Z.y+=76})};
- Z.pay=(prazo)=>{const A={t:'PAGAMENTO'+(prazo?' E PRAZO':''),rows:[['Formas',c.pagto],['Prazo',prazo]]};
-  if(c.pix){Z.cards(A,{t:'PIX',rows:[['Chave',c.pix],['Tipo',c.pixtipo||'Telefone'],['Favorecido',c.pixnome]]});Z.note('Garantia',c.garantia)}
+ Z.pay=(prazo)=>{const gc=um&&c.pix&&String(c.garantia||'').length<=160,A={t:'PAGAMENTO'+(prazo?' E PRAZO':''),rows:[['Formas',c.pagto],['Prazo',prazo],['Garantia',gc&&c.garantia]]};
+  if(c.pix){Z.cards(A,{t:'PIX',rows:[['Chave',c.pix],['Tipo',c.pixtipo||'Telefone'],['Favorecido',c.pixnome]]});if(!gc)Z.note('Garantia',c.garantia)}
   else Z.cards(A,{t:'GARANTIA',rows:[['Condições',c.garantia]]})};
  Z.end=name=>{const N=d.getNumberOfPages();for(let i=1;i<=N;i++){d.setPage(i);if(opt&&opt.foot){opt.foot(i,N);continue}
   if(i>1){d.setFillColor(...PC.dk);d.rect(0,0,W,11,'F');d.setFillColor(...PC.ac);d.rect(0,11,W,.9,'F');tx(c.nome,M,7.2,{b:1,s:9,c:PC.wh});tx(title+'  '+num,W-M,7.2,{s:9,c:PC.ac,a:'right'})}
@@ -1045,12 +1049,15 @@ const itemTab=(Z,items)=>{const cols=[{h:'Descrição',w:.52},{h:'Qtd',w:.1,a:'c
  return[sv.length&&['Serviços',R(S1)],pc.length&&['Peças',R(S2)]].filter(Boolean)};
 async function genPDF(q){
  if(await noLib())return;await fpre(q);if(!q.items.length)return toast('Adicione ao menos um item');saveQuote(1);render();
- const cli=cl(q.cli),v=vh(q.veh),qv=Math.max(1,+(db.cfg&&db.cfg.qval)||7),Z=mkDoc('ORÇAMENTO',`Nº ${q.n}-${new Date().getFullYear()}`,['Emissão: '+D(today()),`Válido por ${qv} dias (até ${D(new Date(Date.now()+qv*864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10))})`,q.prazo&&'Prazo: '+q.prazo]);
- Z.parties(cli,v);const rows=itemTab(Z,q.items);if(+q.desc)rows.push(['Desconto','-'+R(q.desc)]);Z.totals(rows,'TOTAL',R(sum(q.items,q.desc)));
- Z.sec('Condições');Z.pay(q.prazo);Z.note('Observações',q.obs);
- Z.sign({n:Z.c.nome,r:Z.c.resp||'Oficina',sig:1},{n:cli.nome,r:'De acordo do cliente'});
- if(q.aprov)Z.tx(`Aprovado por ${q.aprov.nome} em ${D(q.aprov.data)}`,Z.W/2,Z.y,{s:9,g:1,a:'center'});Z.y+=8;
- const F=q.fotos||[];if(F.length){Z.sec('Fotos');Z.photos(F)}
+ const cli=cl(q.cli),v=vh(q.veh),qv=Math.max(1,+(db.cfg&&db.cfg.qval)||7),meta=[`Nº ${q.n}-${new Date().getFullYear()}`,['Emissão: '+D(today()),`Válido por ${qv} dias (até ${D(new Date(Date.now()+qv*864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10))})`,q.prazo&&'Prazo: '+q.prazo]];
+ /* 2.76.0: orçamento em uma página, com o problema relatado no alto. Se não couber, monta de novo mais apertado; só passa para a página 2 com muitos itens ou fotos */
+ const monta=um=>{const Z=mkDoc('ORÇAMENTO',meta[0],meta[1],{um});
+  Z.parties(cli,v);Z.note('Problema relatado e observações',q.obs);if(q.obs)Z.y+=1;
+  const rows=itemTab(Z,q.items);if(+q.desc)rows.push(['Desconto','-'+R(q.desc)]);Z.totals(rows,'TOTAL',R(sum(q.items,q.desc)));
+  Z.pay(q.prazo);Z.sign({n:Z.c.nome,r:Z.c.resp||'Oficina',sig:1},{n:cli.nome,r:'De acordo do cliente'});
+  if(q.aprov)Z.tx(`Aprovado por ${q.aprov.nome} em ${D(q.aprov.data)}`,Z.W/2,Z.y-3,{s:9,g:1,a:'center'});Z.y+=8;return Z};
+ let Z=monta(1);if(Z.d.getNumberOfPages()>1)Z=monta(2);
+ const F=q.fotos||[];if(F.length){Z.need(88);/* o título não fica sozinho no fim da página */Z.sec('Fotos');Z.photos(F)}
  await Z.end(`Orcamento-${q.n}-${(cli.nome||'cliente').replace(/[^\w]+/g,'_')}`)}
 async function genOS(o){
  if(await noLib())return;await fpre(o);const cli=cl(o.cli),v=vh(o.veh),Z=mkDoc('ORDEM DE SERVIÇO','Nº '+o.num,[o.aberta&&'Entrada: '+D(o.aberta),'Situação: '+o.status,o.mec&&'Mecânico: '+o.mec]);
@@ -1975,7 +1982,7 @@ addEventListener('appinstalled',()=>{INST=null;toast('App instalado');if(typeof 
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const SWW=navigator.serviceWorker,tinha=!!SWW.controller;let RL=false;
  SWW.addEventListener('controllerchange',()=>{if(!tinha||RL)return;RL=true;try{if(DIRTY){clearTimeout(TS);push()}}catch(x){}try{toast('Atualizando para a nova versão...')}catch(x){}setTimeout(()=>location.reload(),600)});
  addEventListener('load',()=>SWW.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>r.update().catch(()=>{});setInterval(up,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')up()})}).catch(()=>{}))}
-const APP_VER='2.75.0';
+const APP_VER='2.76.0';
 (function(){const f=document.getElementById('ver');if(f)f.textContent='Fio-Mar Gestor · versão '+APP_VER;document.title=document.title})();
 boot();
 </script>

@@ -217,8 +217,15 @@ G.kitRen=function(id){const k=KT().find(x=>x.id==id);if(!k)return;modal('Renomea
 G.kitDel=function(id){db.kits=KT().filter(x=>x.id!=id);save();kitsGer();toast('Kit excluído')};
 
 /* ---------- 9) orçamento e O.S. juntos ---------- */
-G.approve=approve=function(){saveQuote(1);modal('Aceite do cliente',[['nome','Nome de quem aprova (assinatura)','text',0,1]],{},f=>{Object.assign(S.q,{status:'Aprovado',aprov:{nome:f.nome,data:today()}});
-  if(!S.q.os){saveQuote(1);makeOS();const o=od(S.q.os);toast('Orçamento aprovado · O.S. '+(o&&o.num||'')+' aberta com os itens');return}saveQuote();if(S.q.daos)osTira(S.q);render()},`<p class="muted">${TERMOS}</p>`)};
+/* 2.76.0: aprovar com um toque. O nome do cliente do orçamento já vale como quem aprovou; a barra traz Desfazer.
+   Quando quem aprovou foi outra pessoa (ou o cadastro está sem nome), o nome continua sendo pedido. */
+function aprova(nome){const q=S.q;Object.assign(q,{status:'Aprovado',aprov:{nome,data:today()}});
+ if(!q.os||!od(q.os)){saveQuote(1);makeOS();const o=od(q.os);if(o)toast('Aprovado por '+nome+' · O.S. '+(o.num||'')+' aberta com os itens');return}
+ saveQuote();const f=q.daos?osTira(q):'';render();toast('Aprovado por '+nome+' · O.S. '+od(q.os).num+(f?' · saiu dela o que o cliente não aprovou: '+f:''))}
+const aprovaD=nome=>{const id=S.q.id;typeof desfazivel=='function'?desfazivel(()=>aprova(nome),'',()=>editQuote(id)):aprova(nome)};
+G.approve=approve=function(){const q=S.q;if(!q)return;if(!q.cli)return toast('Escolha ou cadastre o cliente');const n=String(cl(q.cli).nome||'').trim();if(!n)return aprovaOutro();saveQuote(1);aprovaD(n)};
+G.aprovaOutro=function(){const q=S.q;if(!q)return;if(!q.cli)return toast('Escolha ou cadastre o cliente');saveQuote(1);
+ modal('Quem aprovou?',[['nome','Nome de quem aprovou','text',0,1]],{},f=>{const n=String(f.nome||'').trim();if(!n)return toast('Informe o nome de quem aprovou');aprovaD(n)},`<p class="muted">${TERMOS}</p>`)};
 const _saveQuote=saveQuote;G.saveQuote=saveQuote=function(quiet){const q=S.q;if(quiet||!q||!q.os||q.status!='Aprovado')return _saveQuote(quiet);
  const o=od(q.os);if(!o||!o.id)return _saveQuote(quiet);_saveQuote(1);const Df=qDif(q,o);if(!Df.tem)return toast('Orçamento salvo');
  const arrisca=qNF(o)||['Concluída','Entregue'].includes(o.status)||Df.alt.some(([x,n])=>x.baixa&&(String(x.pid||'')!==String(n.pid||'')||(+x.q||0)!==(+n.q||0)));
@@ -230,9 +237,9 @@ G.osOrcBtn=function(o,sm){const q=osQ(o),c=sm?'sm ':'';
  if(q&&q.status=='Aprovado')return`<button class="${c}" onclick="editQuote('${q.id}')">Orçamento Nº ${e(q.n)}</button>`;
  return q?`<button class="${c}${q.status=='Aprovado'?'':'pr'}" onclick="osOrc('${o.id}')">Orçamento Nº ${e(q.n)} · ${e(q.status=='Rascunho'?'abrir':q.status)}</button>`:`<button class="${c}pr" onclick="osOrc('${o.id}')">Fazer orçamento</button>`};
 /* aprovado: o que o cliente tirou do orçamento sai da O.S. (a peça volta ao estoque) */
-function osTira(q){const o=od(q.os);if(!o||!o.id||qNF(o))return;const qk=new Set((q.items||[]).map(qKey)),fora=(o.items||[]).filter(i=>!qk.has(qKey(i)));if(!fora.length)return;
+function osTira(q){const o=od(q.os);if(!o||!o.id||qNF(o))return'';const qk=new Set((q.items||[]).map(qKey)),fora=(o.items||[]).filter(i=>!qk.has(qKey(i)));if(!fora.length)return'';
  fora.forEach(i=>{if(i.baixa&&i.pid&&(+i.q||0)>0)MV().push({id:uid(),pid:i.pid,tipo:'E',q:+i.q,data:today(),obs:'Cliente não aprovou · O.S. '+o.num})});
- o.items=o.items.filter(i=>!fora.includes(i));save();setTimeout(()=>toast('Saiu da O.S. '+o.num+' (cliente não aprovou): '+fora.map(i=>i.d).join(', ')),1600)}
+ o.items=o.items.filter(i=>!fora.includes(i));save();return fora.map(i=>i.d).join(', ')}
 /* começar orçamento já com cliente e carro */
 G.novoOrc=function(cli,veh){editQuote();S.q.cli=cli||'';S.q.veh=veh||'';render()};
 /* orçamento aprovado em que o carro vem outro dia: marcar na agenda */
@@ -313,27 +320,52 @@ const pixLimpa=(ch,tp)=>{const s=String(ch||'').trim();if(!s)return'';if(/@/.tes
  if(/telefone|celular|cpf|cnpj/i.test(tp||'')||/^[\d\s().\/+-]+$/.test(s)){const d=s.replace(/\D/g,'');return d?(/^\+/.test(s)?'+':'')+d:s}return s};
 G.pixLimpa=pixLimpa;
 const pixCfg=()=>{const c=db.cfg||{};return{ch:pixLimpa(c.pix,c.pixtipo||'Telefone'),tp:c.pixtipo||'Telefone',nome:String(c.pixnome||c.razao||c.nome||'').trim(),banco:String(c.pixbanco||'').trim()}};
+/* 2.76.0: Pix copia e cola com o valor dentro (BR Code estático do Banco Central, manual do Pix: campos com tamanho e CRC16 no fim).
+   A chave vai no formato do Banco Central: telefone +55..., CPF e CNPJ só o número, e-mail em minúsculas, aleatória com os traços.
+   Se a chave não combinar com o tipo cadastrado, devolve vazio e a tela fica como antes, só com a chave: melhor não gerar do que cobrar errado. */
+const pixDV=(s,P)=>{const r=P.reduce((t,p,i)=>t+(s.charCodeAt(i)-48)*p,0)%11;return r<2?0:11-r};
+const cpfOk=d=>/^\d{11}$/.test(d)&&!/^(\d)\1+$/.test(d)&&pixDV(d,[10,9,8,7,6,5,4,3,2])==+d[9]&&pixDV(d,[11,10,9,8,7,6,5,4,3,2])==+d[10];
+const cnpjOk=d=>/^[A-Z\d]{12}\d\d$/.test(d)&&!/^(\d)\1+$/.test(d)&&pixDV(d,[5,4,3,2,9,8,7,6,5,4,3,2])==+d[12]&&pixDV(d,[6,5,4,3,2,9,8,7,6,5,4,3,2])==+d[13];
+const pixChave=(ch,tp)=>{const s=String(ch||'').trim(),t=String(tp||'Telefone');if(!s)return'';
+ if(/e-?mail/i.test(t)||/@/.test(s)){const m=s.replace(/\s+/g,'').toLowerCase();return/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)&&/^[\x21-\x7e]+$/.test(m)&&m.length<=77?m:''}
+ if(/aleat/i.test(t)){const h=s.replace(/[^0-9a-f]/gi,'').toLowerCase();return h.length==32&&/^[0-9a-f\s-]+$/i.test(s)?h.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5'):''}
+ if(/cpf|cnpj/i.test(t)){const d=s.toUpperCase().replace(/[^A-Z\d]/g,'');return cpfOk(d)||cnpjOk(d)?d:''}
+ if(/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(s))return'';/* CPF guardado como telefone */
+ let d=s.replace(/\D/g,'').replace(/^0+/,'');if(d.length>=12&&d.startsWith('55'))d=d.slice(2);
+ return/^[1-9][1-9]9\d{8}$/.test(d)||/^[1-9][1-9][2-5]\d{7}$/.test(d)?'+55'+d:''};
+/* nome e cidade do código: sem acento, no máximo 25 e 15 letras, cortando em palavra inteira */
+const pixTxt=(t,n)=>{const s=String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 .-]/g,' ').replace(/\s+/g,' ').trim();if(s.length<=n)return s;
+ const c=s.slice(0,n+1),i=c.lastIndexOf(' ');return(i>0?c.slice(0,i):s.slice(0,n)).trim()};
+const pixCRC=s=>{let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let k=0;k<8;k++)c=c&0x8000?(c<<1^0x1021)&0xFFFF:c<<1&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')};
+G.pixCodigo=function(valor){const c=db.cfg||{},k=pixChave(c.pix,c.pixtipo),v=Math.round((+valor||0)*100)/100;if(!k||!(v>0)||v>=1e10)return'';
+ const f=(id,x)=>id+String(x.length).padStart(2,'0')+x,nome=pixTxt(c.pixnome||c.razao||c.nome,25)||'OFICINA',cid=pixTxt(String(c.cidade||'').split(/[,/|(\d]|\s[-–]\s/)[0],15)||'BRASIL';
+ const s=f('00','01')+f('26',f('00','br.gov.bcb.pix')+f('01',k))+f('52','0000')+f('53','986')+f('54',v.toFixed(2))+f('58','BR')+f('59',nome)+f('60',cid)+f('62',f('05','***'))+'6304';return s+pixCRC(s)};
+const pixTemCod=()=>!!pixCodigo(1);
+const pixValor=()=>{const i=$q('#pxval');return i?nBR(i.value)||0:0};
+G.pixCopiaCod=function(b){const t=pixCodigo(pixValor());if(!t)return toast('Informe o valor a cobrar');pixCopia(b,t)};
 G.pixCopia=function(b,t){const ok=()=>{const o=b.innerHTML;b.classList.add('ok');b.innerHTML=svgi('ok')+' Copiado';setTimeout(()=>{b.classList.remove('ok');b.innerHTML=o},1600)};
  try{navigator.clipboard.writeText(t).then(ok,()=>{pixSel(t);toast('Segure o texto para copiar')})}catch(x){pixSel(t)}};
 function pixSel(t){try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}catch(x){}}
 G.pixCobra=function(id){const o=od(id);if(!o||!o.id)return;const P=pixCfg();
  if(!P.ch)return sheet('Cobrar com Pix',`<p>A chave Pix da oficina ainda não foi cadastrada.</p><div class="bar" style="margin:12px 0 0"><button type="button" class="pr" onclick="closeM();PXV='${o.id}';editCfg()">Cadastrar a chave Pix</button></div>`);
  const rest=Math.max(0,oTot(o)-paid(o)),c=cl(o.cli);
- const lin=(k,rot,val,ico)=>`<div class="pxl"><div class="pxi">${svgi(ico)}</div><div class="pxt"><small>${rot}</small><b data-k="${k}">${e(val)}</b></div><button type="button" class="sm pxc" onclick="pixCopia(this,this.closest('.pxl').querySelector('b').innerText)">${svgi('copia')} Copiar</button></div>`;
+ const tem=pixTemCod(),lin=(k,rot,val,ico)=>`<div class="pxl"><div class="pxi">${svgi(ico)}</div><div class="pxt"><small>${rot}</small><b data-k="${k}">${e(val)}</b></div><button type="button" class="sm pxc" onclick="pixCopia(this,this.closest('.pxl').querySelector('b').innerText)">${svgi('copia')} Copiar</button></div>`;
+ const linCh=lin('ch','Chave Pix ('+e(P.tp)+')',P.ch,'pix');
  sheet('Cobrar com Pix',`<p class="muted" style="margin:-4px 0 10px">O.S. ${e(o.num)} · ${e(c.nome||'')}</p>
  <label class="pxv">Valor a cobrar<input id="pxval" inputmode="decimal" data-num="1" value="${nShow(rest)}" oninput="pixVal()"></label>
- <div class="pxbox">${lin('ch','Chave Pix ('+e(P.tp)+')',P.ch,'pix')}${lin('v','Valor',R(rest),'ospag')}${P.nome?lin('n','Nome do favorecido',P.nome,'clients'):''}${P.banco?lin('b','Banco',P.banco,'banco'):''}</div>
+ <div class="pxbox">${tem?`<div class="pxl"><div class="pxi">${svgi('pix')}</div><div class="pxt"><small>Pix copia e cola</small><b data-k="cc" class="pxcc">${e(pixCodigo(rest)||'Informe o valor')}</b></div><button type="button" class="sm pxc" onclick="pixCopiaCod(this)">${svgi('copia')} Copiar</button></div>`:''}${tem?'':linCh}${lin('v','Valor',R(rest),'ospag')}${P.nome?lin('n','Nome do favorecido',P.nome,'clients'):''}${tem?linCh:''}${P.banco?lin('b','Banco',P.banco,'banco'):''}</div>
+ ${tem?'':`<p class="muted" style="margin:8px 0 0">O Pix copia e cola não saiu porque a chave não combina com o tipo "${e(P.tp)}". Confira em <a href="#" onclick="closeM();PXV='${o.id}';editCfg();return false">Dados da oficina</a>.</p>`}
  ${P.banco?'':`<p class="muted" style="font-size:13px;margin:6px 0 0">Para mostrar o banco, preencha "Banco do PIX" em <a href="#" onclick="closeM();PXV='${o.id}';editCfg();return false">Dados da oficina</a>.</p>`}
  <h3 class="pxh">Mandar para o cliente no WhatsApp</h3>
- <div class="bar" style="margin:0"><button type="button" class="wa" onclick="pixWa('${o.id}',0)">1. Mandar os dados</button><button type="button" class="wa" onclick="pixWa('${o.id}',1)">2. Mandar só a chave</button></div>
- <p class="muted" style="font-size:13px;margin:8px 0 0">A segunda mensagem tem só a chave: o cliente segura em cima, copia e cola no banco, sem apagar nada.</p>`,'pxsh')};
+ <div class="bar" style="margin:0"><button type="button" class="wa" onclick="pixWa('${o.id}',0)">1. Mandar os dados</button>${tem?`<button type="button" class="wa" onclick="pixWa('${o.id}',2)">2. Mandar o copia e cola</button>`:''}<button type="button" class="${tem?'':'wa'}" onclick="pixWa('${o.id}',1)">${tem?'':'2. '}Mandar só a chave</button></div>
+ <p class="muted" style="font-size:13px;margin:8px 0 0">${tem?'A segunda mensagem tem só o código: o cliente segura em cima, copia e cola no banco, e o valor já aparece preenchido.':'A segunda mensagem tem só a chave: o cliente segura em cima, copia e cola no banco, sem apagar nada.'}</p>`,'pxsh')};
 /* depois de salvar os dados da oficina, volta para o Pix */
 G.PXV=null;const _rPx=render;G.render=render=function(...a){const r=_rPx(...a);if(PXV&&!$q('#modal .ov')){const id=PXV;PXV=null;if(pixCfg().ch&&S.v=='order')setTimeout(()=>pixCobra(id),50)}return r};
 const _gPx=go;G.go=go=function(...a){PXV=null;return _gPx(...a)};
-G.pixVal=function(){const i=$q('#pxval'),b=$q('.pxbox [data-k=v]');if(i&&b)b.innerText=R(nBR(i.value)||0)};
+G.pixVal=function(){const i=$q('#pxval'),b=$q('.pxbox [data-k=v]');if(i&&b)b.innerText=R(nBR(i.value)||0);const k=$q('.pxbox [data-k=cc]');if(i&&k)k.innerText=pixCodigo(nBR(i.value)||0)||'Informe o valor'};
 G.pixWa=function(id,soCh){const o=od(id),c=cl(o.cli),P=pixCfg(),i=$q('#pxval'),v=i?nBR(i.value)||0:Math.max(0,oTot(o)-paid(o));
- if(soCh)return wa(c.tel,P.ch);
- wa(c.tel,[`Olá, ${(c.nome||'').split(' ')[0]}! Segue o Pix para pagamento da O.S. Nº ${o.num}${o.veh?' ('+vlabel(vh(o.veh))+')':''}:`,'',`*Valor:* ${R(v)}`,`*Chave Pix (${P.tp}):*`,P.ch,P.nome?`*Nome:* ${P.nome}`:'',P.banco?`*Banco:* ${P.banco}`:'','','Vou mandar a chave sozinha na próxima mensagem, para facilitar copiar.','',empNome()].filter((x,k,a)=>x!==''||a[k-1]!=='').join('\n'))};
+ if(soCh==1)return wa(c.tel,P.ch);const cod=pixCodigo(v);if(soCh==2)return cod?wa(c.tel,cod):toast('Informe o valor a cobrar');
+ wa(c.tel,[`Olá, ${(c.nome||'').split(' ')[0]}! Segue o Pix para pagamento da O.S. Nº ${o.num}${o.veh?' ('+vlabel(vh(o.veh))+')':''}:`,'',`*Valor:* ${R(v)}`,`*Chave Pix (${P.tp}):*`,P.ch,P.nome?`*Nome:* ${P.nome}`:'',P.banco?`*Banco:* ${P.banco}`:'','',cod?'Vou mandar o Pix copia e cola na próxima mensagem. É só copiar e colar no app do banco: o valor já vai preenchido.':'Vou mandar a chave sozinha na próxima mensagem, para facilitar copiar.','',empNome()].filter((x,k,a)=>x!==''||a[k-1]!=='').join('\n'))};
 const _cssPx=document.createElement('style');_cssPx.textContent=`
 button.pix{background:color-mix(in srgb,#32BCAD 18%,transparent);color:#32BCAD;border-color:color-mix(in srgb,#32BCAD 55%,transparent)}button.pix svg{width:17px;height:17px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2}
 .pxv{margin:0 0 10px}
@@ -342,6 +374,7 @@ button.pix{background:color-mix(in srgb,#32BCAD 18%,transparent);color:#32BCAD;b
 .pxi{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--hi) 14%,transparent);color:var(--hi)}.pxl:first-child .pxi{background:color-mix(in srgb,#32BCAD 20%,transparent);color:#32BCAD}
 .pxi svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
 .pxt{flex:1;min-width:0}.pxt small{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.pxt b{display:block;font-size:17px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.pxt .pxcc{font-size:13px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .pxc{flex:none;margin:0}.pxc svg{width:15px;height:15px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2}.pxc.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
 .pxh{font-size:13px;margin:16px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}`;document.head.appendChild(_cssPx);
 
