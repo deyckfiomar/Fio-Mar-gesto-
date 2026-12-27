@@ -16,14 +16,16 @@ G.finModo=()=>{try{return localStorage.getItem('fm_finmodo')=='conc'?'conc':'cai
 G.finModoSet=v=>{try{localStorage.setItem('fm_finmodo',v)}catch(x){}render()};
 /* todos os dias de um mês, já somados */
 function mesDias(m){const cx=finModo()=='caixa';const n=dim(m),fx=fixoDia(m),L=[];
- for(let i=1;i<=n;i++)L.push({d:m+'-'+String(i).padStart(2,'0'),os:[],fat:0,custo:0,av:0,avL:[],fx,rec:0,pg:[],conc:[],fatc:0,tx:0});
+ for(let i=1;i<=n;i++)L.push({d:m+'-'+String(i).padStart(2,'0'),os:[],fat:0,custo:0,av:0,avL:[],fx,rec:0,pg:[],cd:[],conc:[],fatc:0,tx:0});
  const at=d=>{d=String(d||'');return d.slice(0,7)==m?L[+d.slice(8,10)-1]:null};
  db.orders.forEach(o=>{const tot=oTot(o),cst=cOS(o);if(done(o)){const x=at(ocDia(o));if(x){x.conc.push(o);x.fatc+=tot;if(!cx){x.os.push(o);x.fat+=tot;x.custo+=cst}}}
   (o.pags||[]).forEach(p=>{const x=at(p.data);if(!x)return;const v=+p.valor||0,c=tot>0?cst*Math.min(1,v/tot):0;x.rec+=v;x.tx+=+p.taxa||0;x.pg.push({o,p,c});
    /* pelo recebimento: cada pagamento traz a parte dele do custo da O.S. */
    if(cx){x.fat+=v;x.custo+=c;if(!x.os.includes(o))x.os.push(o)}})});
  DP().forEach(d=>{if(d.rec!='1'){const x=at(d.data);if(x){x.av+=+d.valor||0;x.avL.push(d)}}});
- L.forEach(x=>{x.bruto=x.fat-x.custo;x.dsp=x.av+x.fx+x.tx;x.liq=x.bruto-x.dsp;x.mov=x.os.length||x.avL.length||x.pg.length});return L}
+ /* 2.77.0: casos a distância entram no dia do Pix; a devolução sai no dia dela */
+ if(typeof casosCaixa=='function')casosCaixa().forEach(c=>{const x=at(c.dia);if(!x)return;const v=+c.valor||0;x.cd.push(c);if(c.tipo=='pago'){x.rec+=v;x.fat+=v}else x.av+=v});
+ L.forEach(x=>{x.bruto=x.fat-x.custo;x.dsp=x.av+x.fx+x.tx;x.liq=x.bruto-x.dsp;x.mov=x.os.length||x.avL.length||x.pg.length||x.cd.length});return L}
 G.finMesDias=mesDias;
 G.finDiaDados=d=>mesDias(d.slice(0,7))[+d.slice(8,10)-1];
 G.finHoje=()=>{const x=finDiaDados(today());return x?x.liq:0};
@@ -44,7 +46,7 @@ function grafico(L,sel,met,hoje){const W=360,H=176,pl=34,pr=4,pt=10,pb=22,pw=W-p
 
 G.finDia=function(){const hoje=today();let d=S.f.fd||hoje;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>hoje)d=hoje;
  const m=d.slice(0,7),L=mesDias(m),x=L[+d.slice(8,10)-1],met=METS().some(k=>k[0]==S.f.fm)?S.f.fm:'liq',
-  V=L.filter(y=>y.d<=hoje),T=k=>V.reduce((a,y)=>a+y[k],0),trab=V.filter(y=>y.os.length),neg=V.filter(y=>y.liq<0&&y.mov).length,
+  V=L.filter(y=>y.d<=hoje),T=k=>V.reduce((a,y)=>a+y[k],0),trab=V.filter(y=>y.os.length||y.cd.some(c=>c.tipo=='pago')),neg=V.filter(y=>y.liq<0&&y.mov).length,
   best=trab.slice().sort((a,b)=>b.liq-a.liq)[0],liqM=T('liq'),
   nome=d==hoje?'Hoje':d==addD(hoje,-1)?'Ontem':'',dt=new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),
   kpi=(l,v,sub,c)=>`<div class="kpi" style="--c:${c}"><span>${l}</span><div class="num">${v}</div>${sub?`<small class="muted">${sub}</small>`:''}</div>`,
@@ -57,7 +59,7 @@ G.finDia=function(){const hoje=today();let d=S.f.fd||hoje;if(!/^\d{4}-\d{2}-\d{2
   <small class="fdct">${cx?`Recebeu ${R(x.fat)}`:`Faturou ${R(x.fat)}`}${x.custo?` − custo de peças e terceiros ${R(x.custo)}`:''}${x.av?` − despesas do dia ${R(x.av)}`:''}${x.tx?` − taxas de cartão ${R(x.tx)}`:''}${x.fx>0?` − custo fixo do dia ${R(x.fx)}`:''}</small>
   ${!x.fat&&x.fx>0?`<small>${cx?'Nenhum pagamento recebido neste dia':'Nenhuma O.S. concluída neste dia'}: o valor negativo é só o custo fixo (despesas de todo mês ÷ ${dim(m)} dias).</small>`:''}${cx&&arec>0?`<small>Concluído neste dia e ainda a receber: <b>${R(arec)}</b>. Entra no lucro do dia em que o cliente pagar.</small>`:''}${!cx&&x.rec&&!x.fat?`<small>Recebeu ${R(x.rec)} de O.S. concluída em outro dia: esse lucro está contado no dia da conclusão.</small>`:''}</div>
  <div class="fdmo"><small>Contar o lucro no dia</small><div class="seg" role="group"><button type="button" class="${cx?'on':''}" aria-pressed="${cx}" onclick="finModoSet('caixa')">em que recebi</button><button type="button" class="${cx?'':'on'}" aria-pressed="${!cx}" onclick="finModoSet('conc')">em que concluí a O.S.</button></div></div>
- <div class="kpis fdk">${kpi(cx?'Recebeu':'Faturou',R(x.fat),cx?(x.pg.length?plural(x.pg.length,'pagamento','pagamentos'):'nenhum pagamento'):(x.os.length?plural(x.os.length,'O.S. concluída','O.S. concluídas'):''),`#2F6FB0`)}${kpi('Lucro bruto',R(x.bruto),x.fat?'margem '+mg+'%':(cx?'recebido':'faturado')+' − custo das peças','#F5B700')}
+ <div class="kpis fdk">${kpi(cx?'Recebeu':'Faturou',R(x.fat),cx?(n=>n?plural(n,'pagamento','pagamentos'):'nenhum pagamento')(x.pg.length+x.cd.filter(c=>c.tipo=='pago').length):(x.os.length?plural(x.os.length,'O.S. concluída','O.S. concluídas'):''),`#2F6FB0`)}${kpi('Lucro bruto',R(x.bruto),x.fat?'margem '+mg+'%':(cx?'recebido':'faturado')+' − custo das peças','#F5B700')}
   ${kpi('Despesas',R(x.dsp),x.dsp?`do dia ${R(x.av)} · fixas ${R(x.fx)}${x.tx?' · cartão '+R(x.tx):''}`:'nenhuma','#B4472E')}${cx?kpi('O.S. concluídas',R(x.fatc),x.conc.length?plural(x.conc.length,'O.S.','O.S.')+(arec>0?' · falta receber '+R(arec):''):'nenhuma','#17A2B8'):kpi('Recebido',R(x.rec),x.pg.length?plural(x.pg.length,'pagamento','pagamentos'):'nenhum pagamento','#17A2B8')}</div>
  <div class="seg fds" role="group">${METS().map(([k,,t])=>`<button type="button" class="${met==k?'on':''}" aria-pressed="${met==k}" onclick="setF('fm','${k}')">${t}</button>`).join('')}</div>
  ${grafico(L,d,met,hoje)}
@@ -67,6 +69,7 @@ G.finDia=function(){const hoje=today();let d=S.f.fd||hoje;if(!/^\d{4}-\d{2}-\d{2
  <details class="fdd" ${S.f.fdx?'open':''} ontoggle="S.f.fdx=this.open?1:0"><summary>Detalhes do dia ${D(d).slice(0,5)}</summary>
   ${x.conc.length?'<h3>O.S. concluídas</h3>'+x.conc.map(rowOS).join(''):''}
   ${x.pg.length?'<h3>Pagamentos recebidos</h3>'+x.pg.map(({o,p,c})=>`<div class="row" onclick="go('order','${o.id}','pag')"><div>O.S. ${e(o.num)} · ${e(cl(o.cli).nome||'')}<small>${e(p.forma||'')}${p.forma=='Parcelado'?' em '+p.parc+'x':''}${+p.taxa>0?' · taxa '+R(p.taxa):''}${+p.cob>0?' · '+R(p.cob)+' no cartão, taxa do cliente':''}</small></div><div class="r"><b>${R(p.valor)}</b>${c?`<small>custo ${R(c)}</small>`:''}</div></div>`).join(''):''}
+  ${x.cd.length?'<h3>Casos a distância</h3>'+x.cd.map(c=>`<div class="row" onclick="go('casos')"><div>Caso nº ${+c.num}<small>${c.tipo=='pago'?'Pix recebido':'dinheiro devolvido'}</small></div><div class="r"><b>${c.tipo=='pago'?'':'− '}${R(c.valor)}</b></div></div>`).join(''):''}
   ${x.avL.length?'<h3>Despesas do dia</h3>'+x.avL.map(rowDesp).join(''):''}
   ${x.mov?'':'<p class="muted" style="margin:8px 0">Sem movimento neste dia.</p>'}
   <div class="bar" style="margin:10px 0 0"><button type="button" class="sm" onclick="editDesp(null,{data:'${d}'})">+ Despesa neste dia</button></div></details>

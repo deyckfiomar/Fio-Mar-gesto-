@@ -159,13 +159,15 @@ const fchDe=d=>FCH().find(x=>x.d==d);
 const ymdL=s=>{if(!s)return'';const t=new Date(s);if(isNaN(t))return String(s).slice(0,10);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
 const fmF=f=>f=='PIX'?'Pix':f;
 function fechaDados(d){const pg=[],porF={};let rec=0,tx=0,din=0;db.orders.forEach(o=>(o.pags||[]).forEach(p=>{if(p.data==d){const v=+p.valor||0;rec+=v;tx+=+p.taxa||0;const f=p.forma||'Outros';porF[f]=(porF[f]||0)+v;if(/dinheiro/i.test(f))din+=v;pg.push({o,p})}}));
- let r7=0,n7=0;for(let i=1;i<=7;i++){const dd=addD(d,-i);let s=0;db.orders.forEach(o=>(o.pags||[]).forEach(p=>{if(p.data==dd)s+=+p.valor||0}));if(s>0){r7+=s;n7++}}
+ /* 2.77.0: casos a distância (só o dono vê) */
+ const cdT=typeof casosCaixa=='function'?casosCaixa():[],cd=cdT.filter(c=>c.dia==d);cd.forEach(c=>{if(c.tipo=='pago'){const v=+c.valor||0;rec+=v;porF.PIX=(porF.PIX||0)+v}});
+ let r7=0,n7=0;for(let i=1;i<=7;i++){const dd=addD(d,-i);let s=0;db.orders.forEach(o=>(o.pags||[]).forEach(p=>{if(p.data==dd)s+=+p.valor||0}));cdT.forEach(c=>{if(c.dia==dd&&c.tipo=='pago')s+=+c.valor||0});if(s>0){r7+=s;n7++}}
  const conc=db.orders.filter(o=>osFim(o)&&String(o.conc||'').slice(0,10)==d),fat=conc.reduce((a,o)=>a+oTot(o),0),arec=conc.reduce((a,o)=>a+resto(o),0),
   entr=db.orders.filter(o=>o.status=='Entregue'&&ymdL(o.stAt)==d),pat=db.orders.filter(o=>!osFim(o)),prontos=db.orders.filter(o=>o.status=='Concluída'),
-  dsp=(db.desp||[]).filter(x=>x.rec!='1'&&x.data==d),tdsp=dsp.reduce((a,x)=>a+(+x.valor||0),0),ents=db.orders.filter(o=>o.aberta==d),
+  dsp=(db.desp||[]).filter(x=>x.rec!='1'&&x.data==d).concat(cd.filter(c=>c.tipo!='pago').map(c=>({desc:'Devolução do caso a distância nº '+(+c.num),valor:c.valor}))),tdsp=dsp.reduce((a,x)=>a+(+x.valor||0),0),ents=db.orders.filter(o=>o.aberta==d),
   amL=AG().filter(a=>a.data==addD(d,1)&&a.status!='Cancelado').sort((a,b)=>String(a.hora).localeCompare(String(b.hora))),
   pecas=(db.peds||[]).filter(p=>p.status=='Enviado');
- return{rec,tx,din,porF,pg,conc,fat,arec,entr,pat,prontos,dsp,tdsp,ents,ent:ents.length,amL,am:amL.length,pecas,med:n7?r7/n7:0,
+ return{rec,tx,din,porF,pg,cd:cd.filter(c=>c.tipo=='pago'),conc,fat,arec,entr,pat,prontos,dsp,tdsp,ents,ent:ents.length,amL,am:amL.length,pecas,med:n7?r7/n7:0,
   liq:DONO()&&typeof finDiaDados=='function'?((finDiaDados(d)||{}).liq):null}}
 const fchVeh=o=>{const v=vh(o.veh),c=cl(o.cli);return[vlabel(v),c.nome].filter(Boolean).join(' · ')};
 const fchAg=a=>[a.hora,(cl(a.cli)||{}).nome,a.veh?vlabel(vh(a.veh)):'',a.svc].filter(Boolean).join(' · ');
@@ -192,7 +194,7 @@ G.fechaDia=function(d){d=d||today();const hj=today(),X=fechaDados(d),F=fchDe(d),
   <label class="fcin"><span>Quanto tem na gaveta (contei)</span><input id="fccon" inputmode="decimal" value="${cont!==''?String(cont).replace('.',','):''}" placeholder="0,00" oninput="fcCalc()"></label>
   <div id="fcres" class="fcres"></div>
   <label class="fcin fcobs"><span>Observação (opcional)</span><input id="fcobs" value="${e((F&&F.obs)||'')}" placeholder="Ex.: paguei o motoboy com dinheiro da gaveta"></label></details>`:'';
- const recL=X.pg.length?`<details class="fcd"><summary>Ver os ${plural(X.pg.length,'pagamento','pagamentos')}</summary>${X.pg.map(({o,p})=>`<button type="button" class="fcpg" onclick="closeM();go('order','${o.id}','pag')"><span>O.S. ${e(o.num)} · ${e((cl(o.cli)||{}).nome||'')}<small>${e(fmF(p.forma||''))}</small></span><b>${R(+p.valor||0)}</b></button>`).join('')}</details>`:'';
+ const recL=X.pg.length+X.cd.length?`<details class="fcd"><summary>Ver os ${plural(X.pg.length+X.cd.length,'pagamento','pagamentos')}</summary>${X.cd.map(c=>`<button type="button" class="fcpg" onclick="closeM();go('casos')"><span>Caso a distância nº ${+c.num}<small>Pix</small></span><b>${R(c.valor)}</b></button>`).join('')}${X.pg.map(({o,p})=>`<button type="button" class="fcpg" onclick="closeM();go('order','${o.id}','pag')"><span>O.S. ${e(o.num)} · ${e((cl(o.cli)||{}).nome||'')}<small>${e(fmF(p.forma||''))}</small></span><b>${R(+p.valor||0)}</b></button>`).join('')}</details>`:'';
  const mov=`<details class="fcd"><summary>Movimento do dia</summary>${ln('Carros que entraram',X.ent)}${X.ents.map(o=>`<small class="fcp">${e(fchVeh(o))}</small>`).join('')}
   ${ln('O.S. concluídas',X.conc.length+' · '+R(X.fat))}${X.conc.map(o=>`<small class="fcp">O.S. ${e(o.num)} · ${e(fchVeh(o))}</small>`).join('')}
   ${X.entr.length?ln('Carros entregues',X.entr.length):''}${X.tdsp>0?ln('Despesas do dia',R(X.tdsp),'#B4472E')+X.dsp.map(x=>`<small class="fcp">${e(x.desc||x.cat||'')} · ${R(+x.valor||0)}</small>`).join(''):''}</details>`;

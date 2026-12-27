@@ -17,7 +17,7 @@ async function reg(){const r=await Promise.race([navigator.serviceWorker.ready,n
 async function estado(){if(!suporta())return'nao';if(Notification.permission=='denied')return'neg';try{const r=await Promise.race([navigator.serviceWorker.ready,new Promise(ok=>setTimeout(()=>ok(null),3000))]);if(!r)return'off';return(await r.pushManager.getSubscription())?'on':'off'}catch(x){return'off'}}
 async function guarda(s){const j=s.toJSON(),k=j.keys||{};
  const{error}=await SB.from('push_subs').upsert({endpoint:j.endpoint,oficina_id:OF,email:String(SES.user.email||'').toLowerCase(),p256dh:k.p256dh||ab64(s.getKey('p256dh')),auth:k.auth||ab64(s.getKey('auth')),aparelho:aparelho()},{onConflict:'endpoint'});if(error)throw new Error(error.message)}
-async function atualiza(){const n=await estado();if(n!=AV){AV=n;if(S.v=='agenda'&&!$('#modal .ov'))render(1)}}
+async function atualiza(){const n=await estado();if(n!=AV){AV=n;if((S.v=='agenda'||S.v=='casos')&&!$('#modal .ov'))render(1)}}
 
 G.avLiga=async function(){if(!DONO())return;const b=$('#modal .pr');if(b){b.disabled=true;b.textContent='Ligando…'}
  try{if(!suporta())throw new Error('este navegador não aceita avisos');
@@ -30,11 +30,14 @@ G.avTeste=async function(quieto){try{const{data,error}=await SB.functions.invoke
   toast(data&&data.enviados?'Aviso de teste enviado. Deve chegar em alguns segundos.':'Nenhum aparelho recebeu o teste. Desligue e ligue os avisos de novo.')}
  catch(x){if(!quieto)toast('Não consegui mandar o teste (sem internet?)')}};
 G.avAbre=async function(){if(!DONO())return;const ant=AV;AV=await estado();if(ant!=AV)render(1);
- const txt='<p style="margin:0 0 10px">O celular avisa <b>30 minutos antes</b> de cada agendamento, com o carro, o cliente e o serviço. Funciona mesmo com o app fechado.</p>';
+ const txt=`<p style="margin:0 0 10px">O celular avisa <b>30 minutos antes</b> de cada agendamento, com o carro, o cliente e o serviço.${typeof casosCaixa=='function'?' Avisa também quando chega caso a distância, resposta ou resultado de um mecânico.':''} Funciona mesmo com o app fechado.</p>`;
  if(AV=='nao')return sheet('Avisos no celular',txt+`<p class="muted">Este navegador não aceita avisos. No Android, abra o app pelo <b>Chrome</b> ou pelo ícone instalado na tela inicial.</p>`);
  if(AV=='neg')return sheet('Avisos no celular',txt+`<p><b style="color:${KR}">As notificações estão bloqueadas para o app.</b> Para liberar:</p><ol style="margin:0 0 10px;padding-left:20px"><li>Abra as <b>Configurações</b> do Android.</li><li>Vá em <b>Apps</b>, escolha <b>Fio-Mar</b> (ou o Chrome) e toque em <b>Notificações</b>.</li><li>Ative e volte aqui.</li></ol><div class="bar" style="margin:0"><span class="sp"></span><button type="button" class="pr" onclick="avAbre()">Já liberei</button></div>`);
  if(AV=='on')return sheet('Avisos no celular',`<p style="margin:0 0 10px"><span class="p" style="--c:${KG}">${svgi('sino')} Ligados neste aparelho</span></p>`+txt+`<p class="muted" style="font-size:13px">Vale só para este aparelho. Para avisar também em outro celular, ligue lá também.</p><div class="bar" style="margin:12px 0 0"><button type="button" onclick="avDesliga()">Desligar</button><span class="sp"></span><button type="button" class="pr" onclick="avTeste()">Mandar um teste</button></div>`);
  sheet('Avisos no celular',txt+`<p class="muted" style="font-size:13px">O celular vai pedir permissão para mostrar notificações: toque em <b>Permitir</b>.</p><div class="bar" style="margin:12px 0 0"><button type="button" onclick="closeM()">Agora não</button><span class="sp"></span><button type="button" class="pr" onclick="avLiga()">Ligar os avisos</button></div>`)};
+
+/* 2.77.0: a tela dos casos a distância mostra se os avisos estão desligados */
+G.avEstado=()=>{if(AV=='?')atualiza();return AV};
 
 /* Agenda (só o dono): avisos no menu ⋯; pontinho amarelo no ⋯ enquanto estiverem desligados */
 G.agAvItem=()=>{if(!DONO())return[];const on=AV=='on';return[[on?'Avisos no celular · ligados':'Ligar avisos no celular','avAbre()',AV=='neg'?'sinox':'sino']]};
