@@ -150,7 +150,7 @@ const st=document.createElement('style');st.textContent=`
 .bcb.pr{background:var(--hi,#F5B700);color:#111;border-color:transparent}.bcb.on{background:#fff;color:#111}
 .bcb svg,.bcsr svg,.bccam svg,#bcadd svg,.bcentsh button svg{width:17px;height:17px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2}
 .bcsr{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.bcsr .sm{margin:0}
-.bclb{position:relative}.bclb input{padding-right:84px}.bccam{position:absolute;right:6px;bottom:6px;margin:0}
+.bclb{position:relative}.bclb input,#modal .bclb input{padding-right:84px}.bccam{position:absolute;right:6px;bottom:6px;margin:0}
 .bccod{font-family:ui-monospace,monospace;letter-spacing:.06em;background:color-mix(in srgb,var(--hi) 14%,transparent);padding:1px 6px;border-radius:5px}
 .bcent,.bcnc{display:grid;gap:6px;margin:0 0 6px}.bcnc{margin-top:12px}.bcnc>b{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .bcer{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--ln);border-radius:10px}
