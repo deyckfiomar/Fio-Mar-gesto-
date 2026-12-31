@@ -1188,7 +1188,7 @@ function baixaOS(o){let n=0;const falta=[];(o.items||[]).forEach(i=>{if(i.t!='Pe
  MV().push({id:uid(),pid:p.id,tipo:'S',q,data:today(),obs:'O.S. '+o.num});i.baixa=true;n++});return{n,falta}}
 const avisoBaixa=r=>{if(r&&r.n)toast(r.falta.length?'Estoque baixado, mas faltou: '+r.falta.join(', '):'Estoque atualizado: '+r.n+' peça(s) baixada(s)')};
 function fixEstoque(){let n=0;(db.orders||[]).forEach(o=>{n+=baixaOS(o).n});if(n){save();toast('Estoque corrigido: '+n+' peça(s) de O.S. anteriores foram baixadas')}}
-function setSt(v){const o=od(S.id);o.status=v;let r=null;if(['Concluída','Entregue'].includes(v)){if(!o.conc)o.conc=today();r=baixaOS(o)}else delete o.conc;save();render();avisoBaixa(r);const rs=oTot(o)-paid(o);if(v=='Entregue'&&rs>0.005&&typeof recebe!='function')setTimeout(()=>toast('Atenção: O.S. entregue com '+R(rs)+' a receber'),r&&r.n?2600:0)}
+function setSt(v){const o=od(S.id);if(o.status!=v)delete o.fora;o.status=v;let r=null;if(['Concluída','Entregue'].includes(v)){if(!o.conc)o.conc=today();r=baixaOS(o)}else delete o.conc;save();render();avisoBaixa(r);const rs=oTot(o)-paid(o);if(v=='Entregue'&&rs>0.005&&typeof recebe!='function')setTimeout(()=>toast('Atenção: O.S. entregue com '+R(rs)+' a receber'),r&&r.n?2600:0)}
 
 /* ---------- Finanças ---------- */
 const DP=()=>db.desp=db.desp||[];
@@ -1759,9 +1759,9 @@ let RTICK=0,_nfc=null,_nft=-1;function nfCount(id){if(_nft!==RTICK){_nft=RTICK;_
 /* ---------- Painel ---------- */
 function Vdash(){const O=db.orders,m=today().slice(0,7),t0=today(),d7=new Date(Date.now()+7*864e5-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
  const AT=aOrd(AG()).filter(a=>a.data==t0&&!['Cancelado','Concluído'].includes(a.status)),ATok=AG().filter(a=>a.data==t0&&a.status=='Concluído').length,A7=AG().filter(a=>a.data>=t0&&a.data<=d7&&a.status!='Cancelado').length;
- const rec=O.reduce((a,o)=>a+Math.max(0,oTot(o)-paid(o)),0),fat=O.reduce((a,o)=>a+o.pags.filter(p=>(p.data||'').startsWith(m)).reduce((x,p)=>x+(+p.valor||0),0),0),open=O.filter(o=>!osFim(o));
+ const rec=O.reduce((a,o)=>a+Math.max(0,oTot(o)-paid(o)),0),fat=O.reduce((a,o)=>a+o.pags.filter(p=>(p.data||'').startsWith(m)).reduce((x,p)=>x+(+p.valor||0),0),0),open=O.filter(osAb);
  const K=(ic,num,l,on,c)=>`<button type="button" class="kt${+num===0?' zero':''}" style="--c:${c}" onclick="${on}">${svgi(ic)}<span class="num${String(num).length>5?' sm':''}">${num}</span><span>${l}</span></button>`;
- const sts=s=>O.filter(o=>o.status==s).length;
+ const sts=s=>O.filter(o=>o.status==s&&!osFora(o)).length;
  return head({ico:'dash',kick:new Date(t0+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'}),title:'Painel da oficina',c:PCOL.dash,right:`<button class="pr hb" onclick="typeof checkin=='function'?checkin():newOS()">+ Entrada do carro</button>`})+
  `<div class="kts kq dsh3" style="--n:3">${K('vehicles',open.length,'No pátio',"go('patio')",KB)}${K('ospag',R(rec),'A receber',"go(V.receber?'receber':'orders',0,0,V.receber?{}:{st:'receber'})",KA)}${DONO()&&typeof finHoje=='function'&&(Math.abs(finHoje())>0.005||db.orders.some(o=>(o.pags||[]).some(p=>p.data==t0)))?(l=>K('fin',R(l),l<0?'Prejuízo de hoje':'Lucro de hoje',"go('fin',0,0,{fd:'"+t0+"'})",l<0?KR:KG))(finHoje()):DONO()?(n=>K('agenda',n?String(n):'Livre','Agenda de hoje',"go('agenda')",n?KB:KM))(AG().filter(a=>a.data==t0&&!['Cancelado','Concluído','Atendido'].includes(a.status)).length):K('orders',sts('Em andamento'),'Em andamento',"go('orders',0,0,{st:'Em andamento'})",KA)}</div>`+
  (x=>x.length?`<p class="dshl">${x.join('<i>·</i>')}</p>`:'')([DONO()&&sts('Em andamento')?`<a onclick="go('orders',0,0,{st:'Em andamento'})">${plural(sts('Em andamento'),'em andamento','em andamento')}</a>`:'',sts('Aguardando peças')?`<a onclick="go('orders',0,0,{st:'Aguardando peças'})">${plural(sts('Aguardando peças'),'aguardando peça','aguardando peças')}</a>`:'',(n=>n?`<a onclick="go('quotes',0,0,{qs:'Aguardando'})">${plural(n,'orçamento esperando','orçamentos esperando')}</a>`:'')(db.quotes.filter(q=>q.status=='Aguardando').length),DONO()&&entPend().length?`<a onclick="go('entradas')">${plural(entPend().length,'compra a lançar','compras a lançar')}</a>`:''].filter(Boolean))+(typeof dashExtra=='function'?dashExtra():'')+(typeof fazerHTML=='function'?fazerHTML():'')+(typeof retDash=='function'?retDash():'')+
@@ -1771,10 +1771,15 @@ function bkpCard(){return(DONO()?'':'<!--')+`<div class="card" style="margin-top
 
 /* ---------- Ordens de serviço ---------- */
 const osFim=o=>['Concluída','Entregue'].includes(o.status),osDeve=o=>oTot(o)-paid(o)>0.005;
-const osF=(o,k)=>!k?true:k=='abertas'?!osFim(o):k=='receber'?osDeve(o):o.status==k;
+/* 2.78.0: O.S. arquivada à mão (sai do pátio, nada é apagado). o.fora={em:dia, st:situação}: só vale enquanto a situação é a mesma,
+   então mudar a situação (aqui, na agenda, por voz ou num app de versão antiga) traz o carro de volta sozinho.
+   Não confundir com o.arq (arquivo.js), que é o arquivo automático das O.S. entregues e pagas há mais de 60 dias.
+   osAb = está em serviço no pátio. Dinheiro (A receber, finanças), histórico, busca e backup não olham para isto. */
+const osFora=o=>!!(o&&o.fora&&o.fora.st&&o.fora.st==o.status&&o.status!='Entregue'),osAb=o=>!osFim(o)&&!osFora(o);
+const osF=(o,k)=>!k?true:k=='abertas'?osAb(o):k=='fora'?osFora(o):k=='receber'?osDeve(o):o.status==k&&!osFora(o);
 /* 2.46.0: cartão igual ao dos Clientes; tocar na situação muda a situação */
 function osCard(o){const v=vh(o.veh),c=cl(o.cli),tot=oTot(o),rest=tot-paid(o),[ini,cor]=avIni(c.nome||v.modelo),di=Math.round((Date.now()-new Date((o.aberta||today())+'T12:00').getTime())/864e5),ab=!['Entregue','Cancelada'].includes(o.status);
- return clCard({ini,cor,t:e(v.modelo||'Sem veículo')+(v.placa?` <span class="clplc">${e(v.placa)}</span>`:''),sub:['O.S. '+e(o.num),e(c.nome||'Sem cliente'),ab?(di>0?plural(di,'dia','dias'):'entrou hoje'):'entregue',tot>0&&rest>0.005&&!ab?'falta '+R(rest):''].filter(Boolean).join(' · '),cls:seloPag(o)?'clnp':'',
+ return clCard({ini,cor,t:e(v.modelo||'Sem veículo')+(v.placa?` <span class="clplc">${e(v.placa)}</span>`:''),sub:['O.S. '+e(o.num),e(c.nome||'Sem cliente'),ab?(di>0?plural(di,'dia','dias'):'entrou hoje'):'entregue',tot>0&&rest>0.005&&!ab?'falta '+R(rest):'',osFora(o)?'arquivada':''].filter(Boolean).join(' · '),cls:seloPag(o)?'clnp':'',
   r:`${tot>0.004?`<b>${R(tot)}</b>`:''}${seloPag(o)}<button type="button" class="clpt clst" style="--c:${SC[o.status]||KB}" aria-label="Situação: ${e(o.status)}. Toque para mudar" onclick="event.stopPropagation();${typeof stSheet=='function'?`stSheet('${o.id}')`:`go('order','${o.id}')`}">${e(o.status)} ▾</button>`,on:`go('order','${o.id}')`})}
 function osCardAntigo(o){const v=vh(o.veh),c=cl(o.cli),tot=oTot(o),rest=tot-paid(o),nfs=nfCount(o.id),ni=o.items.length;
  return lcard({c:SC[o.status],n:'O.S. '+e(o.num),pill:pill(o.status),v:tot>0.004?R(tot):'',t:typeof vtit=='function'?vtit(v):e(vlabel(v)),m:`${e(c.nome||'Sem cliente')} · entrada ${D(o.aberta)}${o.mec?' · '+e(o.mec):''}`,
@@ -1786,13 +1791,15 @@ function Vorders(){const f=S.f,q=nrm(f.q||'').trim(),st=f.st!=null?f.st:q||f.cli
  const tl=[['','Todas','osres',plural(n(''),'O.S.','O.S.')],['abertas','No pátio','vehicles',plural(np,'carro','carros'),np?KB:KM],['Aguardando peças','Aguard. peças','stock',String(na),na?KR:KM],
   ['Concluída','Concluídas','oscheck',nc?nc+' p/ entregar':'0',nc?KG:KM],['Entregue','Entregues','orders',String(n('Entregue'))],['receber','A receber','ospag',R(rec),rec>0?KA:KM]];
  let L=st=='arq'?T0.filter(o=>o.arq):O.filter(o=>osF(o,st));if(q)L=L.filter(o=>nrm([o.num,cl(o.cli).nome,vh(o.veh).placa,vh(o.veh).modelo].join(' ')).includes(q));
- const lbl={'':'Todas as O.S.',abertas:'No pátio',receber:'A receber',Concluída:'Concluídas',Entregue:'Entregues',arq:'Arquivo: O.S. antigas'}[st]||st,who=f.cli?cl(f.cli).nome:f.vei?vlabel(vh(f.vei)):'',pat=['abertas','Aberta','Em andamento'].includes(st);
+ const lbl={'':'Todas as O.S.',abertas:'No pátio',receber:'A receber',Concluída:'Concluídas',Entregue:'Entregues',arq:'Arquivo: O.S. antigas',fora:'Serviços arquivados'}[st]||st,who=f.cli?cl(f.cli).nome:f.vei?vlabel(vh(f.vei)):'',pat=['abertas','Aberta','Em andamento'].includes(st);
  return head({ico:'orders',kick:'Atendimento',title:'O.S.',c:PCOL.orders,right:`<button class="pr hb" onclick="typeof checkin=='function'?checkin():newOS()">+ Nova O.S.</button>`})+
  (who?`<div class="fbar">${svgi('osres')}<span>Histórico de <b>${e(who)}</b></span><button class="sm" onclick="go('orders',0,0,{st:''})">Ver todas</button></div>`:'')+
  (typeof ktiles=='function'?ktiles(tl,pat?'abertas':st,'st'):ftiles(tl,pat?'abertas':st,'st'))+
  srch('Buscar por número, cliente ou placa',f.q)+sech(`${e(lbl)} <span class="muted">(${L.length})</span>`,L.length?R(L.reduce((a,o)=>a+oTot(o),0)):'')+
  (st=='arq'?`<div class="fbar arqb">${svgi('orders')}<span>Entregues e pagas há mais de ${window.arqDias||60} dias. A busca acha todas.</span><button class="sm" onclick="go('orders',0,0,{st:'Entregue'})">Voltar</button></div>`:'')+
- (lista(L.slice().reverse(),osCard)||empty('orders',q?'Nenhuma O.S. encontrada para esta busca.':st=='arq'?(AQ.erro?'O arquivo não carregou. Confira a internet.':AQ.ok?'Nenhuma O.S. no arquivo ainda.':'Carregando o arquivo...'):'Nenhuma O.S. neste filtro.',st=='arq'&&AQ.erro?`<button class="pr" onclick="arqCarrega(1).then(()=>render(1))">Tentar de novo</button>`:st||q?'':`<button class="pr" onclick="newOS()">+ Nova O.S.</button>`))+
+ (st=='fora'?`<div class="fbar arqb">${svgi('arqv')}<span>Fora do pátio. Nada foi apagado, e o que falta receber continua em A receber.</span><button class="sm" onclick="go('patio')">Ver o pátio</button></div>`:'')+
+ (lista(L.slice().reverse(),st=='fora'&&typeof foraCard=='function'?foraCard:osCard)||empty('orders',q?'Nenhuma O.S. encontrada para esta busca.':st=='arq'?(AQ.erro?'O arquivo não carregou. Confira a internet.':AQ.ok?'Nenhuma O.S. no arquivo ainda.':'Carregando o arquivo...'):st=='fora'?'Nenhum serviço arquivado.':'Nenhuma O.S. neste filtro.',st=='arq'&&AQ.erro?`<button class="pr" onclick="arqCarrega(1).then(()=>render(1))">Tentar de novo</button>`:st||q?'':`<button class="pr" onclick="newOS()">+ Nova O.S.</button>`))+
+ (NF0=>!f.cli&&!f.vei&&!q&&['','abertas'].includes(st)&&NF0?`<div class="fbar arqb">${svgi('arqv')}<span>Arquivados: <b>${plural(NF0,'serviço','serviços')}</b></span><button class="sm" onclick="go('orders',0,0,{st:'fora'})">Ver arquivados</button></div>`:'')(n('fora'))+
  (!f.cli&&!f.vei&&!q&&['','Entregue'].includes(st)?(NA?`<div class="fbar arqb">${svgi('orders')}<span>Arquivo: <b>${plural(NA,'O.S. antiga','O.S. antigas')}</b></span><button class="sm" onclick="go('orders',0,0,{st:'arq'})">Ver arquivo</button></div>`
   :AQ.erro?`<div class="fbar arqb">${svgi('orders')}<span>As O.S. antigas não carregaram.</span><button class="sm" onclick="arqCarrega(1).then(()=>render(1))">Tentar de novo</button></div>`:!AQ.ok&&AQ.carregando?`<div class="fbar arqb muted">${svgi('orders')}<span>Carregando O.S. antigas...</span></div>`:''):'')}
 
@@ -1817,7 +1824,7 @@ function avIni(nm){nm=String(nm||'').trim();return[(nm.split(/\s+/).filter(Boole
 function clCard(o){return`<div class="clc${o.dim?' cldim':''}${o.cls?' '+o.cls:''}" role="button" tabindex="0" onclick="${o.on}"><span class="clav" style="background:${o.cor}">${e(o.ini)}</span><div class="clm"><b>${o.t}</b><small>${o.sub}</small></div><div class="clr">${o.r||''}</div></div>`}
 function clTag(t,c){return`<small class="clpt" style="--c:${c}">${t}</small>`}
 function waCli(id){const c=cl(id);wa(c.tel,`Olá, ${c.nome}! Tudo bem?`)}
-function Vclients(){const st=S.f.cs||'',q=nrm(S.f.q||'').trim(),C=db.clients,pat=new Set(db.orders.filter(o=>!osFim(o)).map(o=>o.cli)),dv={};
+function Vclients(){const st=S.f.cs||'',q=nrm(S.f.q||'').trim(),C=db.clients,pat=new Set(db.orders.filter(osAb).map(o=>o.cli)),dv={};
  const VB={},NO={};db.vehicles.forEach(v=>(VB[v.cli]=VB[v.cli]||[]).push(v));db.orders.forEach(o=>{NO[o.cli]=(NO[o.cli]||0)+1;const r=oTot(o)-paid(o);if(r>0.005)dv[o.cli]=(dv[o.cli]||0)+r});const tot=Object.values(dv).reduce((a,x)=>a+x,0),nd=Object.keys(dv).length;
  const tl=[['','Todos','clients',plural(C.length,'cliente','clientes')],['pat','No pátio','vehicles',String(pat.size),pat.size?KB:KM],['dev','Devendo','ospag',nd?R(tot):'0',nd?KA:KM]];
  let L=C.filter(c=>!st||(st=='pat'?pat.has(c.id):dv[c.id]));
@@ -1833,7 +1840,7 @@ function Vclients(){const st=S.f.cs||'',q=nrm(S.f.q||'').trim(),C=db.clients,pat
   empty('clients',q?'Nenhum cliente encontrado.':'Nenhum cliente neste filtro.',st||q?'':`<button class="pr" onclick="editClient()">+ Novo cliente</button>`))}
 
 /* ---------- Veículos ---------- */
-function Vvehicles(){const st=S.f.vs||'',q=nrm(S.f.q||'').trim(),V=db.vehicles,OP={},NV={};db.orders.forEach(o=>{NV[o.veh]=(NV[o.veh]||0)+1;if(!osFim(o))OP[o.veh]=o});const op=id=>OP[id];
+function Vvehicles(){const st=S.f.vs||'',q=nrm(S.f.q||'').trim(),V=db.vehicles,OP={},NV={};db.orders.forEach(o=>{NV[o.veh]=(NV[o.veh]||0)+1;if(osAb(o))OP[o.veh]=o});const op=id=>OP[id];
  const np=V.filter(v=>op(v.id)).length,ns=V.filter(v=>!v.placa).length;
  const tl=[['','Todos','vehicles',plural(V.length,'veículo','veículos')],['pat','No pátio','orders',String(np),np?KB:KM],['sem','Sem placa','alert',String(ns),ns?KA:KM]];
  let L=V.filter(v=>!st||(st=='pat'?op(v.id):!v.placa));if(q)L=L.filter(v=>nrm([v.placa,v.modelo,v.cor,cl(v.cli).nome].join(' ')).includes(q));
@@ -1983,7 +1990,7 @@ addEventListener('appinstalled',()=>{INST=null;toast('App instalado');if(typeof 
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const SWW=navigator.serviceWorker,tinha=!!SWW.controller;let RL=false;
  SWW.addEventListener('controllerchange',()=>{if(!tinha||RL)return;RL=true;try{if(DIRTY){clearTimeout(TS);push()}}catch(x){}try{toast('Atualizando para a nova versão...')}catch(x){}setTimeout(()=>location.reload(),600)});
  addEventListener('load',()=>SWW.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>r.update().catch(()=>{});setInterval(up,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')up()})}).catch(()=>{}))}
-const APP_VER='2.77.1';
+const APP_VER='2.78.0';
 (function(){const f=document.getElementById('ver');if(f)f.textContent='Fio-Mar Gestor · versão '+APP_VER;document.title=document.title})();
 boot();
 </script>

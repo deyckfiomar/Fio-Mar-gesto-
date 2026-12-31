@@ -17,6 +17,7 @@ Object.assign(ICO,{
  stok:'<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
  stkey:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2"/><path d="M17 6l3 3"/><path d="M14 9l2 2"/>',
  stpen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+ arqv:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/>',
  stx:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
  tema:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
  lista:'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" stroke-width="3"/>',
@@ -195,12 +196,33 @@ G.kcMais=function(id){const o=od(id);if(!o)return;const c=cl(o.cli),rest=oTot(o)
  if(rest>0.005&&typeof recebe=='function')B.push(['Receber '+R(rest),`closeM();recebe('${id}')`]);
  B.push(['Abrir a O.S.',`closeM();go('order','${id}')`],['Mudar a situação',`closeM();stSheet('${id}')`]);
  if(c.tel&&!(o.status=='Concluída'&&!o.avisado))B.push(['WhatsApp do cliente',`closeM();waCarro('${id}')`]);
- B.push([typeof carroFoto=='function'&&carroFoto(o)?'Trocar a foto do carro':'Foto do carro',`closeM();pkFotoPega('${id}')`]);if(o.veh)B.push(['Histórico do carro',`closeM();go('veiculo','${o.veh}')`]);
+ B.push([typeof carroFoto=='function'&&carroFoto(o)?'Trocar a foto do carro':'Foto do carro',`closeM();pkFotoPega('${id}')`]);if(o.veh)B.push(['Histórico do carro',`closeM();go('veiculo','${o.veh}')`]);if(podeArq(o))B.push(['Arquivar (tirar do pátio)',`osArquiva('${id}')`]);
  $('#modal').innerHTML=`<div class="ov psh-ov" onclick="if(event.target===this)closeM()"><div class="md psh" role="dialog" aria-modal="true" aria-label="Ações"><div class="psh-h"><h2>${e(vlabel(vh(o.veh)))}</h2><button type="button" class="ib" aria-label="Fechar" onclick="closeM()">×</button></div><div class="kcml">${B.map(([l,f,p])=>`<button type="button" class="${p?'pr':''}" onclick="${f}">${e(l)}</button>`).join('')}</div></div></div>`};
 /* pátio no Painel: quadro (cartões) ou lista, escolha guardada no aparelho */
 const PK='fm_patio',modo=()=>{let m=null;try{m=localStorage.getItem(PK)}catch(x){}if(m=='lista'||m=='quadro')return m;return innerWidth<760?'lista':'quadro'};
 G.patioModo=function(m){try{localStorage.setItem(PK,m)}catch(x){}KBX=0;render(1)};
-const naPatio=()=>db.orders.filter(o=>COLS.includes(o.status));
+const naPatio=()=>db.orders.filter(o=>COLS.includes(o.status)&&!osFora(o));
+/* ---------- 2.78.0: arquivar serviços para limpar o pátio ----------
+   Só tira do pátio (e do Painel, Meus carros e modo TV). A O.S. fica inteira: situação, itens, fotos, pagamentos.
+   Só o dono arquiva; trazer de volta qualquer um da equipe pode. Mudar a situação também traz de volta. */
+const podeArq=o=>DONO()&&!!o&&!!o.id&&COLS.includes(o.status)&&!osFora(o);
+G.osPodeArq=podeArq;
+const falta=L=>L.reduce((a,o)=>a+Math.max(0,oTot(o)-paid(o)),0);
+G.osArquiva=function(ids){if(!DONO())return toast('Apenas o dono da oficina pode arquivar');const L=[].concat(ids).map(od).filter(podeArq);if(!L.length)return;closeM();const f=falta(L);
+ desfazivel(()=>{L.forEach(o=>{o.fora={em:today(),st:o.status}});save();render(1)},(L.length==1?'O.S. '+L[0].num+' arquivada':L.length+' serviços arquivados')+(f>0.005?' · '+R(f)+' continua em A receber':''))};
+G.osVolta=function(id){const o=od(id);if(!osFora(o))return;closeM();desfazivel(()=>{delete o.fora;save();render(1)},'O.S. '+o.num+' voltou para o pátio')};
+G.foraCard=function(o){return osCard(o).replace(/<button type="button" class="clpt clst"[\s\S]*?<\/button>/,`<button type="button" class="sm forav" onclick="event.stopPropagation();osVolta('${o.id}')">Trazer de volta</button>`)};
+G.arqVarios=function(){const L=naPatio().filter(podeArq).sort((a,b)=>(a.aberta||'').localeCompare(b.aberta||''));if(!L.length)return toast('Nenhum carro no pátio para arquivar');
+ sheet('Arquivar serviços','Arquivar serviços',`<p class="muted" style="margin:-6px 0 10px">Marque o que quer tirar do pátio. Nada é apagado, e você pode trazer de volta quando quiser.</p>
+ <form id="arqvf" onsubmit="event.preventDefault();arqVOk()" onchange="arqVN()"><button type="button" class="sm" id="arqvt" style="margin:0 0 8px" onclick="arqVT()">Marcar todos</button>
+ <div class="arql">${L.map(o=>{const v=vh(o.veh)||{},r=falta([o]);return`<label class="arqi" style="--c:${SC[o.status]}"><input type="checkbox" value="${o.id}"><span><b>${e(v.modelo||'Sem veículo')} ${plc(v)}</b><small>O.S. ${e(o.num)} · ${e(cl(o.cli).nome||'Sem cliente')}</small><small>${e(o.status)} · entrou ${dTxt(dias(o.aberta))}${r>0.005?' · falta '+R(r):''}</small></span></label>`}).join('')}</div>
+ <div class="arqb2"><button class="pr" id="arqvb" disabled>Marque os serviços</button></div></form>`)};
+const marc=()=>[...document.querySelectorAll('#arqvf input[type=checkbox]')];
+G.arqVN=function(){const T=marc(),n=T.filter(x=>x.checked).length,b=document.getElementById('arqvb'),t=document.getElementById('arqvt');if(b){b.disabled=!n;b.textContent=n?'Arquivar '+plural(n,'serviço','serviços'):'Marque os serviços'}if(t)t.textContent=n&&n==T.length?'Desmarcar todos':'Marcar todos'};
+G.arqVT=function(){const T=marc(),todos=T.every(x=>x.checked);T.forEach(x=>x.checked=!todos);arqVN()};
+G.arqVOk=function(){const ids=marc().filter(x=>x.checked).map(x=>x.value);if(ids.length)osArquiva(ids)};
+/* linha no fim do pátio: arquivar vários e ver os arquivados */
+function arqLinha(){const n=db.orders.filter(osFora).length,a=DONO()&&naPatio().length>0;return a||n?`<div class="arqln">${a?`<button type="button" onclick="arqVarios()">${svgi('arqv')} Arquivar serviços</button>`:''}${n?`<button type="button" onclick="go('orders',0,0,{st:'fora'})">Arquivados <b>${n}</b></button>`:''}</div>`:''}
 const porSt=(O,s)=>O.filter(o=>o.status==s).sort((a,b)=>(a.aberta||'').localeCompare(b.aberta||''));
 /* 2.50.0: seções finas e recolhíveis; "Prontos para entregar" primeiro */
 const ORD=['Concluída','Em andamento','Aberta','Aguardando peças'],NOME={'Concluída':'Prontos para entregar'};
@@ -237,6 +259,7 @@ function Vpatio(){const T=naPatio(),f=S.f.pf||'',mc=S.f.pm||'',m=modo();
   ${mc?`<div class="pfm" role="group" aria-label="Mecânico"><button type="button" class="on" onclick="patioM('')">${svgi('stwr')} ${mc=='-'?'Sem mecânico':e(mc)} ✕</button></div>`:''}</div>`+
  (O.length?(m=='lista'?listaP(O)+(O.length&&!f?'<p class="pkhint">Arraste o cartão para a esquerda para avançar · toque para ver tudo</p>':''):quadro(O)):T.length?`<div class="card muted" style="text-align:center">Nenhum carro com esse filtro. <button class="sm" onclick="patioLimpa()">Limpar filtros</button></div>`:empty('vehicles','Nenhum carro no pátio agora.',`<button class="pr" onclick="checkin()">+ Entrada do carro</button>`))+
  `<p class="muted pfn" id="pfn" hidden>Nenhum carro com essa busca.</p>`+
+ arqLinha()+
  (hoje.length?`<details class="pfe"><summary>${svgi('stkey')} Entregues hoje <b>${hoje.length}</b></summary>${hoje.map(osCard).join('')}</details>`:'')}
 /* 5) busca pela câmera da placa */
 G.pkPlaca=function(){let i=document.getElementById('pkpi');if(!i){i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');i.id='pkpi';i.hidden=true;i.onchange=()=>{const f=i.files[0];i.value='';if(f)pkPlacaLe(f)};document.body.appendChild(i)}i.click()};
@@ -264,7 +287,7 @@ const _render=render;G.render=render=function(k){if(!(S.v==ANT&&['dash','patio']
 
 /* ---------- 6) linha do tempo do veículo ---------- */
 function Vveic(){const v=vh(S.id);if(!v.id)return Vvehicles();const c=cl(v.cli),t0=today();
- const O=db.orders.filter(o=>o.veh==v.id).sort((a,b)=>(b.aberta||'').localeCompare(a.aberta||'')),ab=O.find(o=>!osFim(o));
+ const O=db.orders.filter(o=>o.veh==v.id).sort((a,b)=>(b.aberta||'').localeCompare(a.aberta||'')),ab=O.find(osAb);
  const Q=db.quotes.filter(q=>q.veh==v.id&&!(q.os&&od(q.os))&&['Rascunho','Aguardando','Aprovado'].includes(q.status));
  const A=AG().filter(a=>a.veh==v.id&&a.data>=t0&&a.status!='Cancelado').sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
  const tot=O.reduce((a,o)=>a+oTot(o),0),deve=O.reduce((a,o)=>a+Math.max(0,oTot(o)-paid(o)),0),kms=O.map(o=>+String(o.km||'').replace(/\D/g,'')||0).concat(+v.km||0),km=Math.max(0,...kms),ult=O.find(o=>osFim(o));
@@ -274,7 +297,7 @@ function Vveic(){const v=vh(S.id);if(!v.id)return Vvehicles();const c=cl(v.cli),
   return h+`<div class="tle" style="--c:${SC[o.status]||'#777'}">${lcard({c:SC[o.status],n:D(o.aberta)+(o.km?' · '+e((+String(o.km).replace(/\D/g,'')||0).toLocaleString('pt-BR'))+' km':''),pill:pill(o.status),v:R(oTot(o)),t:'O.S. '+e(o.num)+(o.problema?` <span class="muted" style="font-weight:400">· ${e(o.problema)}</span>`:''),
    m:(it.length?`<ul>${it.slice(0,5).map(i=>`<li>${e(i.d)}</li>`).join('')}${it.length>5?`<li class="muted">e mais ${it.length-5}</li>`:''}</ul>`:'Sem itens lançados')+(df?`<div class="tlq"><b>Defeito encontrado:</b> ${e(o.dg.def)}</div>`:'')+
     (ft.length?`<div class="tlph">${ft.map(f=>`<img ${fimg(f.src)} alt="${e(f.t||'Foto')}" onclick="event.stopPropagation();verFoto(this.src)">`).join('')}</div>`:''),
-   f:[oTot(o)>0?(rest<=0.005?mb('Pago',KG):mb('Falta '+R(rest),KA)):'',o.mec?mb(e(o.mec)):'',fuelMini(o.comb)].join(''),on:`go('order','${o.id}')`})}</div>`}).join('');
+   f:[oTot(o)>0?(rest<=0.005?mb('Pago',KG):mb('Falta '+R(rest),KA)):'',o.mec?mb(e(o.mec)):'',osFora(o)?mb('Arquivada',KM):'',fuelMini(o.comb)].join(''),on:`go('order','${o.id}')`})}</div>`}).join('');
  const prox=A.map(a=>`<div class="tle" style="--c:${SC[a.status]||KB}">${lcard({c:SC[a.status]||KB,n:D(a.data)+' · '+e(a.hora||''),pill:pill(a.status),t:'Agendado: '+e(a.svc||'serviço'),on:`go('agenda')`})}</div>`).join('')+
   Q.map(q=>`<div class="tle" style="--c:${SC[q.status]}">${lcard({c:SC[q.status],n:'Orçamento '+e(q.n),pill:pill(q.status),v:R(sum(q.items,q.desc)),t:(q.items||[]).slice(0,3).map(i=>e(i.d)).join(' · ')||'Sem itens',on:`editQuote('${q.id}')`})}</div>`).join('');
  return head({back:"go('vehicles')",kick:'Histórico do veículo',title:e(v.modelo||'Veículo')+(v.ano?` <span class="muted" style="font-size:.7em">${e(v.ano)}</span>`:''),c:ab?SC[ab.status]:PCOL.vehicles,
@@ -322,6 +345,14 @@ V.veiculo=Vveic;
 @media (max-width:390px){.pkf{width:54px;height:54px}.kc.pk{gap:9px;padding:9px 8px}.pkb{padding:7px 9px}}
 .kbc .kc.pk{flex-wrap:wrap;min-height:0}.kbc .pkf{width:52px;height:52px}.kbc .pka{flex-direction:row;align-items:center;width:100%;justify-content:space-between}
 .kc.drag{opacity:.45}.kbc.dz{outline:2px dashed var(--c);outline-offset:2px}
+.arqln{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}.arqln button{flex:1 1 150px;margin:0;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
+.arqln svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.arql{display:grid;gap:6px}#modal .arqi{display:flex;align-items:center;gap:12px;margin:0;padding:10px 12px;border:1px solid var(--ln);border-left:5px solid var(--c);border-radius:10px;cursor:pointer;color:var(--ink)}
+#modal .arqi input{flex:none;width:24px;height:24px;margin:0;padding:0}.arqi span{flex:1;min-width:0}.arqi b{display:block;font-size:15px;overflow-wrap:anywhere}.arqi small{display:block;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.arqi:has(input:checked){background:color-mix(in srgb,var(--c) 12%,var(--sf))}
+.arqb2{position:sticky;bottom:0;padding:10px 0 2px;background:var(--sf)}.arqb2 button{width:100%;min-height:50px;margin:0;font-size:17px}.arqb2 button:disabled{opacity:.5}
+.forav{margin:4px 0 0;white-space:nowrap}
+.osfor{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:10px 12px;border:1px dashed var(--mut);border-radius:12px;font-size:15px}.osfor svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.osfor span{flex:1;min-width:0}.osfor button{margin:0;flex:none}
 .pkpl #pkpr{margin-top:8px}.pkpl #pkpr .pr{margin:4px 0}
 `;document.head.appendChild(s2)}
 

@@ -142,7 +142,7 @@
     }
     if (f.obs) {
       const L = en ? [...new Set([...PD().map(x => x.forn), ...MV().filter(m => m.tipo == 'E').map(m => m.obs)].filter(x => x && !/^(Entrada rápida|Estoque inicial|Ajuste de contagem|Pedido \d+.*)$/.test(x)))].slice(-30)
-        : [...db.orders.filter(o => !osFim(o)).slice(-15).map(o => 'O.S. ' + o.num), 'Uso na oficina', 'Perda / defeito'];
+        : [...db.orders.filter(osAb).slice(-15).map(o => 'O.S. ' + o.num), 'Uso na oficina', 'Perda / defeito'];
       f.obs.setAttribute('list', 'esobs'); f.obs.autocomplete = 'off';
       f.obs.insertAdjacentHTML('afterend', `<datalist id="esobs">${L.map(x => `<option value="${e(x)}">`).join('')}</datalist>`);
     }

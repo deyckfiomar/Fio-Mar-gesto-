@@ -75,7 +75,7 @@ function passo(o){const rest=oTot(o)-paid(o),c=cl(o.cli),id=o.id;
  if(o.status=='Entregue'&&rest>0.005&&typeof recebe=='function')return['Receber '+R(rest),`recebe('${id}')`,'pr'];
  return null}
 G.osTopo=function(o){const p=passo(o),c=cl(o.cli),rest=oTot(o)-paid(o),seg=o.status=='Concluída'&&rest>0.005&&p&&!/^Receber/.test(p[0])&&typeof recebe=='function';
- return`<div class="osh3 osnx">${p?`<button type="button" class="osgo ${p[2]}" onclick="${p[1]}">${e(p[0])}</button>`:`<span class="osok">✓ ${o.status=='Entregue'?'Entregue e pago':'Tudo certo'}</span>`}
+ return(osFora(o)?`<div class="osfor">${svgi('arqv')}<span>Arquivada em ${D(o.fora.em)}, fora do pátio.</span><button type="button" class="sm" onclick="osVolta('${o.id}')">Trazer de volta</button></div>`:'')+`<div class="osh3 osnx">${p?`<button type="button" class="osgo ${p[2]}" onclick="${p[1]}">${e(p[0])}</button>`:`<span class="osok">✓ ${o.status=='Entregue'?'Entregue e pago':'Tudo certo'}</span>`}
  ${seg?`<button type="button" class="sm" onclick="recebe('${o.id}')">Receber</button>`:''}${c.tel?`<button type="button" class="sm wa osic" aria-label="WhatsApp" onclick="waOS()">WhatsApp</button>`:''}<button type="button" class="sm osic" aria-label="Mais ações" onclick="osMais('${o.id}')">⋯</button></div>`};
 G.osMais=function(id){const o=od(id);if(!o)return;const rest=oTot(o)-paid(o),ob=typeof osOrcBtn=='function'?/onclick="([^"]+)">([^<]+)</.exec(osOrcBtn(o,1)):null,
   q=!ob&&(db.quotes.find(x=>x.os==o.id)||(o.qid&&db.quotes.find(x=>x.id==o.qid)));
@@ -84,6 +84,7 @@ G.osMais=function(id){const o=od(id);if(!o)return;const rest=oTot(o)-paid(o),ob=
   ['PDF da O.S.','genOS(od(S.id))','oslaudo'],
   ['Histórico do carro',o.veh&&V.veiculo?`go('veiculo','${o.veh}')`:'','vehicles'],
   [o.avisado?'Avisar de novo que está pronto':'Avisar que está pronto',['Concluída','Entregue'].includes(o.status)&&typeof avisaPronto=='function'?`avisaPronto('${o.id}')`:'','oscheck'],
+  [osFora(o)?'Trazer de volta ao pátio':'Arquivar (tirar do pátio)',osFora(o)?`osVolta('${o.id}')`:typeof osPodeArq=='function'&&osPodeArq(o)?`osArquiva('${o.id}')`:'','arqv'],
   /* 2.32.0: Receber e Mudar a situação saíram daqui (já estão no topo da O.S. e na aba Pagamento) */].filter(a=>a[1]);
  sheet('O.S. '+e(o.num),`<div class="osml">${A.map(([t,f,ic])=>`<button type="button" onclick="closeM();${f}">${typeof svgi=='function'?svgi(ic):''}<span>${e(t)}</span></button>`).join('')}</div>
  ${DONO()?`<button type="button" class="dg osdel" onclick="closeM();desfazivel(()=>delOS(),'O.S. ${e(o.num)} excluída')">Excluir esta O.S.</button>`:''}`)};
@@ -96,7 +97,7 @@ G.ktiles=function(L,cur,key){return`<div class="kts kq ktf" style="--n:3" role="
  return`<button type="button" class="kt pft${cur==k?' on':''}${z?' zero':''}" style="--c:${c&&c!=KM?c:'#6B7280'}" aria-pressed="${cur==k}" onclick="setF('${key}','${k}')"><span class="num${num.length>5?' sm':''}">${num}</span><span>${l}</span></button>`}).join('')}</div>`};
 
 /* ---------- 6) Painel: prontos para entregar ---------- */
-G.prontosDash=function(){const P=db.orders.filter(o=>o.status=='Concluída').sort((a,b)=>(a.conc||'').localeCompare(b.conc||''));if(!P.length)return'';
+G.prontosDash=function(){const P=db.orders.filter(o=>o.status=='Concluída'&&!osFora(o)).sort((a,b)=>(a.conc||'').localeCompare(b.conc||''));if(!P.length)return'';
  return sech('Prontos para entregar',plural(P.length,'carro','carros'))+`<div class="card prl">${P.map(o=>{const v=vh(o.veh),c=cl(o.cli),rest=oTot(o)-paid(o),n=ndias(o.conc);
   const bt=!o.avisado&&c.tel?`<button type="button" class="sm wa" onclick="event.stopPropagation();avisaPronto('${o.id}')">Avisar</button>`:rest>0.005&&typeof recebe=='function'?`<button type="button" class="sm pr" onclick="event.stopPropagation();recebe('${o.id}')">Receber</button>`:`<button type="button" class="sm pr" onclick="event.stopPropagation();stMuda('${o.id}','Entregue')">Entregar</button>`;
   return`<div class="prr" role="button" tabindex="0" onclick="go('order','${o.id}')"><div class="prt"><b>${typeof vtit=='function'?vtit(v):e(vlabel(v))}</b><small>${e(c.nome||'Sem cliente')} · ${rest>0.005?'falta '+R(rest):'pago'}${o.avisado?' · avisado':''}${n>=2?` · <span style="color:${n>=5?KR:KA}">pronto há ${n} dias</span>`:''}</small></div>${bt}</div>`}).join('')}</div>`};
@@ -123,7 +124,7 @@ function mcard(o,meu){const v=vh(o.veh),c=cl(o.cli),id=o.id,ni=o.items.length;
  return`<div class="card mcard" style="--c:${SC[o.status]||'#777'}" role="button" tabindex="0" onclick="go('order','${id}')"><div class="mc1">${typeof plc=='function'?plc(v):''}<b>${e(v.modelo||'Sem veículo')}</b><span class="sp"></span>${osDiasMb(o)}</div>
  <small class="mcs">${e(c.nome||'Sem cliente')} · O.S. ${e(o.num)} · ${pill(o.status)}</small>${o.problema?`<p class="mcp">${e(o.problema)}</p>`:''}<small class="mcs">${ni?plural(ni,'item','itens')+': '+o.items.slice(0,3).map(i=>e(i.d)).join(', ')+(ni>3?'…':''):'Sem serviços lançados'}</small>
  <div class="mcb">${bt}</div></div>`}
-V.meus=function(){const n=eu(),A=db.orders.filter(o=>!FIM.includes(o.status)),M=n?A.filter(o=>mecIgual(o.mec,n)):[],L=A.filter(o=>!String(o.mec||'').trim());
+V.meus=function(){const n=eu(),A=db.orders.filter(osAb),M=n?A.filter(o=>mecIgual(o.mec,n)):[],L=A.filter(o=>!String(o.mec||'').trim());
  const ord=(a,b)=>(a.aberta||'').localeCompare(b.aberta||'');
  const cn=contaNome();
  return head({ico:'patio',kick:n?'Mecânico: '+e(n):'Mecânico',title:'Meus carros',c:'#2F6FB0',right:cn?'':`<button class="hb" onclick="meusTroca()">${n?'Trocar nome':'Quem é você?'}</button>`,acts:`<span class="vzhw"></span><button class="sm" onclick="go('patio')">${svgi('patio')} Ver o pátio</button>`})+
@@ -151,7 +152,7 @@ if(typeof ciAch=='function'){const _ca=ciAch;G.ciAch=ciAch=function(){const r=_c
 let TVI=0,TVW=null;
 const TVC=[['Aberta','Chegaram'],['Em andamento','Em serviço'],['Aguardando peças','Falta peça'],['Concluída','Prontos']];
 function tvDesenha(){const t=$q('#tv');if(!t)return;const now=new Date(),hj=today();
- const col=([st,tt])=>{const L=db.orders.filter(o=>o.status==st).sort((a,b)=>(a.aberta||'').localeCompare(b.aberta||''));
+ const col=([st,tt])=>{const L=db.orders.filter(o=>o.status==st&&!osFora(o)).sort((a,b)=>(a.aberta||'').localeCompare(b.aberta||''));
   return`<section style="--c:${SC[st]||'#777'}"><h2>${tt}<b>${L.length}</b></h2>${L.map(o=>{const v=vh(o.veh),n=ndias(st=='Concluída'?o.conc:o.aberta),al=st!='Concluída'&&n>=6||st=='Concluída'&&n>=3;
    const ft=typeof carroFoto=='function'?carroFoto(o):'';return`<div class="tvc${al?' al':''}${ft?' tvf':''}">${ft?`<img class="tvim" ${fimg(ft)} alt="">`:''}<div class="tvb"><div class="tv1">${v.placa?`<span class="tvp">${e(v.placa)}</span>`:''}<b>${e(v.modelo||'Sem veículo')}</b></div><small>${e(cl(o.cli).nome||'')}${o.mec?' · 🔧 '+e(o.mec):''}</small><i>${st=='Concluída'?(o.avisado?'avisado · ':'')+(n?'pronto há '+n+(n==1?' dia':' dias'):'pronto hoje'):(n?n+(n==1?' dia':' dias'):'entrou hoje')}</i></div></div>`}).join('')||'<p class="tvz">—</p>'}</section>`};
  const ag=(typeof AG=='function'?AG():[]).filter(a=>a.data==hj&&!['Cancelado','Concluído'].includes(a.status)).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
@@ -199,9 +200,9 @@ G.eqSync=function(L){if(typeof DONO!='function'||!DONO()||(typeof SEMDADOS!='und
 /* o dono busca a equipe uma vez por entrada, para os nomes ficarem em dia nos celulares dos mecânicos */
 let eqK='';G.eqBusca=async function(){try{if(typeof SB=='undefined'||!SB||!OF||!DONO()||SEMDADOS||eqK==OF)return;if(typeof RS!='undefined'&&RS.s&&RS.s.v==null)return;eqK=OF;
  const{data,error}=await SB.from('oficina_membros').select('papel,nome').eq('oficina_id',OF);if(!error&&data)eqSync(data)}catch(x){}};
-const abertasDe=n=>db.orders.filter(o=>!FIM.includes(o.status)&&mecIgual(o.mec,n));
+const abertasDe=n=>db.orders.filter(o=>osAb(o)&&mecIgual(o.mec,n));
 G.eqExtra=function(L){const nomes=(L||[]).map(x=>String(x.nome||'').trim()).filter(Boolean);
- const semM=db.orders.filter(o=>!FIM.includes(o.status)&&!String(o.mec||'').trim()).length;
+ const semM=db.orders.filter(o=>osAb(o)&&!String(o.mec||'').trim()).length;
  const cont={},nom={};db.orders.forEach(o=>{const n=String(o.mec||'').trim(),k=NR(n);if(n&&!nomes.some(m=>mecIgual(m,n))){cont[k]=(cont[k]||0)+1;if(!nom[k])nom[k]=n}});
  const sol=Object.keys(cont).sort((a,b)=>cont[b]-cont[a]||nom[a].localeCompare(nom[b],'pt-BR'));
  const lin=nomes.map(n=>{const k=abertasDe(n).length;return`<div class="eqln"><b>${e(n)}</b><span class="sp"></span><span class="muted">${k?plural(k,'carro','carros')+' em serviço':'nenhum carro agora'}</span></div>`}).join('');
@@ -274,8 +275,8 @@ function chegamHTML(){const L=chegam();if(!L.length)return'';
  return`<div class="card chg"><b>${svgi('agenda')} Chegam hoje <i>${L.length}</i></b>${L.map(a=>{const v=a.veh?vh(a.veh):{},c=cl(a.cli);return`<div class="chgl"><span class="chgh">${e(a.hora||'')}</span><span class="chgt"><b>${e(v.modelo||'Sem veículo')}${v.placa?' · '+e(v.placa):''}</b><small>${e(c.nome||'')}${a.svc?' · '+e(a.svc):''}</small></span><button type="button" class="sm pr" onclick="agChegou('${a.id}')">Chegou</button></div>`}).join('')}</div>`}
 if(typeof V!='undefined'&&V.patio){const _vp=V.patio;V.patio=function(){const h=_vp.apply(this,arguments),c=chegamHTML();if(!c)return h;const k='<div class="pfl"',i=h.indexOf(k);return i<0?c+h:h.slice(0,i)+c+h.slice(i)}}
 /* 5) mecânicos no ⋯ Mais do pátio */
-G.patioMais=function(){const P=db.orders.filter(o=>['Aberta','Em andamento','Aguardando peças','Concluída'].includes(o.status)),M=[...new Set(P.map(o=>String(o.mec||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
- const A=[['Todas as O.S.',"go('orders',0,0,{st:''})",'orders'],['Meus carros (mecânico)',"go('meus')",'clients'],...(typeof tvAbre=='function'?[['Modo TV (tela cheia)','tvAbre()','dash']]:[])];
+G.patioMais=function(){const P=db.orders.filter(o=>['Aberta','Em andamento','Aguardando peças','Concluída'].includes(o.status)&&!osFora(o)),NA=db.orders.filter(osFora).length,M=[...new Set(P.map(o=>String(o.mec||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const A=[['Todas as O.S.',"go('orders',0,0,{st:''})",'orders'],['Meus carros (mecânico)',"go('meus')",'clients'],...(typeof tvAbre=='function'?[['Modo TV (tela cheia)','tvAbre()','dash']]:[]),...(DONO()&&P.length&&typeof arqVarios=='function'?[['Arquivar serviços','arqVarios()','arqv']]:[]),...(NA?[['Arquivados ('+NA+')',"go('orders',0,0,{st:'fora'})",'arqv']]:[])];
  sheet('Pátio',`<div class="osml">${A.map(([t,f,ic])=>`<button type="button" onclick="closeM();${f}">${svgi(ic)}<span>${t}</span></button>`).join('')}</div>`+
   (M.length?`<small class="psec">Ver só os carros de</small><div class="osml">${M.map(n=>`<button type="button" data-m="${e(n)}" onclick="closeM();go('patio');patioM(this.dataset.m)">${svgi('stwr')}<span>${e(n)} <small class="muted">${P.filter(o=>mecIgual(o.mec,n)).length}</small></span></button>`).join('')}</div>`:''))};
 /* 11) cada lista lembra o último filtro (enquanto o app está aberto) */
@@ -283,7 +284,7 @@ const MF={},LV=['patio','orders','agenda','quotes','clients','vehicles','stock',
 {const _g=go;G.go=go=function(v,id,tab,f,...r){try{if(LV.includes(S.v))MF[S.v]=JSON.parse(JSON.stringify(S.f||{}));if(f==null&&LV.includes(v)&&MF[v])f=JSON.parse(JSON.stringify(MF[v]))}catch(x){}return _g(v,id,tab,f,...r)}}
 /* 9) busca: placa completa leva direto à O.S. aberta (ou à entrada do carro); Enter abre */
 if(typeof buscaR=='function'){const _br=buscaR;G.buscaR=buscaR=function(v){const r=_br.apply(this,arguments),box=$q('#pbr'),qp=normPl(v);if(!box||qp.length<7)return r;
- const ve=db.vehicles.find(x=>normPl(x.placa)==qp),OV=ve?db.orders.filter(x=>x.veh==ve.id&&x.status!='Entregue').reverse():[],o=OV.find(x=>x.status!='Concluída')||OV[0];
+ const ve=db.vehicles.find(x=>normPl(x.placa)==qp),OV=ve?db.orders.filter(x=>x.veh==ve.id&&x.status!='Entregue'&&!osFora(x)).reverse():[],o=OV.find(x=>x.status!='Concluída')||OV[0];
  const b=o?`<button type="button" class="pr pbtop" onclick="closeM();go('order','${o.id}')"><span><b>Abrir O.S. ${e(o.num)}</b><small>${e(vlabel(ve))} · ${e(o.status)}</small></span></button>`:`<button type="button" class="pr pbtop" onclick="closeM();checkin({placa:'${e(qp)}'})"><span><b>Entrada do carro</b><small>${ve?e(vlabel(ve))+' · sem O.S. aberta':'Placa '+e(qp)+' · carro novo'}</small></span></button>`;
  box.insertAdjacentHTML('afterbegin',b);return r}}
 if(typeof buscaG=='function'){const _bg=buscaG;G.buscaG=buscaG=function(){const r=_bg.apply(this,arguments),i=$q('#pbq');if(i)i.addEventListener('keydown',ev=>{if(ev.key=='Enter'){const b=$q('#pbr .pbtop')||$q('#pbr button');if(b){ev.preventDefault();b.click()}}});return r}}

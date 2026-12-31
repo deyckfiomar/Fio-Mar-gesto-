@@ -100,7 +100,7 @@ G.pdFornUsa=b=>{const f=$q('#modal form');if(!f)return;f.forn.value=b.dataset.n;
    fornecedor que leva a peça para o pedido certo */
 let PI=null;
 const fornsUsados=()=>[...new Map(PD().filter(x=>x.forn).map(x=>[nrm(x.forn),x])).values()].reverse();
-const osAbertas=()=>db.orders.filter(o=>!osFim(o)).slice().reverse();
+const osAbertas=()=>db.orders.filter(o=>osAb(o)||(!osFim(o)&&PI&&PI.os==o.id)).slice().reverse();
 G.pdItem=function(pid,iid,pre){const p=ped(pid);if(!p)return;const i=iid?p.itens.find(x=>x.id==iid):null;
  PI={pid,iid:iid||null,fotos:[...((i&&i.fotos)||(pre&&pre.fotos)||[])],os:(i?i.os:pre&&pre.os)||'',add:[],troca:0};const v={q:1,un:'un',...(pre||{}),...(i||{})};
  const nomes=[...new Set([...PR().map(x=>x.nome),...PD().flatMap(x=>x.itens.map(y=>y.nome))].filter(Boolean))].slice(0,300);

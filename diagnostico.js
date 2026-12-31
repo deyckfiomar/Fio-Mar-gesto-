@@ -899,7 +899,7 @@ const DG={
  tab(k){S.f.dt=k;render();scrollTo(0,0)},
  novo(){if(!db.vehicles.length){DG.next='diag';return newOS()}
   modal('Diagnosticar qual carro?',[['veh','Veículo','busca',db.vehicles.map(v=>[v.id,vlabel(v),(cl(v.cli).nome||'')+' '+(v.cor||''),cl(v.cli).nome]),0]],{},f=>{if(!f.veh){DG.next='diag';return newOS()}DG.escolhe(f.veh)},'<p class="muted" style="margin:0">Carro que ainda não está cadastrado? Deixe em branco e toque em Salvar.</p>')},
- escolhe(vid){const v=vh(vid),ab=db.orders.filter(o=>o.veh==vid&&['Aberta','Em andamento','Aguardando peças'].includes(o.status)).sort((a,b)=>String(b.aberta||'').localeCompare(String(a.aberta||''))||String(b.num).localeCompare(String(a.num)));
+ escolhe(vid){const v=vh(vid),ab=db.orders.filter(o=>o.veh==vid&&['Aberta','Em andamento','Aguardando peças'].includes(o.status)&&!osFora(o)).sort((a,b)=>String(b.aberta||'').localeCompare(String(a.aberta||''))||String(b.num).localeCompare(String(a.num)));
   if(!ab.length){DG.next='diag';return newOS({cli:v.cli,veh:vid})}
   $('#modal').innerHTML=`<div class="ov"><div class="md" role="dialog" aria-modal="true"><h2 style="margin-top:0">${esc(vlabel(v))} já tem O.S. aberta</h2><p class="muted" style="margin:0 0 10px">Use a O.S. que já existe para não ficar com duas do mesmo carro.</p>
    ${ab.map(o=>{const n=(o.items||[]).length;return`<button type="button" class="${o===ab[0]?'pr':''}" style="width:100%;text-align:left;margin:0 0 8px;display:block" onclick="closeM(1);DG.open('${o.id}')"><b>Usar a O.S. ${esc(o.num)}</b><small style="display:block;opacity:.85">${esc(o.status)} · entrada ${D(o.aberta)} · ${n?plural(n,'item','itens'):'sem itens'}${started(o)?' · já tem diagnóstico':''}</small></button>`}).join('')}
@@ -1253,7 +1253,7 @@ function Vtrab(o){const v=vh(o.veh),c=cl(o.cli),[s,col]=dgInfo(o);
  ${retornoHTML(o)}${modeloHTML(o)}${popHTML(o)}${histHTML(o)}`+DGtab(o)}
 
 function Vdiag(){autoConf();if(S.id){const o0=od(S.id);if(o0)return Vtrab(o0)}
- const k=S.f.dt||'and',O=db.orders.filter(started),and=O.filter(o=>!o.dg.fim);
+ const k=S.f.dt||'and',O=db.orders.filter(started),and=O.filter(o=>!o.dg.fim&&!osFora(o));
  const T=[['and','Abertos'],['casos','Casos'],['cons','Consulta']],TX=[['val','Valores'],['calc','Calculadoras'],['cod','Códigos'],['eq','Equipamentos']],xo=TX.find(x=>x[0]==k);
  let b='';
  if(k=='and'){const conc=O.filter(o=>o.dg.fim).slice(-10).reverse();
@@ -1284,7 +1284,7 @@ function dgCard(o){const d=o.dg,v=vh(o.veh),c=cl(o.cli),[s,col]=dgInfo(o),nx=!d.
   (x=>x?`<small class="dg-cnx">${x}</small>`:'')(d.fim?'':[nx?'<b>Próximo:</b> '+esc(nx):'',d.tm?'⏱ '+tmTxt(tmMs(d)):'',ua?'último teste '+haTxt(ua):''].filter(Boolean).join(' · ')),on:`DG.open('${o.id}')`})}
 /* 2.65.0: carros no pátio sem diagnóstico começado, com relato de quem precisa de scanner/testes (luz, falha, não pega…), dos últimos 30 dias */
 const RXDG=/\b(luz|injecao|injetor|falh\w*|codigo|scanner|eletric\w*|nao (?:pega|liga|da partida)|morre|apag\w*|marcha lenta|lenta|engasg\w*|tranc\w*|bateria|alternador|sensor|sonda|abs|airbag|consumo|perde (?:forca|potencia)|sem forca|fraco|fumac\w*|esquent\w*|superaquec\w*|partida|ignicao|bobina|vela|check|pisca|painel)\b/;
-const espDg=()=>{const lim=new Date(Date.now()-30*864e5).toISOString().slice(0,10);return db.orders.filter(o=>!started(o)&&!o.dgNao&&['Aberta','Em andamento'].includes(o.status)&&RXDG.test(norm(o.problema||''))&&String(o.aberta||'')>=lim).sort((a,b)=>String(a.aberta||'').localeCompare(String(b.aberta||'')))};
+const espDg=()=>{const lim=new Date(Date.now()-30*864e5).toISOString().slice(0,10);return db.orders.filter(o=>!started(o)&&!o.dgNao&&['Aberta','Em andamento'].includes(o.status)&&!osFora(o)&&RXDG.test(norm(o.problema||''))&&String(o.aberta||'')>=lim).sort((a,b)=>String(a.aberta||'').localeCompare(String(b.aberta||'')))};
 function espCard(o){const v=vh(o.veh),c=cl(o.cli),dd=o.aberta?Math.round((new Date(today()+'T12:00')-new Date(o.aberta+'T12:00'))/864e5):0;
  return lcard({c:'var(--mut)',n:'O.S. '+esc(o.num),pill:mb(dd>0?'esperando '+plural(dd,'dia','dias'):'entrou hoje',dd>1?KR:KM),t:esc(vlabel(v)),m:`${esc(c.nome||'Sem cliente')} · ${esc(String(o.problema).slice(0,80))}`,
   f:`<span class="sp"></span><button type="button" class="sm" onclick="event.stopPropagation();DG.semDg('${o.id}')">Não precisa</button><button type="button" class="sm pr" onclick="event.stopPropagation();DG.open('${o.id}')">Diagnosticar</button>`,on:`DG.open('${o.id}')`})}

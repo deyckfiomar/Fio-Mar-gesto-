@@ -467,7 +467,7 @@ function interpreta(frase) {
     const W = palavras(T.o), us = new Set(), ent = achaEnt(W, us, plInfo); ent.usa.forEach(i => us.add(i));
     const desc = sobra(W, us);
     /* qual O.S. */
-    const O = (db && db.orders) || [], fim = o => ['Concluída', 'Entregue'].includes(o.status), deve = o => (typeof oTot == 'function' ? oTot(o) - paid(o) : 1) > 0.005;
+    const O = (db && db.orders) || [], fim = o => ['Concluída', 'Entregue'].includes(o.status) || (typeof osFora == 'function' && osFora(o)), deve = o => (typeof oTot == 'function' ? oTot(o) - paid(o) : 1) > 0.005;
     let o = null, aviso = '';
     if (osNum) { o = O.find(x => +x.num == +osNum); if (!o) aviso = 'O.S. ' + osNum + ' não encontrada' }
     if (!o && (ent.veh || ent.cli)) {
@@ -768,7 +768,7 @@ function executa(r) {
 
 /* ---------- ficha rápida do veículo ---------- */
 function cartao(v) {
-  const c = cl(v.cli), O = db.orders.filter(o => o.veh == v.id).sort((a, b) => (+b.num || 0) - (+a.num || 0)), ab = O.find(o => !['Concluída', 'Entregue'].includes(o.status)), ult = O[0];
+  const c = cl(v.cli), O = db.orders.filter(o => o.veh == v.id).sort((a, b) => (+b.num || 0) - (+a.num || 0)), ab = O.find(osAb), ult = O[0];
   const H = hoje(), prox = (db.appts || []).filter(a => a.veh == v.id && a.data >= H && a.status != 'Cancelado').sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))[0];
   const deve = O.reduce((s, o) => s + Math.max(0, oTot(o) - paid(o)), 0), cor = ab ? (SC && SC[ab.status]) || 'var(--hi)' : 'var(--ln)';
   return `<div class="vzv" style="--c:${cor}"><span class="pl">${esc(v.placa || 'Sem placa')}</span><h3>${esc(v.modelo || 'Modelo não informado')}${v.ano ? ` <span class="muted">${esc(v.ano)}</span>` : ''}</h3>
@@ -780,7 +780,7 @@ function cartao(v) {
   <div class="bar">${ab ? `<button class="pr sm" onclick="closeM();go('order','${ab.id}')">Abrir O.S. ${esc(ab.num)}</button>` : ''}<button class="sm" onclick="closeM();go('orders',0,0,{vei:'${v.id}'})">Histórico</button><button class="sm" onclick="closeM();editAg(null,{cli:'${v.cli || ''}',veh:'${v.id}'})">Agendar</button>${c.tel ? `<button class="sm wa" onclick="wa(cl('${v.cli}').tel,'Olá, '+cl('${v.cli}').nome.split(' ')[0]+'! ')">WhatsApp</button>` : ''}<button class="sm" onclick="closeM();editVeh('${v.id}')">Editar</button></div></div>`
 }
 function falaVeh(v) {
-  const c = cl(v.cli), ab = db.orders.find(o => o.veh == v.id && !['Concluída', 'Entregue'].includes(o.status));
+  const c = cl(v.cli), ab = db.orders.find(o => o.veh == v.id && osAb(o));
   diz([v.modelo || 'Veículo', c.nome ? 'de ' + c.nome : '', ab ? '. Ordem de serviço ' + (+ab.num) + ', ' + ab.status : ''].join(' '))
 }
 function mostraPlaca(r) {

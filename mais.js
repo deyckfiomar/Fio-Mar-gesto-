@@ -163,7 +163,7 @@ function fechaDados(d){const pg=[],porF={};let rec=0,tx=0,din=0;db.orders.forEac
  const cdT=typeof casosCaixa=='function'?casosCaixa():[],cd=cdT.filter(c=>c.dia==d);cd.forEach(c=>{if(c.tipo=='pago'){const v=+c.valor||0;rec+=v;porF.PIX=(porF.PIX||0)+v}});
  let r7=0,n7=0;for(let i=1;i<=7;i++){const dd=addD(d,-i);let s=0;db.orders.forEach(o=>(o.pags||[]).forEach(p=>{if(p.data==dd)s+=+p.valor||0}));cdT.forEach(c=>{if(c.dia==dd&&c.tipo=='pago')s+=+c.valor||0});if(s>0){r7+=s;n7++}}
  const conc=db.orders.filter(o=>osFim(o)&&String(o.conc||'').slice(0,10)==d),fat=conc.reduce((a,o)=>a+oTot(o),0),arec=conc.reduce((a,o)=>a+resto(o),0),
-  entr=db.orders.filter(o=>o.status=='Entregue'&&ymdL(o.stAt)==d),pat=db.orders.filter(o=>!osFim(o)),prontos=db.orders.filter(o=>o.status=='Concluída'),
+  entr=db.orders.filter(o=>o.status=='Entregue'&&ymdL(o.stAt)==d),pat=db.orders.filter(osAb),prontos=db.orders.filter(o=>o.status=='Concluída'&&!osFora(o)),
   dsp=(db.desp||[]).filter(x=>x.rec!='1'&&x.data==d).concat(cd.filter(c=>c.tipo!='pago').map(c=>({desc:'Devolução do caso a distância nº '+(+c.num),valor:c.valor}))),tdsp=dsp.reduce((a,x)=>a+(+x.valor||0),0),ents=db.orders.filter(o=>o.aberta==d),
   amL=AG().filter(a=>a.data==addD(d,1)&&a.status!='Cancelado').sort((a,b)=>String(a.hora).localeCompare(String(b.hora))),
   pecas=(db.peds||[]).filter(p=>p.status=='Enviado');
@@ -224,7 +224,7 @@ G.dashExtra=function(){if(!DONO())return'';const h=new Date().getHours(),F=fchDe
 /* =============== 13) A receber =============== */
 function Vreceber(){const L=db.orders.filter(o=>resto(o)>0.005).sort((a,b)=>(osFim(b)-osFim(a))||String(a.conc||a.aberta||'').localeCompare(String(b.conc||b.aberta||''))),F=L.filter(osFim),A=L.filter(o=>!osFim(o)),
   tot=F.reduce((a,o)=>a+resto(o),0),tota=A.reduce((a,o)=>a+resto(o),0),velho=F.filter(o=>diasDe(o.conc)>=7).length;
- const card=o=>{const c=cl(o.cli),n=diasDe(o.conc||o.aberta),fim=osFim(o);return lcard({c:fim?(n>=7?KR:KA):KB,n:'O.S. '+e(o.num),pill:(fim?mb(n?'pronta há '+plural(n,'dia','dias'):'pronta hoje',n>=7?KR:KA):pill(o.status))+(typeof seloPag=='function'?seloPag(o):''),v:R(resto(o)),t:e(c.nome||'Sem cliente'),
+ const card=o=>{const c=cl(o.cli),n=diasDe(o.conc||o.aberta),fim=osFim(o);return lcard({c:fim?(n>=7?KR:KA):KB,n:'O.S. '+e(o.num),pill:(fim?mb(n?'pronta há '+plural(n,'dia','dias'):'pronta hoje',n>=7?KR:KA):pill(o.status))+(typeof seloPag=='function'?seloPag(o):'')+(osFora(o)?mb('Arquivada',KM):''),v:R(resto(o)),t:e(c.nome||'Sem cliente'),
   m:`${e(vlabel(vh(o.veh)))}${paid(o)>0?' · já pagou '+R(paid(o))+' de '+R(oTot(o)):''}`,f:`<button class="sm pr" onclick="event.stopPropagation();recebe('${o.id}')">Receber</button>${typeof pixCobra=='function'?`<button class="sm" onclick="event.stopPropagation();pixCobra('${o.id}')">Cobrar com Pix</button>`:''}${fim?`<button class="sm wa" onclick="event.stopPropagation();cobraMsg('${o.id}')">Lembrar</button>`:''}`,on:`go('order','${o.id}','pag')`})};
  return head({back:"go('dash')",kick:'Financeiro',title:'A receber',c:KA,sub:hsub(plural(F.length,'serviço pronto','serviços prontos'),velho?velho+' há mais de 7 dias':'nenhum atrasado','Total',R(tot))})+
  (F.length?sech('Serviço pronto, falta receber',R(tot))+F.map(card).join(''):empty('ospag','Nenhum serviço pronto esperando pagamento.'))+
