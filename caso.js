@@ -210,10 +210,10 @@ function testes(L, form) {
 }
 /* 2.79.0: ilustrações dos testes. O arquivo só é baixado quando há teste com desenho; se não abrir, o texto do teste basta */
 let FIGP = null;
-const baixaFig = () => FIGP = FIGP || new Promise((ok, no) => { if (G.FIG) return ok(); const s = document.createElement('script'); s.src = 'figuras.js?v=1'; s.onload = () => G.FIG ? ok() : no(); s.onerror = () => { FIGP = null; no() }; document.head.appendChild(s) });
+const baixaFig = () => FIGP = FIGP || new Promise((ok, no) => { if (G.FIG) return ok(); const s = document.createElement('script'); s.src = 'figuras.js?v=2'; s.onload = () => G.FIG ? ok() : no(); s.onerror = () => { FIGP = null; no() }; document.head.appendChild(s) });
 async function pintaFig() {
   if (!$('[data-f]')) return; try { await baixaFig() } catch (x) { $$('[data-f]').forEach((d) => { d.innerHTML = '<p class="m">O desenho não abriu. Siga o texto do teste.</p>' }); return }
-  $$('[data-f]').forEach((d) => { const L = G.FIG.lista(d.dataset.f); d.innerHTML = L.map((k) => `<figure class="fg">${G.FIG.svg(k)}<figcaption><b>${esc(G.FIG.L[k].t)}.</b> ${esc(G.FIG.L[k].leg)}</figcaption></figure>`).join('') + (L.length ? `<p class="m">${esc(G.FIG.NOTA)}</p>` : '') });
+  $$('[data-f]').forEach((d) => { const L = G.FIG.lista(d.dataset.f); d.innerHTML = L.map((k) => `<figure class="fg">${G.FIG.svg(k)}<figcaption>${esc(G.FIG.L[k].leg)}</figcaption></figure>`).join('') + (L.length ? `<p class="m">${esc(G.FIG.NOTA)}</p>` : '') });
 }
 function telaCaso() {
   const c = CASO, e = ETAPA[c.status], p = c.publico || {}, msg = `Oi! É sobre o caso ${c.num}, ${carro(c.veic)}.`, S = [];
