@@ -526,7 +526,7 @@ async function login(){const em=$('#le').value.trim(),pw=$('#lp').value;$('#lerr
  const{data,error}=await SB.auth.signInWithPassword({email:em,password:pw});
  if(error){if(/not confirmed/i.test(error.message)){$('#lerr').innerHTML='Confirme o e-mail pelo link enviado antes de entrar. <a href="#" onclick="resend();return false">Reenviar e-mail</a>';return}$('#lerr').textContent=/invalid/i.test(error.message)?'E-mail ou senha incorretos.':'Erro: '+error.message;return}
  SES=data.session;await entra();S.v='dash';if(typeof navLogin=='function')navLogin();render()}
-async function doOut(){clearTimeout(TS);if(DIRTY)await push();if(!DIRTY){clearTimeout(TSN);await IDB.del(sk()).catch(()=>{})}SEMDADOS=false;rtDesliga();await SB.auth.signOut();SES=null;ADM=false;OF=null;PAPEL='';OFS=null;BLOQ=false;PEND=false;REQ=null;RS.s={v:null,b:null};RS.p={v:null,b:null};CONF=false;DIRTY=false;document.body.classList.remove('colab');db=load();S.v='dash';render()}
+async function doOut(){clearTimeout(TS);if(DIRTY)await push();if(!DIRTY){clearTimeout(TSN);await IDB.del(sk()).catch(()=>{})}SEMDADOS=false;rtDesliga();await SB.auth.signOut({scope:'local'})/* 2.82.0: sai só deste aparelho */;SES=null;ADM=false;OF=null;PAPEL='';OFS=null;BLOQ=false;PEND=false;REQ=null;RS.s={v:null,b:null};RS.p={v:null,b:null};CONF=false;DIRTY=false;document.body.classList.remove('colab');db=load();S.v='dash';render()}
 function dlBlob(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove();toast('PDF baixado')}
 let SAVEN=0,TOASTN=0,TOT=0;function toast(t,tipo){TOASTN++;const o=$('#toast');t=String(t==null?'':t);if(!tipo)tipo=/^(Erro|Não |Nao |Atenção|Valor maior|Informe|Escolha|Escreva|Quantidade inválida|Falta|Sem )/i.test(t)?'av':/(salv|registrad|adicionad|criad|enviad|copiad|lançad|recebido|guardad|excluíd|atualizad)/i.test(t)?'ok':'';
  const ic={ok:'✓',av:'!',erro:'×'}[tipo]||'i',[a,...b]=t.split('\n');o.className='t-'+(tipo||'in');o.innerHTML=`<span class="tic">${ic}</span><span class="ttx">${e(a)}${b.length?`<small>${e(b.join(' '))}</small>`:''}</span>`;o.style.display='flex';clearTimeout(TOT);TOT=setTimeout(()=>o.style.display='none',Math.min(7000,2600+t.length*30))}
@@ -1990,7 +1990,7 @@ addEventListener('appinstalled',()=>{INST=null;toast('App instalado');if(typeof 
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const SWW=navigator.serviceWorker,tinha=!!SWW.controller;let RL=false;
  SWW.addEventListener('controllerchange',()=>{if(!tinha||RL)return;RL=true;try{if(DIRTY){clearTimeout(TS);push()}}catch(x){}try{toast('Atualizando para a nova versão...')}catch(x){}setTimeout(()=>location.reload(),600)});
  addEventListener('load',()=>SWW.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>r.update().catch(()=>{});setInterval(up,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')up()})}).catch(()=>{}))}
-const APP_VER='2.81.0';
+const APP_VER='2.82.0';
 (function(){const f=document.getElementById('ver');if(f)f.textContent='Fio-Mar Gestor · versão '+APP_VER;document.title=document.title})();
 boot();
 </script>
