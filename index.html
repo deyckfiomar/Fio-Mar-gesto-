@@ -1002,7 +1002,7 @@ function mkDoc(title,num,meta,opt){
  Z.img=(s,x,yy,mw,mh)=>{s=fdata(s);if(!s)return 0;try{const p=d.getImageProperties(s),k=Math.min(mw/p.width,mh/p.height);d.addImage(s,p.fileType,x,yy,p.width*k,p.height*k,undefined,'FAST');return p.height*k}catch(er){return 0}};
  /* cabeçalho */
  if(!(opt&&opt.custom)){let lw=0,lh=0;if(c.logo){try{const p=d.getImageProperties(fdata(c.logo)),k=Math.min(40/p.width,(u2?20:26)/p.height);lw=p.width*k;lh=p.height*k}catch(er){}}
- const hx=lw?M+lw+10:M,inf=[[c.razao,c.cnpj&&'CNPJ '+c.cnpj],[c.end,c.cidade],[c.tel1,c.tel2,c.email]].map(a=>a.filter(Boolean).join('  ·  ')).filter(Boolean).flatMap(s=>lines(s,128-hx,8.5)),HB=Math.max(u2&&!(meta&&meta[2])?37:40,22+inf.length*4.2+(u2?3:5),lh+(u2?12:16));
+ const hx=lw?M+lw+10:M,inf=[[c.razao,c.cnpj&&'CNPJ '+c.cnpj],[c.end,c.cidade],[...(opt&&opt.tels||[c.tel1,c.tel2]),c.email]].map(a=>a.filter(Boolean).join('  ·  ')).filter(Boolean).flatMap(s=>lines(s,128-hx,8.5)),HB=Math.max(u2&&!(meta&&meta[2])?37:40,22+inf.length*4.2+(u2?3:5),lh+(u2?12:16));
  d.setFillColor(...PC.dk);d.rect(0,0,W,HB,'F');d.setFillColor(...PC.ac);d.rect(0,HB,W,1.8,'F');
  if(lw){const ly=(HB-lh-4)/2;d.setFillColor(255,255,255);if(c.logoRound)d.circle(M+lw/2+2,ly+lh/2+2,Math.max(lw,lh)/2+2,'F');else d.roundedRect(M,ly,lw+4,lh+4,2,2,'F');Z.img(c.logo,M+2,ly+2,lw,lh)}
  tx(c.nome,hx,16,{b:1,s:17,c:PC.wh});inf.forEach((t,i)=>tx(t,hx,22+i*4.2,{s:8.5,c:PC.lt}));
@@ -1037,7 +1037,7 @@ function mkDoc(title,num,meta,opt){
   else Z.cards(A,{t:'GARANTIA',rows:[['Condições',c.garantia]]})};
  Z.end=name=>{const N=d.getNumberOfPages();for(let i=1;i<=N;i++){d.setPage(i);if(opt&&opt.foot){opt.foot(i,N);continue}
   if(i>1){d.setFillColor(...PC.dk);d.rect(0,0,W,11,'F');d.setFillColor(...PC.ac);d.rect(0,11,W,.9,'F');tx(c.nome,M,7.2,{b:1,s:9,c:PC.wh});tx(title+'  '+num,W-M,7.2,{s:9,c:PC.ac,a:'right'})}
-  d.setDrawColor(...PC.ln);d.line(M,285,W-M,285);tx([c.nome,c.cnpj&&'CNPJ '+c.cnpj,c.tel1].filter(Boolean).join('  ·  '),M,290,{g:1,s:8});tx(`Página ${i} de ${N}`,W-M,290,{a:'right',s:8,g:1})}
+  d.setDrawColor(...PC.ln);d.line(M,285,W-M,285);tx([c.nome,c.cnpj&&'CNPJ '+c.cnpj,(opt&&opt.tels||[c.tel1])[0]].filter(Boolean).join('  ·  '),M,290,{g:1,s:8});tx(`Página ${i} de ${N}`,W-M,290,{a:'right',s:8,g:1})}
   return savePDF(d,name+'.pdf')};
  return Z}
 /* 2.64.0: o jsPDF (355 KB) só carrega na hora de gerar o primeiro PDF; o app abre mais leve */
@@ -1990,7 +1990,7 @@ addEventListener('appinstalled',()=>{INST=null;toast('App instalado');if(typeof 
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const SWW=navigator.serviceWorker,tinha=!!SWW.controller;let RL=false;
  SWW.addEventListener('controllerchange',()=>{if(!tinha||RL)return;RL=true;try{if(DIRTY){clearTimeout(TS);push()}}catch(x){}try{toast('Atualizando para a nova versão...')}catch(x){}setTimeout(()=>location.reload(),600)});
  addEventListener('load',()=>SWW.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>r.update().catch(()=>{});setInterval(up,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')up()})}).catch(()=>{}))}
-const APP_VER='2.79.0';
+const APP_VER='2.79.1';
 (function(){const f=document.getElementById('ver');if(f)f.textContent='Fio-Mar Gestor · versão '+APP_VER;document.title=document.title})();
 boot();
 </script>
