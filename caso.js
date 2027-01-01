@@ -205,8 +205,15 @@ const carro = (v) => [v.marca, v.modelo, v.ano, v.motor].filter(Boolean).join(' 
 const bloco = (t, x) => (x ? `<h3>${t}</h3><p class="pre">${esc(x)}</p>` : '');
 const RES = { ok: 'Dentro do esperado', fora: 'Fora do esperado', nao: 'Não fiz' };
 function testes(L, form) {
-  return L.map((t, i) => `<div class="tes"><h3>${i + 1}. ${esc(t.nome)}</h3>${t.como ? `<p class="pre">${esc(t.como)}</p>` : ''}<dl>${t.esperado ? `<dt>Esperado</dt><dd><b>${esc(t.esperado)}</b></dd>` : ''}${t.sedif ? `<dt>Se der diferente</dt><dd class="pre">${esc(t.sedif)}</dd>` : ''}</dl>
+  return L.map((t, i) => `<div class="tes"><h3>${i + 1}. ${esc(t.nome)}</h3>${t.como ? `<p class="pre">${esc(t.como)}</p>` : ''}${t.fig ? `<div class="fgs" data-f="${esc(t.fig)}"></div>` : ''}<dl>${t.esperado ? `<dt>Esperado</dt><dd><b>${esc(t.esperado)}</b></dd>` : ''}${t.sedif ? `<dt>Se der diferente</dt><dd class="pre">${esc(t.sedif)}</dd>` : ''}</dl>
    ${form ? `<div class="seg" role="radiogroup" aria-label="Resultado do teste ${i + 1}">${Object.entries(RES).map(([k, l]) => `<label><input type="radio" name="t${i}" value="${k}"><span>${l}</span></label>`).join('')}</div>${campo('v' + i, 'Quanto deu?', { x: 200, p: 'Ex.: 0,4 V' })}${campo('o' + i, 'Observação', { x: 600 })}` : ''}</div>`).join('');
+}
+/* 2.79.0: ilustrações dos testes. O arquivo só é baixado quando há teste com desenho; se não abrir, o texto do teste basta */
+let FIGP = null;
+const baixaFig = () => FIGP = FIGP || new Promise((ok, no) => { if (G.FIG) return ok(); const s = document.createElement('script'); s.src = 'figuras.js?v=2'; s.onload = () => G.FIG ? ok() : no(); s.onerror = () => { FIGP = null; no() }; document.head.appendChild(s) });
+async function pintaFig() {
+  if (!$('[data-f]')) return; try { await baixaFig() } catch (x) { $$('[data-f]').forEach((d) => { d.innerHTML = '<p class="m">O desenho não abriu. Siga o texto do teste.</p>' }); return }
+  $$('[data-f]').forEach((d) => { const L = G.FIG.lista(d.dataset.f); d.innerHTML = L.map((k) => `<figure class="fg">${G.FIG.svg(k)}<figcaption>${esc(G.FIG.L[k].leg)}</figcaption></figure>`).join('') + (L.length ? `<p class="m">${esc(G.FIG.NOTA)}</p>` : '') });
 }
 function telaCaso() {
   const c = CASO, e = ETAPA[c.status], p = c.publico || {}, msg = `Oi! É sobre o caso ${c.num}, ${carro(c.veic)}.`, S = [];
@@ -230,7 +237,7 @@ function telaCaso() {
   if (c.pode_desistir) S.push(`<button type="button" class="w" data-a="desiste">Desistir deste caso</button><div id="des" hidden><section class="av" style="margin-top:14px"><h2>Quer mesmo desistir?</h2><p>${c.pago_em ? 'O valor volta inteiro para você no Pix.' : 'Nada é cobrado.'} O caso não pode ser reaberto por aqui.</p><button type="button" class="w" data-a="desiste2">Sim, desistir</button></section></div>`);
   if (['novo', 'aceito', 'pago', 'resultado'].includes(c.status)) S.push('<button type="button" class="w" data-a="abre">Atualizar</button>');
   if (['novo', 'fechado', 'recusado', 'desistiu', 'devolvido'].includes(c.status)) S.push('<button type="button" class="w" data-a="outro">Mandar outro caso</button>');
-  $('#app').innerHTML = S.join(''); pintaArq();
+  $('#app').innerHTML = S.join(''); pintaArq(); pintaFig();
 }
 const fimResp = (t) => `<p id="erro" role="alert"></p><div id="prog" hidden><p id="progt" role="status"></p><progress id="progb" max="1" value="0"></progress></div><button type="button" class="pr" id="vai" data-a="resp" style="margin-top:12px">${t}</button>`;
 async function responde() {
