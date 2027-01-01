@@ -337,7 +337,8 @@ const pixChave=(ch,tp)=>{const s=String(ch||'').trim(),t=String(tp||'Telefone');
 const pixTxt=(t,n)=>{const s=String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 .-]/g,' ').replace(/\s+/g,' ').trim();if(s.length<=n)return s;
  const c=s.slice(0,n+1),i=c.lastIndexOf(' ');return(i>0?c.slice(0,i):s.slice(0,n)).trim()};
 const pixCRC=s=>{let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let k=0;k<8;k++)c=c&0x8000?(c<<1^0x1021)&0xFFFF:c<<1&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')};
-G.pixCodigo=function(valor){const c=db.cfg||{},k=pixChave(c.pix,c.pixtipo),v=Math.round((+valor||0)*100)/100;if(!k||!(v>0)||v>=1e10)return'';
+/* 2.80.0: outra={pix,pixtipo,pixnome} usa outra chave (a dos casos a distância). Sem ela, a da oficina, como sempre */
+G.pixCodigo=function(valor,outra){const c=outra?{...db.cfg,...outra}:db.cfg||{},k=pixChave(c.pix,c.pixtipo),v=Math.round((+valor||0)*100)/100;if(!k||!(v>0)||v>=1e10)return'';
  const f=(id,x)=>id+String(x.length).padStart(2,'0')+x,nome=pixTxt(c.pixnome||c.razao||c.nome,25)||'OFICINA',cid=pixTxt(String(c.cidade||'').split(/[,/|(\d]|\s[-–]\s/)[0],15)||'BRASIL';
  const s=f('00','01')+f('26',f('00','br.gov.bcb.pix')+f('01',k))+f('52','0000')+f('53','986')+f('54',v.toFixed(2))+f('58','BR')+f('59',nome)+f('60',cid)+f('62',f('05','***'))+'6304';return s+pixCRC(s)};
 const pixTemCod=()=>!!pixCodigo(1);

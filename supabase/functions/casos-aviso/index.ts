@@ -1,5 +1,6 @@
 // Fio-Mar Gestor: casos-aviso
-// Manda para o celular do dono os avisos dos casos a distância (caso novo, resposta, resultado, Pix, desistência).
+// Manda para o celular do dono os avisos dos casos a distância (caso novo, mensagem, resposta, resultado, Pix, desistência)
+// e para o celular do mecânico, quando ele pediu, os avisos do caso dele (aviso com para: 'mec').
 // Chamada pelo agendador do banco (pg_cron), só quando há aviso na fila, com o cabeçalho x-segredo.
 // Usa as mesmas chaves e os mesmos aparelhos dos avisos da agenda (push_cfg e push_subs). O texto vem pronto do banco.
 import webpush from "npm:web-push@3.6.7";
@@ -8,7 +9,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const resp = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
 
-type Aviso = { id: number; oficina: string; caso: string; titulo: string; texto: string };
+type Alvo = { endpoint: string; p256dh: string; auth: string };
+type Aviso = { id: number; oficina: string; caso: string; titulo: string; texto: string; para?: string; token?: string; subs?: Alvo[] };
 type Sub = { endpoint: string; oficina_id: string; email: string; p256dh: string; auth: string };
 
 let CFG: Record<string, string> | null = null;
@@ -36,15 +38,16 @@ async function manda() {
   const feitos: number[] = [];
   let ok = 0;
   for (const a of A) {
-    const alvo = ((s.data || []) as Sub[]).filter((x) => x.oficina_id == a.oficina && dono.has(x.oficina_id + "|" + String(x.email).toLowerCase()));
+    const mec = a.para == "mec";
+    const alvo: Alvo[] = mec ? a.subs || [] : ((s.data || []) as Sub[]).filter((x) => x.oficina_id == a.oficina && dono.has(x.oficina_id + "|" + String(x.email).toLowerCase()));
     let foi = 0, passageiro = 0;
     for (const x of alvo) {
       try {
-        await webpush.sendNotification({ endpoint: x.endpoint, keys: { p256dh: x.p256dh, auth: x.auth } }, JSON.stringify({ title: a.titulo, body: a.texto, caso: a.caso, tag: "caso-" + a.caso }), { TTL: 86400, urgency: "high" });
+        await webpush.sendNotification({ endpoint: x.endpoint, keys: { p256dh: x.p256dh, auth: x.auth } }, JSON.stringify({ title: a.titulo, body: a.texto, ...(mec ? { mec: a.token } : { caso: a.caso }), tag: "caso-" + a.caso }), { TTL: 86400, urgency: "high" });
         foi++;
       } catch (e) {
         const c = (e as { statusCode?: number }).statusCode;
-        if (c == 404 || c == 410) await sb.from("push_subs").delete().eq("endpoint", x.endpoint); // celular desinstalou ou desligou
+        if (c == 404 || c == 410) await sb.from(mec ? "dist_push" : "push_subs").delete().eq("endpoint", x.endpoint); // celular desinstalou ou desligou
         else { passageiro++; console.log("falha no envio", c); }
       }
     }

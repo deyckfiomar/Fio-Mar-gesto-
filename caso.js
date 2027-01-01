@@ -1,4 +1,4 @@
-/* Fio-Mar Gestor — página do mecânico (2.77.0; sem número obrigatório na 2.79.1): envia um caso a distância e acompanha pelo link secreto (#codigo).
+/* Fio-Mar Gestor — página do mecânico (2.77.0; sem número obrigatório na 2.79.1; bate-papo na 2.80.0, em papo.js): envia um caso a distância e acompanha pelo link secreto (#codigo).
    Não usa login e não vê nada do Gestor: só chama as funções públicas casos_* do banco.
    Tudo que vem do banco passa por esc() antes de ir para a tela. */
 (function (G) {
@@ -21,7 +21,7 @@ function quando(s) {
   const d = new Date(s); if (!s || isNaN(d)) return ''; const h = hh(d.toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })), a = dSP(d), b = new Date();
   return (a == dSP(b) ? 'hoje' : a == dSP(new Date(+b + 864e5)) ? 'amanhã' : `${d.toLocaleDateString('pt-BR', { timeZone: TZ, weekday: 'long' }).replace('-feira', '')} (${a.slice(8)}/${a.slice(5, 7)})`) + ' às ' + h;
 }
-const FMAX = 8, VMAX = 2, VBYTES = 45 * 1048576, VSEG = 60;
+const FMAX = 8, VMAX = 2, PAPO = G.PAPO;
 
 /* na versão de teste, CASO_API troca o banco por dados inventados */
 const API = G.CASO_API || {
@@ -30,6 +30,8 @@ const API = G.CASO_API || {
     if (!r.ok) throw new Error('Não consegui falar com a oficina. Tente de novo.');
     return r.status == 204 ? null : r.json();
   },
+  /* links de 15 minutos para as fotos e os vídeos do bate-papo deste caso */
+  async urls(t, ids) { const r = await fetch(URL_SB + '/functions/v1/casos-midia', { method: 'POST', headers: { apikey: CHAVE, 'Content-Type': 'application/json' }, body: JSON.stringify({ t, ids }) }); if (!r.ok) throw new Error('mídia'); return r.json() },
   sobe(a, blob, prog) {
     return new Promise((ok, er) => {
       const x = new XMLHttpRequest(); x.open('POST', `${URL_SB}/storage/v1/object/${a.bucket}/${a.path}`);
@@ -60,12 +62,12 @@ const aviso = (t, p) => { $('#app').innerHTML = `<section class="av"><h2>${esc(t
 function rodape(p, t) {
   p = p || {}; $('#de').textContent = p.nome || '';
   $('#pe').innerHTML = `<p><b>${esc(p.nome)}</b>${p.doc ? ' · ' + esc(p.doc) : ''}<br>${esc(p.end)}<br>${[p.whats && 'WhatsApp ' + esc(fone(p.whats)), esc(p.email)].filter(Boolean).join(' · ')}</p>
-  <p><b>Seus dados:</b> uso só para atender este caso. Fotos e vídeos são apagados ${esc(t && t.dias_midia || 30)} dias depois que o caso fecha. O texto fica também na minha cópia de segurança, que some 30 dias depois de apagado. Posso usar inteligência artificial para ajudar a montar os testes, sem o seu nome e telefone, e confiro tudo antes de mandar. Para apagar antes, é só pedir ${p.whats ? 'no WhatsApp' : p.email ? 'por e-mail' : 'aqui'}.</p>`;
+  <p><b>Seus dados:</b> uso só para atender este caso. Fotos e vídeos são apagados ${esc(t && t.dias_midia || 30)} dias depois que o caso fecha. O texto fica também na minha cópia de segurança, que some 30 dias depois de apagado. Posso usar inteligência artificial para ajudar a montar os testes, sem o seu nome e telefone, e confiro tudo antes de mandar. Para apagar antes, é só pedir ${papoAberto() ? 'no bate-papo' : p.whats ? 'no WhatsApp' : p.email ? 'por e-mail' : 'aqui'}.</p>`;
 }
 const fone = (t) => { t = String(t || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); return t.length < 10 ? t : `(${t.slice(0, 2)}) ${t.slice(2, -4)}-${t.slice(-4)}` };
 const waUrl = (t, m) => { t = String(t || '').replace(/\D/g, ''); if (t.length <= 11) t = '55' + t; return `https://wa.me/${t}?text=${encodeURIComponent(m)}` };
 /* o dono pode deixar o número fora da página (publico.whats vazio): aí tudo se resolve por aqui ou por e-mail */
-const pub = () => (CASO || CFG || {}).publico || {}, chame = () => pub().whats ? 'me chame no WhatsApp' : pub().email ? 'escreva para ' + pub().email : 'volte a esta página';
+const pub = () => (CASO || CFG || {}).publico || {}, chame = () => papoAberto() ? 'escreva no bate-papo aqui embaixo' : pub().whats ? 'me chame no WhatsApp' : pub().email ? 'escreva para ' + pub().email : 'volte a esta página';
 const link = () => API.link ? API.link(TOKEN) : location.href.split('#')[0] + '#' + TOKEN;
 
 /* ---------- formulário ---------- */
@@ -73,7 +75,14 @@ const campo = (id, l, o = {}) => `<label for="${id}">${l}${o.d ? `<small>${o.d}<
 const caixaArq = () => `<div id="arqs"></div><input type="file" id="fft" accept="image/*" multiple hidden><input type="file" id="fvd" accept="video/*" hidden>
   <div class="g"><button type="button" data-a="foto">+ Fotos</button><button type="button" data-a="video">+ Vídeo</button></div>`;
 const meus = () => { const L = (LS.get('caso_meus') || []).filter((x) => /^[0-9a-f]{64}$/.test(x.t)); return L.length ? `<section><h2>Seus casos</h2>${L.slice(0, 5).map((x) => `<button type="button" class="w" data-a="vai" data-t="${x.t}">Caso ${esc(x.n)}: ${esc(x.c)}</button>`).join('')}</section>` : '' };
+/* mostra em que ponto está cada caso deste celular e se há mensagem nova */
+const PONTO = { novo: 'recebido, vou ler', falta: 'tem uma pergunta', aceito: 'dá para ajudar, falta o Pix', pago: 'montando os testes', roteiro: 'testes prontos', resultado: 'analisando os resultados', fechado: 'relatório pronto', recusado: 'não dá de longe', desistiu: 'encerrado', devolvido: 'encerrado' };
+async function novidades() {
+  const L = $$('[data-a=vai]'); if (!L.length) return;
+  try { const R = await API.rpc('casos_novas', { p_tokens: L.map((b) => b.dataset.t) }); R.forEach((r) => { const b = L.find((x) => x.dataset.t == r.t); if (b) { b.insertAdjacentHTML('beforeend', `<small>${r.novas ? `<b>${r.novas == 1 ? '1 mensagem nova' : +r.novas + ' mensagens novas'}</b> · ` : ''}${esc(PONTO[r.status] || '')}</small>`); if (r.novas) b.className = 'w nv' } }) } catch (x) {}
+}
 function telaForm() {
+  if (P) P.para(); pintaFab();
   $('#tit').textContent = 'Carro difícil? Mande o caso.';
   const c = CFG;
   $('#app').innerHTML = `<section class="at"><h2>Contar o caso é grátis</h2>
@@ -103,7 +112,7 @@ function telaForm() {
    <button type="submit" class="pr" id="vai">Mandar o caso</button><p class="m" style="margin:10px 0 0">Mandar agora não cobra nada.</p></section>
   </div></form>`;
   const g = LS.get('caso_rasc'); if (g) Object.entries(g).forEach(([k, v]) => { const i = el(k); if (i && i.type != 'checkbox' && k != 'site') i.value = v });
-  pintaArq();
+  pintaArq(); novidades();
 }
 const IDS = ['marca', 'modelo', 'ano', 'km', 'motor', 'comb', 'faz', 'quando', 'desde', 'codigos', 'trocas', 'testes', 'medidas', 'equip', 'nome', 'tel', 'oficina', 'cidade'];
 const dados = () => { const d = {}; IDS.forEach((k) => { const i = el(k); d[k] = i ? i.value.trim() : '' }); return d };
@@ -131,10 +140,10 @@ async function manda() {
     const falhou = await sobeTudo(r.arqs); OCUPADO = false; await abre(); if (falhou) avisaFalha(falhou);
   } catch (x) { OCUPADO = false; const b = $('#vai'); if (b) b.disabled = false; erro(x.message || 'Não consegui mandar. Tente de novo.') }
 }
-const avisaFalha = (n) => $('#app').insertAdjacentHTML('afterbegin', `<section class="av" role="alert"><h2>O caso chegou, mas ${n == 1 ? 'um arquivo não foi' : n + ' arquivos não foram'}</h2><p>${pub().whats || pub().email ? `Mande ${n == 1 ? 'ele' : 'eles'} ${pub().whats ? 'pelo WhatsApp' : 'por e-mail para ' + esc(pub().email)} e diga o número do caso.` : 'Confira a internet. Se eu precisar, peço de novo aqui.'}</p></section>`);
+const avisaFalha = (n) => $('#app').insertAdjacentHTML('afterbegin', `<section class="av" role="alert"><h2>O caso chegou, mas ${n == 1 ? 'um arquivo não foi' : n + ' arquivos não foram'}</h2><p>${papoAberto() ? 'Mande de novo no bate-papo, aqui embaixo.' : pub().whats || pub().email ? `Mande ${n == 1 ? 'ele' : 'eles'} ${pub().whats ? 'pelo WhatsApp' : 'por e-mail para ' + esc(pub().email)} e diga o número do caso.` : 'Confira a internet. Se eu precisar, peço de novo aqui.'}</p></section>`);
 
 /* ---------- fotos e vídeos ---------- */
-const meta = (a) => ({ nome: a.nome, mime: a.blob.type, bytes: a.blob.size });
+const meta = PAPO.meta;
 async function sobeTudo(lug) {
   let falhou = 0; if (!ARQ.length) return 0; const p = $('#prog'); if (p) p.hidden = false;
   for (let i = 0; i < ARQ.length; i++) {
@@ -149,57 +158,79 @@ function pintaArq() {
   const b = $('#arqs'); if (!b) return;
   b.innerHTML = ARQ.map((a, i) => `<div class="arq">${a.tipo == 'foto' ? `<img src="${a.url}" alt="Foto ${i + 1}">` : ''}<div><b>${a.tipo == 'foto' ? 'Foto' : 'Vídeo'}</b> <span class="m">${a.prep ? esc(a.prep) : mb(a.blob.size)}</span><br>${a.tipo == 'foto' ? `<button type="button" data-a="tapa" data-i="${i}">Cobrir placa ou rosto</button>` : ''}<button type="button" data-a="tira" data-i="${i}">Tirar</button></div></div>`).join('');
 }
-const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c };
-const paraBlob = (c) => new Promise((ok, er) => c.toBlob((b) => (b ? ok(b) : er(new Error('foto'))), 'image/jpeg', .82));
-async function abreImg(blob) { const u = URL.createObjectURL(blob); try { const i = new Image(); await new Promise((ok, er) => { i.onload = ok; i.onerror = er; i.src = u }); return i } finally { setTimeout(() => URL.revokeObjectURL(u), 5000) } }
-/* redesenhar a foto também tira a localização que o celular guarda dentro dela */
+/* diminuir, tirar a localização e cobrir partes da foto: em papo.js, o mesmo do bate-papo */
 async function poeFotos(fs) {
   for (const f of fs) {
     if (ARQ.filter((a) => a.tipo == 'foto').length >= FMAX) { erro(`São até ${FMAX} fotos.`); break }
-    try { const i = await abreImg(f), k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), c = canvas(Math.round(i.naturalWidth * k), Math.round(i.naturalHeight * k)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
-      const b = await paraBlob(c); ARQ.push({ tipo: 'foto', nome: 'Foto', blob: b, url: URL.createObjectURL(b) }); erro('') } catch (x) { erro('Não consegui abrir uma das fotos. Tente tirar um print dela.') }
+    try { ARQ.push(await PAPO.foto(f)); erro('') } catch (x) { erro('Não consegui abrir uma das fotos. Tente tirar um print dela.') }
     pintaArq();
   }
 }
-/* vídeo grande é regravado menor no próprio celular, para caber e gastar menos internet */
-const ACEITOS = ['video/mp4', 'video/webm', 'video/quicktime'];
 async function poeVideo(f) {
   if (ARQ.filter((a) => a.tipo == 'video').length >= VMAX) return erro(`São até ${VMAX} vídeos.`);
   const a = { tipo: 'video', nome: 'Vídeo', blob: f, prep: 'preparando…' }; ARQ.push(a); pintaArq(); erro('');
-  try {
-    if (f.size > 10 * 1048576 || !ACEITOS.includes(f.type)) { try { const n = await encolhe(f, (p) => { a.prep = `diminuindo ${Math.round(p * 100)}%`; pintaArq() }); if (n.size && (n.size < f.size || !ACEITOS.includes(f.type))) a.blob = n } catch (x) { if (x.message == 'longo') throw x } }
-    if (!ACEITOS.includes(a.blob.type.split(';')[0]) || a.blob.size > VBYTES) throw new Error('grande');
-    a.prep = '';
-  } catch (x) { ARQ = ARQ.filter((y) => y != a); erro(x.message == 'longo' ? 'O vídeo passa de 1 minuto. Corte na galeria e escolha de novo.' : 'O vídeo ficou grande demais. Grave um mais curto, de até 20 segundos.') }
+  try { a.blob = await PAPO.video(f, (p) => { a.prep = `diminuindo ${Math.round(p * 100)}%`; pintaArq() }); a.prep = '' } catch (x) { ARQ = ARQ.filter((y) => y != a); erro(x.message) }
   pintaArq();
 }
-async function encolhe(f, prog) {
-  const v = document.createElement('video'), u = URL.createObjectURL(f); v.src = u; v.playsInline = true; v.preload = 'auto';
-  try {
-    await new Promise((ok, er) => { v.onloadeddata = ok; v.onerror = () => er(new Error('abre')); setTimeout(() => er(new Error('demora')), 15000) });
-    if (v.duration > VSEG + 1) throw new Error('longo');
-    const tipo = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find((t) => G.MediaRecorder && MediaRecorder.isTypeSupported(t)); if (!tipo) throw new Error('grava');
-    const k = Math.min(1, 720 / Math.min(v.videoWidth, v.videoHeight)), c = canvas(Math.round(v.videoWidth * k / 2) * 2, Math.round(v.videoHeight * k / 2) * 2), x = c.getContext('2d'), s = c.captureStream(25);
-    let ac = null; try { ac = new (G.AudioContext || G.webkitAudioContext)(); const d = ac.createMediaStreamDestination(); ac.createMediaElementSource(v).connect(d); d.stream.getAudioTracks().forEach((t) => s.addTrack(t)); await ac.resume() } catch (y) { ac = null }
-    const m = new MediaRecorder(s, { mimeType: tipo, videoBitsPerSecond: 1800000, audioBitsPerSecond: 96000 }), P = []; m.ondataavailable = (e) => e.data.size && P.push(e.data);
-    let fim = false; const q = () => { if (fim) return; x.drawImage(v, 0, 0, c.width, c.height); prog(v.currentTime / v.duration); setTimeout(q, 40) };
-    const pronto = new Promise((ok, er) => { m.onstop = ok; m.onerror = er; v.onended = () => { fim = true; m.stop() }; v.onerror = er; setTimeout(() => er(new Error('demora')), (v.duration * 2 + 20) * 1000) });
-    m.start(1000); await v.play(); q(); await pronto; fim = true; if (ac) ac.close();
-    return new Blob(P, { type: tipo.split(';')[0] });
-  } finally { try { v.pause() } catch (y) {} URL.revokeObjectURL(u) }
+const tapa = (i) => PAPO.tapa(ARQ[i], RAIZ, pintaArq);
+
+/* ---------- bate-papo do caso ---------- */
+let P = null, PT = '', NOVAS = 0;
+const temPapo = () => !!(CASO && CASO.papo), papoAberto = () => temPapo() && CASO.papo.aberto;
+function montaPapo() {
+  const c = CASO, e = $('#pp'); if (!temPapo() || !e) { if (P) P.para(); return pintaFab() }
+  const d = { ...c.papo, conversa: c.conversa, status: c.status, rodada: c.rodada };
+  if (!P || PT != TOKEN) {
+    if (P) P.para(); PT = TOKEN; const visto = c.papo.visto || '1970-01-01'; NOVAS = c.conversa.filter((m) => m.de == 'voce' && new Date(m.em) > new Date(visto)).length;
+    P = PAPO.cria({ raiz: RAIZ, eu: 'mec', outro: 'Oficina', d, novaDe: visto, dura: 13 * 60e3, vazio: 'Nenhuma mensagem ainda. Se tiver dúvida, escreva aqui.',
+      busca: (m) => API.rpc('casos_papo', { p_token: PT, p_marca: m }), fala: (texto, A) => API.rpc('casos_fala', { p_token: PT, p: { texto }, p_arqs: A }),
+      sobe: (l, b, g) => API.sobe(l, b, g), pronto: () => API.rpc('casos_arq_ok', { p_token: PT }), urls: (L) => API.urls(PT, L.map((a) => a.id)), mudou: andou });
+  } else P.T.d = d;
+  P.monta(e); pintaFab();
 }
-/* cobrir placa, documento ou rosto: o quadro preto fica gravado na foto antes de ela sair do celular */
-async function tapa(i) {
-  const a = ARQ[i], im = await abreImg(a.blob), c = canvas(im.naturalWidth, im.naturalHeight), x = c.getContext('2d'), Q = []; let ini = null, cur = null;
-  const des = () => { x.drawImage(im, 0, 0); x.fillStyle = '#000'; [...Q, cur].filter(Boolean).forEach((q) => x.fillRect(q[0], q[1], q[2], q[3])) };
-  const o = document.createElement('div'); o.id = 'tampa'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Cobrir parte da foto'); o.innerHTML = '<b>Passe o dedo por cima do que quer cobrir</b><div><button type="button" data-t="v">Desfazer</button><button type="button" data-t="c">Cancelar</button><button type="button" data-t="ok">Pronto</button></div>';
-  o.insertBefore(c, o.lastElementChild); (RAIZ.body || RAIZ).appendChild(o); des();
-  const pt = (e) => { const r = c.getBoundingClientRect(), k = Math.min(r.width / c.width, r.height / c.height); return [(e.clientX - r.left - (r.width - c.width * k) / 2) / k, (e.clientY - r.top - (r.height - c.height * k) / 2) / k] };
-  c.onpointerdown = (e) => { ini = pt(e); try { c.setPointerCapture(e.pointerId) } catch (y) {} };
-  c.onpointermove = (e) => { if (!ini) return; const p = pt(e); cur = [Math.min(ini[0], p[0]), Math.min(ini[1], p[1]), Math.abs(p[0] - ini[0]), Math.abs(p[1] - ini[1])]; des() };
-  c.onpointerup = c.onpointercancel = () => { if (cur && cur[2] > 4 && cur[3] > 4) Q.push(cur); ini = cur = null; des() };
-  o.onclick = async (e) => { const t = e.target.dataset && e.target.dataset.t; if (t == 'v') { Q.pop(); des() } if (t == 'c') o.remove(); if (t == 'ok') { if (Q.length) { const b = await paraBlob(c); URL.revokeObjectURL(a.url); a.blob = b; a.url = URL.createObjectURL(b) } o.remove(); pintaArq() } };
+/* chegou novidade enquanto a página está aberta. Mudou de etapa: abre de novo, sem apagar o que ele está escrevendo */
+function andou(d) {
+  const c = CASO; if (!c || PT != TOKEN) return; const n = (L) => L.filter((a) => a.pronto).length + 1000 * L.filter((a) => a.apagado).length, igual = d.conversa.length == c.conversa.length && n(d.arqs) == n(c.papo.arqs), passo = d.status != c.status || d.rodada != c.rodada || (igual && d.marca != c.papo.marca);
+  const nv = d.conversa.slice(c.conversa.length).filter((m) => m.de == 'voce').length; if (nv && !naTela()) NOVAS += nv;
+  c.conversa = d.conversa; c.papo = { ...c.papo, marca: d.marca, arqs: d.arqs, aberto: d.aberto }; pintaFab();
+  if (c.status == 'falta' && d.status == 'novo') return abre().then(() => P && P.foco()); /* ele acabou de responder */
+  if (passo) { if (escrevendo()) { if (!$('#novid')) $('#app').insertAdjacentHTML('afterbegin', '<section class="at" id="novid" role="status"><h2>Tem novidade no caso</h2><p class="m">Termine de escrever e toque para ver.</p><button type="button" class="w" data-a="abre">Ver agora</button></section>') } else abre() }
 }
+const escrevendo = () => { const a = (RAIZ.activeElement || document.activeElement), f = a && /^(INPUT|TEXTAREA)$/.test(a.tagName); return OCUPADO || !!f || ARQ.length > 0 || (P && P.T.ocup) || $$('#app input, #app textarea').some((i) => !i.closest('#pp') && (i.type == 'radio' ? i.checked : i.type != 'file' && i.type != 'checkbox' && String(i.value || '').trim())) };
+const naTela = () => { const e = $('#papo'); if (!e || !e.getBoundingClientRect) return false; const r = e.getBoundingClientRect(), h = G.innerHeight || 0; return r.height > 0 && r.top < h - 120 && r.bottom > 120 };
+function pintaFab() {
+  let b = $('#fab'); if (!temPapo() || !$('#pp') || naTela()) { if (b) b.remove(); return }
+  if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'fab'; b.setAttribute('data-a', 'fala'); (RAIZ.body || RAIZ).appendChild(b) }
+  const t = NOVAS ? (NOVAS == 1 ? '1 mensagem nova' : NOVAS + ' mensagens novas') : 'Bate-papo'; if (b.textContent != t) b.textContent = t; b.className = NOVAS ? 'nv' : '';
+}
+addEventListener('scroll', () => { if (!temPapo()) return; if (naTela()) NOVAS = 0; pintaFab() }, { passive: true });
+
+/* ---------- aviso neste celular, mesmo com a página fechada (Android e computador) ---------- */
+const VAPID = 'BGCspp4ZvsUYxHgmqTyBQZSorVD0OuQcC1JQoobxhVMx3IfqvTVz69NSu3CVwb5MqH6ZTEifGiICt3WYqLlTZAc';
+const AVI = API.aviso || {
+  pode: () => 'serviceWorker' in navigator && 'PushManager' in G && 'Notification' in G, negado: () => G.Notification.permission == 'denied', ligado: () => G.Notification.permission == 'granted',
+  async pede() { if (await G.Notification.requestPermission() != 'granted') throw new Error('negado') },
+  async dados() {
+    const r = await navigator.serviceWorker.register('caso-sw.js', { scope: './caso.html' }); await Promise.race([navigator.serviceWorker.ready, new Promise((k) => setTimeout(k, 8000))]);
+    const u = (x) => { const a = atob((x + '='.repeat((4 - x.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')), b = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) b[i] = a.charCodeAt(i); return b };
+    const s = await r.pushManager.getSubscription() || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u(VAPID) }), j = s.toJSON(); return { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth };
+  }
+};
+const avisoOn = () => (LS.get('caso_avisos') || []).includes(TOKEN);
+function caixaAviso() {
+  const ruim = (t) => `<section id="avs"><h2>Como saber da resposta</h2><p>${t}</p><button type="button" class="w" data-a="copia" data-x="${esc(link())}">Copiar o link do caso</button></section>`;
+  if (!AVI.pode()) return ruim('Este navegador não recebe aviso. Guarde o link e abra de novo mais tarde: a resposta aparece aqui.');
+  if (AVI.negado()) return ruim('Os avisos estão bloqueados neste celular. Libere em Configurações, Apps, no seu navegador, em Notificações. Ou guarde o link e abra de novo mais tarde.');
+  if (avisoOn() && AVI.ligado()) return '<section id="avs" class="bom"><p style="margin:0"><b>Aviso ligado neste celular.</b> Ele toca quando eu responder, mesmo com a página fechada.</p></section>';
+  return '<section id="avs" class="at"><h2>Quer saber na hora?</h2><p>Este celular avisa quando eu responder, mesmo com a página fechada.</p><button type="button" class="pr" data-a="avisar">Avisar neste celular</button></section>';
+}
+async function ligaAviso(b) {
+  b.disabled = true; b.textContent = 'Ligando…';
+  try { await AVI.pede(); const r = await API.rpc('casos_push', { p_token: TOKEN, p: await AVI.dados() }); if (r.erro) throw new Error(r.msg); LS.set('caso_avisos', [TOKEN, ...(LS.get('caso_avisos') || []).filter((x) => x != TOKEN)].slice(0, 20)) } catch (x) { b.disabled = false; b.textContent = 'Não ligou. Tentar de novo'; if (!AVI.negado()) return }
+  const e = $('#avs'); if (e) e.outerHTML = caixaAviso();
+}
+/* o navegador pode trocar o endereço do aviso: confirma ao abrir */
+async function confirmaAviso() { if (!temPapo() || !AVI.pode() || !AVI.ligado() || !avisoOn()) return; try { await API.rpc('casos_push', { p_token: TOKEN, p: await AVI.dados() }) } catch (x) {} }
 
 /* ---------- acompanhar ---------- */
 const ETAPA = { novo: 0, falta: 0, aceito: 1, pago: 2, roteiro: 2, resultado: 2, fechado: 3 };
@@ -222,7 +253,7 @@ function telaCaso() {
   $('#tit').textContent = `Caso ${c.num}: ${[c.veic.modelo, c.veic.ano].filter(Boolean).join(' ')}`;
   if (e != null) S.push(`<section><ol class="et">${['Recebido', 'Pix', 'Testes', 'Relatório'].map((t, i) => `<li class="${i < e || c.status == 'fechado' ? 'f' : i == e ? 'a' : ''}">${t}</li>`).join('')}</ol></section>`);
   if (c.status == 'novo') S.push(`<section class="bom"><h2>Caso recebido</h2><p>${p.whats ? 'Vou ler e te respondo no WhatsApp se dá para ajudar.' : 'Vou ler e responder aqui, nesta página, se dá para ajudar.'} Até aqui não custa nada.</p><p><b>Guarde este link.</b> ${p.whats ? 'É por ele que você acompanha.' : 'A resposta aparece nele. Abra de novo mais tarde.'}</p><button type="button" class="w" data-a="copia" data-x="${esc(link())}">Copiar o link do caso</button>${p.whats ? `<a class="b wa w" href="${esc(waUrl(p.whats, `Oi! Mandei o caso ${c.num}, ${carro(c.veic)}, pela página.`))}" target="_blank" rel="noopener">Avisar no WhatsApp</a>` : ''}</section>`);
-  if (c.status == 'falta') S.push(`<section class="at"><h2>Preciso de mais uma informação</h2><p class="pre">${esc((c.conversa.filter((m) => m.de == 'voce').pop() || {}).texto)}</p>${campo('texto', 'Sua resposta', { t: 1, x: 2000 })}${caixaArq()}${fimResp('Mandar a resposta')}</section>`);
+  if (c.status == 'falta') S.push(`<section class="at"><h2>Preciso de mais uma informação</h2><p class="pre">${esc((c.conversa.filter((m) => m.de == 'voce').pop() || {}).texto)}</p>${papoAberto() ? '<button type="button" class="pr" data-a="fala">Responder no bate-papo</button>' : campo('texto', 'Sua resposta', { t: 1, x: 2000 }) + caixaArq() + fimResp('Mandar a resposta')}</section>`);
   if (c.status == 'aceito') S.push(`<section class="at"><h2>Dá para ajudar. São ${esc(R$(c.preco))}.</h2>${c.motivo ? `<p class="pre">${esc(c.motivo)}</p>` : ''}${c.pix ? `<p>Copie o Pix e cole no app do banco. Confira o nome: <b>${esc(c.pix_nome)}</b>.</p><div class="cod">${esc(c.pix)}</div><button type="button" class="pr" data-a="copia" data-x="${esc(c.pix)}">Copiar o Pix</button>` : `<p>${p.whats ? 'Vou te mandar o Pix no WhatsApp.' : 'O Pix vai aparecer aqui. Volte daqui a pouco.'}</p>`}${c.disse_pago_em ? `<p style="margin-top:14px"><b>Você avisou que pagou.</b> Vou conferir no banco e começar.</p>${p.whats ? `<a class="b wa w" href="${esc(waUrl(p.whats, msg + ' Já fiz o Pix. Segue o comprovante.'))}" target="_blank" rel="noopener">Mandar o comprovante no WhatsApp</a>` : ''}` : '<button type="button" class="w" data-a="paguei">Já fiz o Pix</button>'}${c.vence_agora ? `<p class="m" style="margin-top:10px">Pagando agora, os testes chegam até <b>${esc(quando(c.vence_agora))}</b>. Conto só o horário de atendimento: ${esc(atende((c.termos || {}).horario))}</p>` : ''}<p class="m" style="margin-top:10px">Começo depois que o Pix cair. Pagando, você confirma o pedido: ${esc((c.termos || {}).devolucao)}</p></section>`);
   if (c.status == 'pago') S.push(`<section class="bom"><h2>Pix recebido</h2><p>Estou montando os testes. Chegam até <b>${esc(quando(c.vence_em))}</b>${p.whats ? ' e eu te aviso no WhatsApp.' : '. Eles aparecem aqui nesta página.'}</p></section>`);
   if (c.status == 'roteiro') { const r = c.roteiro; S.push(`<section class="at"><h2>Seus testes${c.rodada > 1 ? ', ajuste ' + (c.rodada - 1) : ''}</h2>${bloco('O que as provas mostram', r.provas)}${bloco('O que ainda é suspeita', r.suspeitas)}${bloco('O que não dá para ver de longe', r.limites)}</section><section><h2>Faça nesta ordem</h2>${testes(r.testes, 1)}</section><section><h2>Mandar os resultados</h2>${campo('texto', 'Quer contar mais alguma coisa?', { t: 1, x: 2000 })}<p class="m">Cubra placa, documento e rosto nas fotos.</p>${caixaArq()}${fimResp('Mandar os resultados')}</section>`) }
@@ -233,13 +264,16 @@ function telaCaso() {
   if (c.status == 'devolvido') S.push(`<section class="av"><h2>Caso encerrado, dinheiro devolvido</h2><p class="pre">${esc(c.motivo)}</p><p>Devolvi ${esc(R$(c.preco))} no Pix em ${dia(c.devolvido_em)}. Se não recebeu, ${esc(chame())}.</p></section>`);
   if (c.status == 'recusado') S.push(`<section class="av"><h2>Este caso não dá para atender de longe</h2><p class="pre">${esc(c.motivo)}</p><p>Você não paga nada.</p></section>`);
   if (c.status == 'desistiu') S.push(`<section><h2>Você desistiu deste caso</h2><p>${c.pago_em ? (c.devolvido_em ? `O dinheiro foi devolvido em ${dia(c.devolvido_em)}.` : 'Vou devolver o valor inteiro no Pix. Se não receber, ' + esc(chame()) + '.') : 'Nada foi cobrado.'}</p></section>`);
+  const vivo = papoAberto() && !['desistiu', 'devolvido'].includes(c.status) && !(c.status == 'fechado' && c.retorno);
+  if (vivo) c.status == 'roteiro' || c.status == 'fechado' ? S.push(caixaAviso()) : S.splice(2, 0, caixaAviso());
+  if (temPapo() && (c.papo.aberto || c.conversa.length)) S.push(`<section id="papo"><h2>Bate-papo do caso</h2>${c.papo.aberto ? '<p class="m">Fale comigo por aqui, com texto, foto ou vídeo. Cubra placa, documento e rosto.</p>' : ''}<div id="pp"></div></section>`);
   if (c.resultados.length) S.push(`<details><summary class="b w" style="margin:0 0 14px">Resultados que você mandou</summary><section>${c.resultados.map((r) => `<h3>${dia(r.em)}</h3>${r.testes.map((t) => `<p>${esc((r.roteiro.testes[t.i] || {}).nome)}: <b>${RES[t.r]}</b>${t.v ? ' · ' + esc(t.v) : ''}${t.o ? '<br><span class="m">' + esc(t.o) + '</span>' : ''}</p>`).join('')}${r.texto ? `<p class="pre">${esc(r.texto)}</p>` : ''}`).join('')}</section></details>`);
   const o = c.relato; S.push(`<section><h2>O que você mandou</h2><p><b>${esc(carro(c.veic))}</b>${c.veic.km ? ' · ' + esc(c.veic.km) + ' km' : ''}</p>${bloco('Defeito', o.faz)}${bloco('Quando', o.quando)}${bloco('Códigos', o.codigos)}<p class="m">${c.arqs.length ? `${c.arqs.filter((a) => a.tipo == 'foto').length} foto(s) e ${c.arqs.filter((a) => a.tipo == 'video').length} vídeo(s) recebidos.` : 'Sem fotos nem vídeos.'}</p></section>`);
   if (!['novo', 'aceito'].includes(c.status) && p.whats) S.push(`<a class="b wa" href="${esc(waUrl(p.whats, msg))}" target="_blank" rel="noopener">Falar no WhatsApp</a>`);
   if (c.pode_desistir) S.push(`<button type="button" class="w" data-a="desiste">Desistir deste caso</button><div id="des" hidden><section class="av" style="margin-top:14px"><h2>Quer mesmo desistir?</h2><p>${c.pago_em ? 'O valor volta inteiro para você no Pix.' : 'Nada é cobrado.'} O caso não pode ser reaberto por aqui.</p><button type="button" class="w" data-a="desiste2">Sim, desistir</button></section></div>`);
   if (['novo', 'aceito', 'pago', 'resultado'].includes(c.status)) S.push('<button type="button" class="w" data-a="abre">Atualizar</button>');
   if (['novo', 'fechado', 'recusado', 'desistiu', 'devolvido'].includes(c.status)) S.push('<button type="button" class="w" data-a="outro">Mandar outro caso</button>');
-  $('#app').innerHTML = S.join(''); pintaArq(); pintaFig();
+  $('#app').innerHTML = S.join(''); pintaArq(); pintaFig(); montaPapo(); confirmaAviso();
 }
 const fimResp = (t) => `<p id="erro" role="alert"></p><div id="prog" hidden><p id="progt" role="status"></p><progress id="progb" max="1" value="0"></progress></div><button type="button" class="pr" id="vai" data-a="resp" style="margin-top:12px">${t}</button>`;
 async function responde() {
@@ -261,7 +295,7 @@ async function pdf(b) {
 const irPara = (t) => { if (API.link) { G.CASO_TOKEN = t; return abre() } if (t) location.hash = t; else { history.replaceState(null, '', location.pathname); abre() } scrollTo(0, 0) };
 const ACT = {
   vai: (b) => irPara(b.dataset.t), outro: () => irPara(''),
-  abre, resp: responde,
+  abre, resp: responde, fala: () => { NOVAS = 0; if (P) P.foco(); pintaFab() }, avisar: ligaAviso,
   paguei: async (b) => { b.disabled = true; try { await API.rpc('casos_paguei', { p_token: TOKEN }); await abre() } catch (x) { b.disabled = false; b.textContent = 'Não foi. Tente de novo' } },
   ret: async (b) => { if (OCUPADO) return; OCUPADO = true; erro(''); try { const r = await API.rpc('casos_retorno', { p_token: TOKEN, p: { r: b.dataset.r, texto: ($('#texto') || {}).value || '' } }); if (r.erro) throw new Error(r.msg); OCUPADO = false; await abre() } catch (x) { OCUPADO = false; erro(x.message || 'Não consegui mandar. Tente de novo.') } }, foto: () => $('#fft').click(), video: () => $('#fvd').click(),
   tira: (b) => { const a = ARQ.splice(+b.dataset.i, 1)[0]; if (a && a.url) URL.revokeObjectURL(a.url); pintaArq() }, tapa: (b) => tapa(+b.dataset.i), pdf,
@@ -275,7 +309,8 @@ RAIZ.addEventListener('change', (e) => { const t = e.target; if (t.id == 'sem_ri
 let TR = 0; RAIZ.addEventListener('input', () => { if (!$('#f')) return; clearTimeout(TR); TR = setTimeout(() => $('#f') && LS.set('caso_rasc', dados()), 400) });
 addEventListener('hashchange', () => { if (!OCUPADO && !API.link) abre() });
 /* voltou para a página: vê se o caso andou, sem atrapalhar quem está escrevendo */
-document.addEventListener('visibilitychange', () => { if (document.visibilityState == 'visible' && !OCUPADO && TOKEN && CASO && ['novo', 'aceito', 'pago', 'resultado'].includes(CASO.status)) abre() });
-addEventListener('beforeunload', (e) => { if (OCUPADO) e.preventDefault() });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState != 'visible' || OCUPADO || !TOKEN || !CASO) return; if (temPapo()) { if (P) P.atualiza() } else if (['novo', 'aceito', 'pago', 'resultado'].includes(CASO.status)) abre() });
+if ('serviceWorker' in navigator && navigator.serviceWorker && !API.link) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.mec == TOKEN && P) { NOVAS = 0; P.atualiza().then(() => P.foco()) } });
+addEventListener('beforeunload', (e) => { if (OCUPADO || (P && P.T.ocup)) e.preventDefault() });
 G.CASO = { abre }; abre();
 })(window);

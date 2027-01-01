@@ -6,7 +6,7 @@
 <title>Carro difícil? Mande o caso</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src blob:; connect-src https://jnlzgximqqeknrzsqxcz.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://jnlzgximqqeknrzsqxcz.supabase.co; media-src blob: https://jnlzgximqqeknrzsqxcz.supabase.co; worker-src 'self'; connect-src https://jnlzgximqqeknrzsqxcz.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#17181A">
 <link rel="icon" type="image/png" href="icon-192.png?v=2">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
@@ -44,7 +44,8 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}dt{color:va
 ol.et{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}ol.et li{border-top:5px solid var(--ln);padding-top:6px;font-size:15px;color:var(--mut);line-height:1.2}ol.et li.f{border-color:var(--ok)}ol.et li.a{border-color:var(--hi);color:var(--ink);font-weight:600}
 .cod{font:15px/1.4 ui-monospace,monospace;background:var(--bg);border:1px solid var(--ln);border-radius:9px;padding:10px;margin:0 0 10px;word-break:break-all}
 .pre{white-space:pre-wrap}
-#tampa{position:fixed;inset:0;z-index:5;background:#17181A;color:#fff;display:flex;flex-direction:column;padding:12px;gap:10px}#tampa canvas{flex:1;min-height:0;width:100%;object-fit:contain;touch-action:none}#tampa div{display:flex;gap:8px}#tampa div button{flex:1}
+#fab{position:fixed;right:12px;bottom:12px;z-index:4;background:#17181A;color:#fff;border:2px solid #fff;border-radius:999px;box-shadow:0 4px 16px #0005;padding:10px 18px}#fab.nv{background:var(--hi);color:#17181A;border-color:#17181A}#novid{position:sticky;top:8px;z-index:3;box-shadow:0 4px 16px #0004}
+button.w small{font-weight:400;color:var(--mut);font-size:15px}button.w.nv{border:2px solid var(--hi)}[data-a=vai]{flex-direction:column;gap:2px}
 .fg{margin:12px 0 8px;border:1px solid var(--ln);border-radius:4px;overflow:hidden;background:#fff;color:#191B1E}.fg svg{display:block;width:100%;height:auto}.fg figcaption{padding:8px 12px 10px;border-top:1px solid #DDE0E4;font-size:15px;line-height:1.35}
 .hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}
 </style>
@@ -54,6 +55,7 @@ ol.et{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repe
 <main id="app"><section><p>Abrindo…</p></section></main>
 <footer id="pe"></footer>
 <noscript>Esta página precisa do JavaScript ligado.</noscript>
-<script src="caso.js"></script>
+<script src="papo.js?v=280"></script>
+<script src="caso.js?v=280"></script>
 </body>
 </html>
