@@ -3,9 +3,9 @@
    A versão nova chega quando este arquivo muda: o app procura ao abrir/voltar, baixa tudo de novo
    em segundo plano e recarrega sozinho (index.html, 'controllerchange').
    Ao publicar uma versão nova, mude o número abaixo junto com o index.html. */
-const VERSAO = '2.80.0';
+const VERSAO = '2.81.0';
 const CACHE = 'fiomar-' + VERSAO;
-const BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './apple-touch-icon.png', './assistente.js', './ilustra.js', './diagnostico.js', './codigos-extra.json', './pratico.js', './patio.js', './backup.js', './avisos.js', './pedidos.js', './financas.js', './agenda.js', './barras.js', './mais.js', './pessoal.js', './forms.js', './ia.js', './nav.js', './puxar.js', './placa.js', './oficina.js', './orcamento.js', './ordem.js', './teclado.js', './estoque.js', './finmes.js', './esq.js', './arquivo.js', './fima.js', './muse.js', './papo.js', './casos.js', './esquemas.js', './esquemas-adm.js', './esquemas-imp.js', './moderno.js', './jspdf.umd.min.js', './atalho-os.png', './atalho-patio.png', './atalho-receber.png', './atalho-diag.png'];
+const BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './apple-touch-icon.png', './assistente.js', './ilustra.js', './diagnostico.js', './codigos-extra.json', './pratico.js', './patio.js', './backup.js', './avisos.js', './pedidos.js', './financas.js', './agenda.js', './barras.js', './mais.js', './pessoal.js', './forms.js', './ia.js', './nav.js', './puxar.js', './placa.js', './oficina.js', './orcamento.js', './ordem.js', './teclado.js', './estoque.js', './finmes.js', './esq.js', './arquivo.js', './fima.js', './muse.js', './papo.js', './casos.js', './aparelhos.js', './esquemas.js', './esquemas-adm.js', './esquemas-imp.js', './moderno.js', './jspdf.umd.min.js', './atalho-os.png', './atalho-patio.png', './atalho-receber.png', './atalho-diag.png'];
 
 // biblioteca de fora com versão fixa (Supabase): guardada para o app abrir sem internet. O jsPDF fica no próprio app desde a 2.32.0
 const LIBS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'];
@@ -33,17 +33,17 @@ self.addEventListener('push', (e) => {
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Fio-Mar Gestor', {
     body: d.body || '', icon: './icon-192.png', tag: d.tag || 'fiomar', renotify: true,
-    vibrate: [250, 120, 250], requireInteraction: !!(d.ag || d.caso), data: { ag: d.ag || '', caso: d.caso || '' },
+    vibrate: [250, 120, 250], requireInteraction: !!(d.ag || d.caso || d.apar), data: { ag: d.ag || '', caso: d.caso || '', apar: d.apar ? 1 : 0 },
   }));
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const D = e.notification.data || {}, ag = D.ag || '', caso = D.caso || '';
-  const url = new URL('./' + (ag ? '?ag=' + encodeURIComponent(ag) : caso ? '?caso=' + encodeURIComponent(caso) : ''), self.registration.scope).href;
+  const D = e.notification.data || {}, ag = D.ag || '', caso = D.caso || '', apar = D.apar ? 1 : 0;
+  const url = new URL('./' + (ag ? '?ag=' + encodeURIComponent(ag) : caso ? '?caso=' + encodeURIComponent(caso) : apar ? '?apar=1' : ''), self.registration.scope).href;
   e.waitUntil((async () => {
     const L = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const c of L) if (c.url.startsWith(self.registration.scope) && !/\/caso\.html/.test(c.url)) { await c.focus(); if (ag || caso) c.postMessage(ag ? { ag } : { caso }); return; }
+    for (const c of L) if (c.url.startsWith(self.registration.scope) && !/\/caso\.html/.test(c.url)) { await c.focus(); if (ag || caso || apar) c.postMessage(ag ? { ag } : caso ? { caso } : { apar }); return; }
     await self.clients.openWindow(url);
   })());
 });
